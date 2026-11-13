@@ -39,7 +39,7 @@
   },
   "git": {
     "commitConfirmation": "always",
-    "push": "never",
+    "push": "ask",
     "integrationBranches": []
   },
   "projectManagement": {

@@ -24,7 +24,8 @@
 - **Privacidad (LOPDP):** nunca versionar credenciales del SRI, `.env`, ni comprobantes, RUC, cédulas o nombres reales de contribuyentes. Las credenciales se usan solo en el equipo del cliente y nunca se envían a servidores propios ni se escriben en logs.
 - **SRI:** usar el portal SRI en Línea solo para obtener el listado de claves de acceso, y el web service de autorización para los XML. No usar servicios de resolución de captcha; el captcha lo resuelve el usuario. Respetar concurrencia limitada y reintentos con espera creciente.
 - **Bitácora del bot:** todo paso del bot se registra en la bitácora mensual; captura de pantalla solo en eventos de error (ver ADR-005 y el estándar de observabilidad). No usar `print()` en `src/` fuera de la interfaz de consola; nunca registrar la contraseña y mostrar el RUC parcialmente oculto.
-- **Commits:** Conventional Commits con descripción en español; no hacer commit ni push sin que el usuario lo pida.
+- **Commits:** Conventional Commits con descripción en español; preguntar y esperar confirmación explícita del usuario antes de cada commit, push o cualquier acción sobre el repositorio remoto (GitHub). Remoto: `origin` → https://github.com/spatriciopk-byte/App-Contable, rama `main`.
+- **Confirmación previa:** antes de ejecutar una acción con efecto (crear o modificar archivos del proyecto, instalar dependencias, commits, push, invocar un flujo SDD), describir lo que se hará y esperar la confirmación del usuario.
 
 # Stack tecnológico
 
