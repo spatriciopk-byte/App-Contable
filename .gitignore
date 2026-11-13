@@ -1,0 +1,33 @@
+# --- Secretos locales del harness SDD (nunca versionar) ---
+.sdd-devkit/.env
+
+# --- Entorno virtual y cachés de Python ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Empaquetado del ejecutable ---
+build/
+dist/
+*.spec
+
+# --- Datos reales descargados del SRI y credenciales (datos personales, LOPDP) ---
+.env
+datos/
+salida/
+tests/laboratorios/**/salida/
+
+# --- Worktrees temporales del flujo SDD ---
+.worktrees/
+
+# --- Sistema operativo / editores ---
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

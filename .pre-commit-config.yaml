@@ -1,0 +1,38 @@
+# Ganchos que se ejecutan automáticamente antes de cada commit.
+# Instalar una vez por equipo con:  .venv\Scripts\pre-commit.exe install
+# Las rutas usan "./.venv/Scripts/..." porque en Windows pre-commit no resuelve ".venv/..." sin "./".
+repos:
+  - repo: local
+    hooks:
+      # Linter con corrección automática de lo que sea seguro corregir
+      - id: ruff-check
+        name: ruff (linter)
+        entry: ./.venv/Scripts/ruff.exe check --fix
+        language: system
+        types: [python]
+      # Formato de código
+      - id: ruff-format
+        name: ruff (formato)
+        entry: ./.venv/Scripts/ruff.exe format
+        language: system
+        types: [python]
+      # Tipado estático del paquete completo
+      - id: mypy
+        name: mypy (tipos)
+        entry: ./.venv/Scripts/mypy.exe
+        language: system
+        pass_filenames: false
+        types: [python]
+      # security/CR-001: bloquea el commit si detecta credenciales o secretos nuevos
+      - id: detect-secrets
+        name: detect-secrets (secretos)
+        entry: ./.venv/Scripts/detect-secrets-hook.exe --baseline .secrets.baseline
+        language: system
+        exclude: ^(\.secrets\.baseline|requirements.*\.txt)$
+      # architecture/CR-001: dependencias entre capas
+      - id: import-linter
+        name: import-linter (capas)
+        entry: ./.venv/Scripts/lint-imports.exe --no-logo
+        language: system
+        pass_filenames: false
+        types: [python]

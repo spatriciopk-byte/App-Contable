@@ -1,0 +1,12 @@
+# Dependencias de producción con versiones exactas probadas (Python 3.12).
+# Regenerar al cambiar pyproject.toml.
+anyio==4.16.0
+certifi==2026.10.23
+greenlet==3.5.6
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.20
+lxml==6.1.3
+playwright==1.65.1
+typing_extensions==4.16.0

@@ -1,0 +1,141 @@
+# Configuración del proyecto Python (PEP 621).
+# Las dependencias se declaran aquí con rangos; las versiones exactas probadas
+# se congelan en requirements.txt (producción) y requirements-dev.txt (desarrollo).
+
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sri-descargas"
+version = "0.1.0"
+description = "Motor local para descargar comprobantes electrónicos recibidos del SRI (Ecuador)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "httpx>=0.28,<1",        # Cliente HTTP (síncrono y async) para el web service SOAP del SRI
+    "lxml>=6,<7",            # Construcción y lectura de XML (sobres SOAP y comprobantes)
+    "playwright>=1.65,<2",   # Automatización del portal SRI en Línea con Microsoft Edge
+]
+
+[project.optional-dependencies]
+# Herramientas de desarrollo: pip install -e ".[dev]"
+dev = [
+    "pytest>=9,<10",         # Ejecutor de pruebas
+    "pytest-cov>=7,<8",      # Medición de cobertura
+    "respx>=0.23,<1",        # Simulación de respuestas HTTP de httpx en pruebas de integración
+    "ruff>=0.17,<1",         # Linter y formateador
+    "mypy>=2,<3",            # Verificación estática de tipos
+    "lxml-stubs>=0.5,<1",    # Tipos de lxml para mypy
+    "pre-commit>=4,<5",      # Ganchos de git que ejecutan ruff y mypy antes de cada commit
+    "import-linter>=2.16,<3", # Verifica las dependencias entre capas (estándar de arquitectura)
+    "detect-secrets>=1.5,<2", # Bloquea commits con credenciales o secretos (estándar de seguridad)
+]
+
+[project.scripts]
+# Comando de consola que queda disponible al instalar el paquete
+sri-descargas = "sri_descargas.__main__:main"
+
+[tool.setuptools.packages.find]
+# Diseño "src/": el código instalable vive en src/ para evitar importaciones accidentales
+where = ["src"]
+
+# ---------------------------------------------------------------------------
+# Pruebas (pytest)
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+# Los laboratorios son pruebas de concepto: pytest nunca los recolecta
+norecursedirs = ["tests/laboratorios", ".venv", ".worktrees"]
+addopts = [
+    "--strict-markers",
+    "--cov=sri_descargas",
+    "--cov-report=term-missing",
+    "--cov-fail-under=80",
+]
+markers = [
+    "integration: prueba de integración con respuestas grabadas del SRI (sin internet)",
+]
+
+[tool.coverage.run]
+source = ["sri_descargas"]
+branch = true
+# El adaptador de Playwright depende del portal real; se valida en laboratorios y manualmente
+omit = ["*/infrastructure/sri_portal/*"]
+
+[tool.coverage.report]
+# Líneas que no tiene sentido cubrir con pruebas
+exclude_also = ["if __name__ == .__main__.:"]
+
+# ---------------------------------------------------------------------------
+# Linter y formateador (Ruff)
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["tests/laboratorios"]
+# Respetar las exclusiones aunque pre-commit pase los archivos uno por uno
+force-exclude = true
+
+[tool.ruff.lint]
+# E/W: estilo PEP 8 · F: errores (pyflakes) · I: orden de imports · N: nombres PEP 8
+# UP: sintaxis moderna · B: errores comunes · SIM: simplificaciones · D: docstrings
+# TID: importaciones prohibidas (banned-api) · T20: prohibido print() (observability/CR-007)
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "D", "TID", "T20"]
+# Pruebas: sin docstring obligatorio por función y con print() permitido
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104", "T201"]
+# Interfaz de consola y scripts de mantenimiento: pueden mostrar texto con print()
+"src/sri_descargas/__main__.py" = ["T201"]
+"src/sri_descargas/interfaces/cli/**" = ["T201"]
+"scripts/**" = ["T201"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# architecture/CR-002: el código de producción nunca importa pruebas ni laboratorios
+"tests".msg = "src/ no debe importar de tests/ ni de los laboratorios (estándar de arquitectura)."
+# security/CR-003: prohibido usar librerías o servicios de resolución de captcha
+"twocaptcha".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
+"anticaptchaofficial".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
+"python_anticaptcha".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
+"capsolver".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
+"capmonster_python".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
+"playwright_recaptcha".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
+"pypasser".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------------------
+# Tipado estático (mypy)
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["sri_descargas"]
+
+# ---------------------------------------------------------------------------
+# Dependencias entre capas (import-linter) — estándar de arquitectura
+# ---------------------------------------------------------------------------
+[tool.importlinter]
+root_package = "sri_descargas"
+include_external_packages = true
+
+# architecture/CR-001: el dominio no depende de otras capas ni de librerías de terceros
+[[tool.importlinter.contracts]]
+id = "dominio-aislado"
+name = "El dominio no importa otras capas ni librerías de terceros"
+type = "forbidden"
+source_modules = ["sri_descargas.domain"]
+forbidden_modules = [
+    "sri_descargas.application",
+    "sri_descargas.infrastructure",
+    "sri_descargas.interfaces",
+    "httpx",
+    "lxml",
+    "playwright",
+]
