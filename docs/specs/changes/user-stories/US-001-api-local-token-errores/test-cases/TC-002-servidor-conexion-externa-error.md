@@ -14,7 +14,7 @@ created_by: "Patricio"
 
 ## Precondiciones
 
-- El servidor está en ejecución en `127.0.0.1:8765` con la configuración por defecto (entorno de desarrollo, equipo local).
+- El servidor está en ejecución en `127.0.0.1:8765` con la configuración por defecto, sin variables `SRI_DESCARGAS_*` (entorno de desarrollo, equipo local).
 - El equipo tiene otra dirección IP (por ejemplo, la de la red local) o hay un segundo equipo en la misma red.
 
 ## Datos de prueba
@@ -32,8 +32,8 @@ created_by: "Patricio"
 
 ## Resultado esperado final
 
-Solo las conexiones a `127.0.0.1` son atendidas; cualquier otra dirección es rechazada.
+Con la configuración por defecto solo las conexiones a `127.0.0.1` son atendidas; cualquier otra dirección es rechazada.
 
 ## Observaciones
 
-Manual por diseño: requiere una dirección de red distinta de la local (otro equipo o IP del adaptador) que la suite automática no controla. La parte automatizable (host fijo) la cubre TC-001.
+Manual por diseño: requiere una dirección de red distinta de la local (otro equipo o IP del adaptador) que la suite automática no controla. La parte automatizable (host por defecto) la cubre TC-001; el rechazo por cabecera `Host` lo cubre TC-025.

@@ -26,3 +26,10 @@
 | [TC-022](./TC-022-metodo-no-permitido-error.md) | Error | API Test | Ready | Media | AC-011 |
 | [TC-023](./TC-023-endpoints-documentados-en-manual-happy.md) | Happy Path | Integration | Ready | Media | AC-012 |
 | [TC-024](./TC-024-codigos-de-error-en-manual-limite.md) | Boundary | Integration | Ready | Media | AC-012 |
+| [TC-025](./TC-025-host-no-permitido-error.md) | Error | API Test | Ready | Alta | AC-001 |
+| [TC-026](./TC-026-cors-origen-permitido-happy.md) | Happy Path | API Test | Ready | Alta | AC-001 |
+| [TC-027](./TC-027-cors-origen-no-permitido-error.md) | Error | API Test | Ready | Alta | AC-001 |
+| [TC-028](./TC-028-cors-lista-vacia-limite.md) | Boundary | API Test | Ready | Alta | AC-001 |
+| [TC-029](./TC-029-host-configurable-por-entorno-happy.md) | Happy Path | Integration | Ready | Media | AC-001 |
+| [TC-030](./TC-030-host-o-puerto-invalido-error.md) | Error | Integration | Ready | Alta | AC-001 |
+| [TC-031](./TC-031-allowlist-invalida-error.md) | Error | Integration | Ready | Alta | AC-001 |

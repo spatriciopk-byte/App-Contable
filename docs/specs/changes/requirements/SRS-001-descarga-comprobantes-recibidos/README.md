@@ -134,7 +134,7 @@ decidida en [ADR-001](../../../../adr/ADR-001-estrategia-obtencion-comprobantes-
 ### 2.3 Restricciones del producto
 
 - Ejecución 100 % local en el PC del contador; las credenciales nunca salen del equipo (ver sección 10). El
-  servidor HTTP escucha solo en `127.0.0.1` (NFR-007).
+  servidor HTTP atiende solo los hosts y orígenes de la lista blanca, por defecto el propio equipo (NFR-007).
 - Los identificadores del código van en inglés y los resúmenes de archivo, docstrings, logs y mensajes en
   español ([estándar de estilo de código](../../../../standards/coding-style.md)); los campos y códigos de
   la API van en inglés.
@@ -207,7 +207,7 @@ decidida en [ADR-001](../../../../adr/ADR-001-estrategia-obtencion-comprobantes-
 | Lenguaje y entorno | Python 3.12, pip + venv | [ADR-003](../../../../adr/ADR-003-stack-python-pip-venv.md) |
 | Arquitectura | Hexagonal (puertos y adaptadores), paquete `sri_descargas` | [ADR-002](../../../../adr/ADR-002-arquitectura-hexagonal.md) |
 | Automatización del portal | Playwright + Microsoft Edge del sistema | [ADR-001](../../../../adr/ADR-001-estrategia-obtencion-comprobantes-sri.md) |
-| API HTTP local | FastAPI + uvicorn, solo en `127.0.0.1` | [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md) |
+| API HTTP local | FastAPI + uvicorn; host y puerto por entorno y lista blanca de hosts, orígenes CORS y dominios | [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md), [ADR-010](../../../../adr/ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md), [ADR-011](../../../../adr/ADR-011-lista-blanca-cors-hosts-dominios.md) |
 | Web service SOAP | httpx + lxml (cliente propio) | [ADR-004](../../../../adr/ADR-004-cliente-soap-propio-httpx-lxml.md) |
 | Base de datos local | SQLite (biblioteca estándar) | [Arquitectura de la solución](../../../../propuestas/arquitectura-solucion.md) |
 | Excel | openpyxl | Opción estándar gratuita (decisión del usuario); se registra como ADR al implementarla |
@@ -247,7 +247,7 @@ decidida en [ADR-001](../../../../adr/ADR-001-estrategia-obtencion-comprobantes-
 | FR-018 | Reglas de negocio | Alta | Approved | Si el portal rechaza la identificación o la clave, el sistema DEBE terminar el trabajo en `FAILED` con `error.code` = `SRI_CREDENTIALS_REJECTED` y un mensaje en español, sin reintentar el inicio de sesión, para no provocar el bloqueo de la cuenta del cliente. |
 | FR-019 | Salidas del sistema | Media | Approved | Al terminar, el sistema DEBE informar el resultado de la ejecución (`COMPLETADO`, `COMPLETADO_CON_FALTANTES`, `FALLIDO` o `INTERRUMPIDO`) como estado final del trabajo según la sección 1.3 y registrarlo en la bitácora. |
 | FR-020 | Salidas del sistema | Alta | Approved | Para toda clave que no quede en `DESCARGADO`, el sistema DEBE conservar el mensaje que devolvió el SRI (identificador, mensaje e información adicional) y DEBE mostrarlo en la hoja No descargados y en el resumen del trabajo, para que el contador sepa por qué no se descargó. |
-| FR-021 | Integraciones | Alta | Approved | El sistema DEBE exponer una API HTTP local (`127.0.0.1`) con `POST /v1/downloads` (crea el trabajo y responde `202` con su `job_id`), `GET /v1/downloads/{job_id}` (estado, progreso y resumen) y `GET /health` (versión y servicio vivo, sin token). DEBE ejecutar un solo trabajo a la vez y responder `409` con `JOB_IN_PROGRESS` si hay uno en curso (BR-01), incluyendo en `error.details` el avance de ese trabajo (estado, paso, mes y día, descargados, total, faltantes, porcentaje, tiempo transcurrido y estimado restante, identificación con el RUC parcialmente oculto). Los mensajes al usuario van en español. |
+| FR-021 | Integraciones | Alta | Approved | El sistema DEBE exponer una API HTTP local (por defecto `127.0.0.1`, ver NFR-007) con `POST /v1/downloads` (crea el trabajo y responde `202` con su `job_id`), `GET /v1/downloads/{job_id}` (estado, progreso y resumen) y `GET /health` (versión y servicio vivo, sin token). DEBE ejecutar un solo trabajo a la vez y responder `409` con `JOB_IN_PROGRESS` si hay uno en curso (BR-01), incluyendo en `error.details` el avance de ese trabajo (estado, paso, mes y día, descargados, total, faltantes, porcentaje, tiempo transcurrido y estimado restante, identificación con el RUC parcialmente oculto). Los mensajes al usuario van en español. |
 | FR-022 | Seguridad | Alta | Approved | El sistema DEBE exigir en todo endpoint, salvo `GET /health`, la cabecera `Authorization: Bearer <token>` y validarla mediante el puerto `TokenValidator`. En esta versión DEBE aceptar cualquier token no vacío; sin token DEBE responder `401` con `TOKEN_MISSING`. El token NO DEBE escribirse en logs, bitácora ni respuestas. |
 | FR-023 | Salidas del sistema | Alta | Approved | El sistema DEBE responder todo error con el formato `{"error": {"code": "...", "message": "..."}}` (más un campo opcional `details` con información adicional), con mensaje en español, sin trazas internas y con un código del catálogo de la sección 8.1 (`TOKEN_MISSING`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `TOKEN_REVOKED`, `SESSION_INVALID`, `SESSION_EXPIRED`, `INSUFFICIENT_PERMISSIONS`, `INVALID_PARAMETERS`, `JOB_IN_PROGRESS`, `JOB_NOT_FOUND`, `JOB_ALREADY_FINISHED`, `JOB_NOT_RETRYABLE`, `ROUTE_NOT_FOUND`, `METHOD_NOT_ALLOWED`, `INTERNAL_ERROR`). Los errores de ejecución del trabajo (`SRI_CREDENTIALS_REJECTED`, `SRI_UNAVAILABLE`, `CAPTCHA_TIMEOUT`, `STORAGE_ERROR`, `INTERNAL_ERROR`) DEBEN informarse en el campo `error` del trabajo en estado `FAILED`. |
 | FR-024 | Flujos de proceso | Alta | Approved | El sistema DEBE permitir cancelar un trabajo en curso con `DELETE /v1/downloads/{job_id}`: DEBE conservar el estado de las claves ya procesadas, cerrar el navegador y dejar el trabajo en `CANCELLED`; sobre un trabajo ya terminado DEBE responder `409` con `JOB_ALREADY_FINISHED`. |
@@ -264,7 +264,7 @@ decidida en [ADR-001](../../../../adr/ADR-001-estrategia-obtencion-comprobantes-
 | NFR-004 | Seguridad | Alta | Approved | La clave del SRI DEBE existir solo en memoria durante la ejecución: NO DEBE escribirse en disco, bitácora, base local, Excel, mensajes de error, respuestas de la API ni en el perfil del navegador (gestor de contraseñas y autocompletado desactivados); el token Bearer NO DEBE escribirse en logs ni respuestas. |
 | NFR-005 | Portabilidad | Alta | Approved | El sistema DEBE ejecutarse en Windows 10 y 11 de 64 bits con Microsoft Edge instalado, sin requerir Python ni otras instalaciones (ejecutable autocontenido que arranca la API local). |
 | NFR-006 | Mantenibilidad | Media | Approved | Adaptar el sistema a un cambio de URLs o selectores del portal DEBE requerir modificar un solo archivo. |
-| NFR-007 | Seguridad | Alta | Approved | El servidor HTTP DEBE escuchar solo en `127.0.0.1`; NO DEBE aceptar conexiones desde otras direcciones del equipo ni de la red. |
+| NFR-007 | Seguridad | Alta | Approved | El host y el puerto de escucha DEBEN leerse de `SRI_DESCARGAS_HOST` y `SRI_DESCARGAS_PORT` (entorno o `.env`; por defecto `127.0.0.1` y `8765`). El servidor DEBE atender solo las peticiones cuya cabecera `Host` figure en `[inbound] allowed_hosts` de `config/allowlist.toml` (por defecto `127.0.0.1` y `localhost`), DEBE responder con CORS solo a los orígenes de `[cors] allowed_origins` (lista vacía: ninguno; el valor `*` NO DEBE aceptarse) y NO DEBE conectarse a dominios que no figuren en `[outbound] allowed_domains`. Una lista inválida DEBE impedir el arranque. |
 
 ## 7. Reglas de negocio
 
@@ -278,7 +278,7 @@ decidida en [ADR-001](../../../../adr/ADR-001-estrategia-obtencion-comprobantes-
 
 ### 8.1 Interfaces de usuario y de programación
 
-- **API HTTP local** (`http://127.0.0.1:8765` por defecto; el puerto es configurable, [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md),
+- **API HTTP local** (`http://127.0.0.1:8765` por defecto; host y puerto configurables por entorno, NFR-007, [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md),
   [estándar de API](../../../../standards/api.md)): contrato OpenAPI en `/docs`, importable en Postman.
   Autenticación con `Authorization: Bearer <token>`.
 - **Ventana de Edge:** permanece visible para que el contador vea el avance y resuelva el captcha.
@@ -324,7 +324,7 @@ se verifican con un `TokenValidator` simulado hasta que exista la validación re
 ### 8.4 Interfaces de comunicaciones
 
 - **HTTPS** hacia los dominios del SRI (`*.sri.gob.ec`); SOAP 1.1 sobre HTTPS para el web service.
-- **HTTP** local en `127.0.0.1` para la API (NFR-007). El sistema no se comunica con ningún otro servidor.
+- **HTTP** local para la API (por defecto `127.0.0.1`, NFR-007). El sistema solo se comunica con los dominios de `[outbound] allowed_domains`.
 
 ## 9. Requisitos de datos
 
@@ -367,7 +367,7 @@ suman sus bases (0 %, gravada, no objeto y exento) y su IVA.
 
 | Normativa / estándar | Requisito relacionado | Cómo se cumple |
 | ----------------------- | ------------------------ | ----------------- |
-| LOPDP — seguridad y confidencialidad de datos personales | NFR-004, NFR-007, BR-01 | La clave y el token solo existen en memoria; las credenciales nunca salen del equipo; la API solo escucha en `127.0.0.1`; nada se envía a servidores propios. |
+| LOPDP — seguridad y confidencialidad de datos personales | NFR-004, NFR-007, BR-01 | La clave y el token solo existen en memoria; las credenciales nunca salen del equipo; la API atiende solo los hosts y orígenes de la lista blanca (por defecto el propio equipo) y se conecta solo a sus dominios permitidos; nada se envía a servidores propios. |
 | LOPDP — minimización de datos en registros | FR-013 | La bitácora no registra la contraseña y oculta parcialmente el RUC ([estándar de observabilidad](../../../../standards/observability.md)). |
 | Ficha técnica de comprobantes electrónicos del SRI | FR-004, FR-008 | Validación módulo 11 de la clave de acceso; el RIDE incluye el contenido obligatorio de su tipo y el código de barras de la clave. |
 | Términos de uso del portal del SRI | FR-002, FR-018 | El captcha lo resuelve una persona; no se usan servicios de resolución automática ([`security/CR-003`](../../../../standards/security.md#criterios-de-cumplimiento)); no se reintenta un inicio de sesión rechazado. |
@@ -411,7 +411,7 @@ suman sus bases (0 %, gravada, no objeto y exento) y su IVA.
 | FR-021 | AC-028 | Solicitud de actualización del usuario (2026-11-16), [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md) | FR-001 | Prueba | Con el servidor en marcha, `POST /v1/downloads` responde `202` con `job_id`; `GET /v1/downloads/{job_id}` informa `QUEUED`, `RUNNING`, `AWAITING_CAPTCHA`, `COMPLETED`, `FAILED` y `CANCELLED` según el caso; un segundo `POST` con un trabajo en curso responde `409` `JOB_IN_PROGRESS` con el avance del trabajo en curso en `error.details`; `GET /health` responde `200` sin token. |
 | FR-022 | AC-029 | Solicitud de actualización del usuario (2026-11-16), [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md) | FR-021 | Prueba | Sin cabecera Bearer, los endpoints (salvo `/health`) responden `401` `TOKEN_MISSING`; con cualquier token no vacío se aceptan; con un `TokenValidator` simulado que devuelve expirado, revocado, de sesión inválida o sin permisos, responden `401` (`TOKEN_EXPIRED`, `TOKEN_REVOKED`, `SESSION_INVALID`, `SESSION_EXPIRED`) o `403` (`INSUFFICIENT_PERMISSIONS`). |
 | FR-023 | AC-030 | Solicitud de actualización del usuario (2026-11-16), [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md) | FR-021 | Prueba | Cada código del catálogo de la sección 8.1 se provoca en una prueba y la respuesta tiene la forma `{"error": {"code", "message"}}` con mensaje en español y sin trazas; los errores de ejecución aparecen en el campo `error` de un trabajo `FAILED`. |
-| NFR-007 | AC-031 | Solicitud de actualización del usuario (2026-11-16), [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md) | FR-021 | Inspección + Prueba | La configuración del servidor enlaza solo `127.0.0.1`; una conexión al puerto desde otra dirección del equipo es rechazada. |
+| NFR-007 | AC-031 | Solicitud de actualización del usuario (2026-11-16), [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md) | FR-021 | Inspección + Prueba | Con la configuración por defecto el servidor enlaza solo `127.0.0.1`; una petición con un `Host` o un origen fuera de la lista blanca es rechazada, un dominio saliente no permitido se bloquea y un valor inválido del host, del puerto o de la lista detiene el arranque. |
 | FR-024 | AC-032 | Solicitud de actualización del usuario (2026-11-16) | FR-017, FR-021 | Prueba | `DELETE` sobre un trabajo en curso lo deja en `CANCELLED` conservando las claves ya `DESCARGADO` y cerrando el navegador; sobre uno terminado responde `409` `JOB_ALREADY_FINISHED`; sobre un `job_id` inexistente, `404` `JOB_NOT_FOUND`. |
 | FR-025 | AC-033 | Solicitud de actualización del usuario (2026-11-16) | FR-010, FR-021 | Prueba | `POST .../retry` sobre un trabajo con claves `FALTANTE` crea un trabajo nuevo que consulta solo esas claves, sin abrir el portal ni pedir la clave del SRI; sobre uno sin `FALTANTE` responde `409` `JOB_NOT_RETRYABLE`. |
 | FR-026 | AC-034 | Solicitud de actualización del usuario (2026-11-16) | FR-005, FR-011, FR-021 | Prueba | Con claves en distintos estados: en `PENDING` solo se consultan las nuevas y las `FALTANTE`; en `FAILED_ONLY` solo las `FALTANTE` y `NO_AUTORIZADO`; en `ALL` se consultan todas las válidas, los XML y PDF se vuelven a guardar y la base local y el Excel quedan completos sin duplicados; un `download_mode` desconocido responde `422` `INVALID_PARAMETERS`; las claves `INVÁLIDA` no se consultan en ningún modo. |
@@ -428,8 +428,8 @@ suman sus bases (0 %, gravada, no objeto y exento) y su IVA.
 | R-06 | El RIDE generado difiere del oficial | Baja | Medio | Lista de chequeo por tipo comparada con RIDE oficiales | FR-008 |
 | R-07 | El antivirus o SmartScreen bloquea el ejecutable | Media | Medio | Documentar cómo permitirlo; firma de código opcional (de pago) a futuro | NFR-005 |
 | R-08 | El filtro del portal no es por mes de emisión (p. ej. por autorización) | Media | Bajo | Cada clave se cuenta en su mes de emisión según la propia clave (BR-04), así el Resumen cuadra con cualquier filtro; confirmar el filtro en un laboratorio del portal | FR-003, BR-04 |
-| R-09 | Otro proceso del equipo llama a la API local | Baja | Medio | Solo `127.0.0.1` (NFR-007) y token Bearer obligatorio (FR-022) | FR-021, FR-022, NFR-007 |
-| R-10 | En v1 cualquier token no vacío es válido: la API no distingue usuarios | Media | Medio | Mitigado por `127.0.0.1`; sustituir `TokenValidator` por la validación real antes de exponer la API fuera del equipo | FR-022 |
+| R-09 | Otro proceso del equipo llama a la API local | Baja | Medio | Por defecto solo `127.0.0.1`, lista blanca de hosts y orígenes (NFR-007) y token Bearer obligatorio (FR-022) | FR-021, FR-022, NFR-007 |
+| R-10 | En v1 cualquier token no vacío es válido: la API no distingue usuarios | Media | Medio | Mitigado por el host local por defecto y la lista blanca de hosts (NFR-007); sustituir `TokenValidator` por la validación real antes de exponer la API fuera del equipo | FR-022 |
 
 ## 14. Enlaces y archivos de apoyo
 
@@ -462,6 +462,7 @@ suman sus bases (0 %, gravada, no objeto y exento) y su IVA.
 - **Decisiones del 2026-11-16 (contrato técnico):** puerto por defecto `8765`, configurable; se agregan `ROUTE_NOT_FOUND` (404) y `METHOD_NOT_ALLOWED` (405); `INTERNAL_ERROR` también puede informarse en el campo `error` de un trabajo `FAILED`; las rutas de salida del resumen son absolutas (el ocultamiento del RUC aplica a logs y bitácora); la carpeta de destino y la de logs se configuran al arrancar el servidor (se intentan crear y, si no es posible, el servidor no arranca). El contrato técnico propone además nombres de campos, pasos de progreso y estados de clave en inglés, pendientes de confirmar al planificar: [contrato de la API](../../../../architecture/api-descargas/README.md).
 - **Ajuste del 2026-11-16 (período y rutas):** el período se recibe como fechas `date_from`/`date_to` (`AAAA-MM-DD`), con recorte al día actual dentro del mes actual y máximo de 12 meses; el bot recorre mes a mes y día a día. El tipo de comprobante es obligatorio y no hay valor por defecto. El destino de los archivos y los logs son configurables al arrancar el servidor y no van en la API; la estructura `<destino>\<identificación>\<AAAA-MM>\` (sección 9.1) y la de logs de ADR-005 no cambian. Un `409` `JOB_IN_PROGRESS` incluye el avance del trabajo en curso en `error.details`.
 - **Ajuste del 2026-11-16 (modos de descarga):** se agrega el parámetro `download_mode` con tres modos (`PENDING` por defecto, `FAILED_ONLY` y `ALL`) para permitir la carga inicial de un usuario nuevo y la corrección de faltantes o no autorizados; el límite de 12 meses por trabajo se mantiene (la aplicación consumidora encadena trabajos, uno a la vez). La implementación de cada modo se entrega en las historias de descarga real.
+- **Ajuste del 2026-11-16 (host configurable y lista blanca):** NFR-007 deja de fijar el host: host y puerto se leen del entorno ([ADR-010](../../../../adr/ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md), WI-002) y el acceso se limita con la lista blanca de hosts, orígenes CORS y dominios salientes ([ADR-011](../../../../adr/ADR-011-lista-blanca-cors-hosts-dominios.md), WI-003). Decisión del usuario: se rechazan los hosts no listados en lugar de solo advertir. Afecta a AC-001 de US-001 y a TC-001 y TC-002, que deben revisarse; el AC-031 conserva su identificador.
 - Las decisiones de openpyxl, ReportLab + python-barcode y PyInstaller se registrarán como ADR al implementarse.
 - El modelo detallado de la base local se documenta con `/design-define` antes de implementar FR-007.
 

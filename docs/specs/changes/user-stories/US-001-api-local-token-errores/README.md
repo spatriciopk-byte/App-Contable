@@ -34,8 +34,8 @@ Los códigos `SESSION_INVALID` y `SESSION_EXPIRED` se refieren a la sesión de l
 
 ## Criterios de aceptación
 
-- **AC-001 (Seguridad):** El servidor DEBE escuchar solo en `127.0.0.1` y NO DEBE aceptar conexiones desde otras direcciones del equipo ni de la red. ← SRS-001 AC-031
-  Casos de prueba: [TC-001](./test-cases/TC-001-servidor-solo-loopback-happy.md) · [TC-002](./test-cases/TC-002-servidor-conexion-externa-error.md)
+- **AC-001 (Seguridad):** Por defecto el servidor DEBE escuchar solo en `127.0.0.1`; el host y el puerto DEBEN poder cambiarse con `SRI_DESCARGAS_HOST` y `SRI_DESCARGAS_PORT`, y el servidor DEBE atender solo las peticiones cuya cabecera `Host` figure en `[inbound] allowed_hosts` de `config/allowlist.toml` (por defecto `127.0.0.1` y `localhost`), responder con CORS solo a los orígenes de `allowed_origins` (lista vacía: ninguno, y nunca `*`) y rechazar toda otra petición. ← SRS-001 AC-031
+  Casos de prueba: [TC-001](./test-cases/TC-001-servidor-solo-loopback-happy.md) · [TC-002](./test-cases/TC-002-servidor-conexion-externa-error.md) · [TC-025](./test-cases/TC-025-host-no-permitido-error.md) · [TC-026](./test-cases/TC-026-cors-origen-permitido-happy.md) · [TC-027](./test-cases/TC-027-cors-origen-no-permitido-error.md) · [TC-028](./test-cases/TC-028-cors-lista-vacia-limite.md) · [TC-029](./test-cases/TC-029-host-configurable-por-entorno-happy.md) · [TC-030](./test-cases/TC-030-host-o-puerto-invalido-error.md) · [TC-031](./test-cases/TC-031-allowlist-invalida-error.md)
 - **AC-002 (Integraciones):** `GET /health` DEBE responder `200` con la versión del motor y el estado del servicio, sin exigir token. ← SRS-001 AC-028
   Casos de prueba: [TC-003](./test-cases/TC-003-health-sin-token-happy.md) · [TC-004](./test-cases/TC-004-health-authorization-invalida-limite.md)
 - **AC-003 (Seguridad):** Todo endpoint, salvo `GET /health`, DEBE exigir la cabecera `Authorization: Bearer <token>`; sin ella DEBE responder `401` con el código `TOKEN_MISSING`. ← SRS-001 AC-029
@@ -69,6 +69,8 @@ Los códigos `SESSION_INVALID` y `SESSION_EXPIRED` se refieren a la sesión de l
 
 ## Observaciones
 
+- **Actualización 2026-11-16 (host configurable y lista blanca):** AC-001 deja de fijar el host, según NFR-007 del SRS-001, [ADR-010](../../../../adr/ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md) y [ADR-011](../../../../adr/ADR-011-lista-blanca-cors-hosts-dominios.md). Lo implementado hoy (host fijo) se adapta en [WI-002](../../work-items/WI-002-configuracion-por-environment/README.md) y [WI-003](../../work-items/WI-003-lista-blanca-cors-hosts-dominios/README.md); hasta entonces AC-001 se cumple solo con la configuración por defecto.
+- **Pendiente de revisión por el cambio de AC-001:** los casos [TC-001](./test-cases/TC-001-servidor-solo-loopback-happy.md) y [TC-002](./test-cases/TC-002-servidor-conexion-externa-error.md) (afirman «host no configurable»), [TK-004](./TK-004-servidor-api-health-bearer.md) (IT-05 «uvicorn solo en `127.0.0.1`», «el host no es configurable») y las líneas de [criteria-coverage.md](./criteria-coverage.md) y [progress.md](./progress.md) que repiten esa regla. Se revisan con `/test-define` y en los WI; no se reescriben aquí.
 - Las dependencias `fastapi` y `uvicorn` se agregan al implementar, con confirmación del usuario, en `pyproject.toml`, `requirements.txt` y `requirements-dev.txt`.
 - El formato de `GET /health` (`{"status": "ok", "version"}`) y los demás detalles propuestos en el contrato técnico se confirman al planificar.
 - El código vive en `src/sri_descargas/interfaces/api/`; los identificadores van en inglés y cada archivo empieza con su resumen en español.
