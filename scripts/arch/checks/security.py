@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,6 +37,32 @@ LIBRERIAS_CAPTCHA = {
 MODULO_SELECTORES = "src/sri_descargas/infrastructure/sri_portal/portal_selectors.py"
 
 
+def resolve_hook_path(hook_name: str) -> Path:
+    """Devuelve la ruta del gancho de git, también dentro de un worktree.
+
+    En un worktree ``.git`` es un archivo y los ganchos viven en el directorio común del
+    repositorio, por lo que se le pregunta a git en vez de asumir ``RAIZ/.git/hooks``.
+
+    Args:
+        hook_name: Nombre del gancho, por ejemplo ``pre-commit``.
+
+    Returns:
+        La ruta absoluta del gancho (exista o no).
+    """
+    process = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-path", f"hooks/{hook_name}"],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    output = process.stdout.strip()
+    if process.returncode == 0 and output:
+        return Path(output)
+    return RAIZ / ".git" / "hooks" / hook_name
+
+
 # security/CR-001 — El repositorio NO DEBE contener credenciales ni secretos.
 # Audita el cableado: detect-secrets corre en pre-commit y es quien bloquea el commit.
 def detect_secrets_activo() -> Resultado:
@@ -44,7 +71,7 @@ def detect_secrets_activo() -> Resultado:
         return False, "falta el gancho detect-secrets en .pre-commit-config.yaml"
     if not (RAIZ / ".secrets.baseline").exists():
         return False, "falta .secrets.baseline"
-    if not (RAIZ / ".git" / "hooks" / "pre-commit").exists():
+    if not resolve_hook_path("pre-commit").exists():
         return False, "pre-commit no está instalado en git (ejecutar pre-commit install)"
     return True, "gancho, línea base e instalación presentes"
 
