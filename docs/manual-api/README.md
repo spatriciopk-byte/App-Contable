@@ -26,7 +26,7 @@ La API se construye por historias de usuario; cada endpoint aparece en este manu
 
 | Endpoint | Historia | Estado |
 |---|---|---|
-| `GET /health` | [US-001](../specs/changes/user-stories/US-001-api-local-token-errores/README.md) | Por implementar |
+| `GET /health` | [US-001](../specs/changes/user-stories/US-001-api-local-token-errores/README.md) | Disponible |
 | `POST /v1/downloads` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Por implementar |
 | `GET /v1/downloads/{job_id}` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Por implementar |
 | `DELETE /v1/downloads/{job_id}` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Por implementar |
@@ -42,17 +42,20 @@ las peticiones.
 | Opción | Variable de entorno | Argumento | Valor por defecto |
 |---|---|---|---|
 | Puerto | `SRI_DESCARGAS_PORT` | `--port` | `8765` |
-| Carpeta de destino de los archivos | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Carpeta Documentos del usuario + `AppContable` |
-| Carpeta de logs | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | `%LOCALAPPDATA%\AppContable\logs\` |
+| Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Carpeta Documentos del usuario + `AppContable` |
+| Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | `%LOCALAPPDATA%\AppContable\logs\` |
 
-Si ambos valores llegan, el argumento prevalece sobre la variable de entorno. Si el puerto está ocupado, o no se puede
-crear o escribir en alguna carpeta, el servidor no arranca y muestra el motivo en español.
+Si ambos valores llegan, el argumento prevalece sobre la variable de entorno. El puerto debe ser un entero entre 1 y
+65535. Si el puerto está ocupado, o no se puede crear o escribir en alguna carpeta, el servidor no arranca, muestra el
+motivo en español y termina con código 1. El servidor se detiene con Ctrl+C.
 
 Arranque (desde la raíz del repositorio, con el entorno `.venv`):
 
 ```powershell
 .venv\Scripts\python.exe -m sri_descargas --port 8765
 ```
+
+Para conocer solo la versión instalada: `.venv\Scripts\python.exe -m sri_descargas --version`.
 
 La documentación interactiva (OpenAPI) está en `http://127.0.0.1:8765/docs` y se puede importar en Postman desde
 `http://127.0.0.1:8765/openapi.json`.
@@ -89,7 +92,7 @@ con `download_mode` `ALL`.
 
 | Respuesta | Cuándo | Cuerpo |
 |---|---|---|
-| `200` | Siempre que el servidor responda | `{"status": "ok", "version": "0.1.0"}` |
+| `200` | Siempre que el servidor responda; ignora cualquier cabecera `Authorization` | `{"status": "ok", "version": "0.1.0"}` |
 
 ```bash
 curl http://127.0.0.1:8765/health

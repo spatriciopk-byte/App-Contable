@@ -51,18 +51,18 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Crear `ServerSettings` con el puerto por defecto `8765`, leído de `SRI_DESCARGAS_PORT` o `--port`.
+- [x] **IT-01** — Crear `ServerSettings` con el puerto por defecto `8765`, leído de `SRI_DESCARGAS_PORT` o `--port`.
   El host no es configurable: siempre `127.0.0.1`. Validar que el puerto sea un entero entre 1 y 65535.
-- [ ] **IT-02** — Implementar la dependencia de autenticación Bearer que consulta el `TokenValidator`.
+- [x] **IT-02** — Implementar la dependencia de autenticación Bearer que consulta el `TokenValidator`.
   Sin cabecera: `401 TOKEN_MISSING`. Resultado del validador → código y estado del catálogo (`401` o `403`).
-- [ ] **IT-03** — Crear `create_app(settings, token_validator)` registrando los manejadores de errores y el router de `/health`.
+- [x] **IT-03** — Crear `create_app(settings, token_validator)` registrando los manejadores de errores y el router de `/health`.
   La aplicación recibe sus dependencias por inyección para poder sustituirlas en pruebas.
-- [ ] **IT-04** — Implementar `GET /health` con `{"status": "ok", "version": ...}` sin exigir token.
-- [ ] **IT-05** — Implementar el arranque con uvicorn en `127.0.0.1` y el mensaje en español si el puerto está ocupado.
+- [x] **IT-04** — Implementar `GET /health` con `{"status": "ok", "version": ...}` sin exigir token.
+- [x] **IT-05** — Implementar el arranque con uvicorn en `127.0.0.1` y el mensaje en español si el puerto está ocupado.
   Registrar el arranque en la bitácora sin datos sensibles.
-- [ ] **IT-06** — Adaptar `__main__.py` para arrancar el servidor y conservar `--version`; actualizar las pruebas existentes.
+- [x] **IT-06** — Adaptar `__main__.py` para arrancar el servidor y conservar `--version`; actualizar las pruebas existentes.
   Mantener `print()` solo en `__main__`.
-- [ ] **IT-07** — Escribir pruebas de integración con `TestClient`: `/health`, Bearer, enlace a `127.0.0.1` y token ausente de logs.
+- [x] **IT-07** — Escribir pruebas de integración con `TestClient`: `/health`, Bearer, enlace a `127.0.0.1` y token ausente de logs.
   Usar `caplog` para comprobar que el token no aparece en ningún registro.
-- [ ] **IT-08** — Documentar `/health`, la autenticación Bearer y la configuración de arranque en OpenAPI y en el manual; marcar `GET /health` como `Disponible`.
+- [x] **IT-08** — Documentar `/health`, la autenticación Bearer y la configuración de arranque en OpenAPI y en el manual; marcar `GET /health` como `Disponible`.
   Resumen, descripción, modelo de respuesta y ejemplo en OpenAPI; secciones 2, 3, 4 y 6.1 del manual con ejemplos verificados; actualizar el contrato técnico si cambia algo.

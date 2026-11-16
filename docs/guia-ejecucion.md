@@ -4,8 +4,8 @@ Cómo preparar el entorno, activar el `venv`, ejecutar el programa (desarrollo y
 pruebas, los laboratorios y las verificaciones de calidad. Todos los comandos son para **Windows** y se
 ejecutan **desde la carpeta raíz del proyecto** (`App-Contable`).
 
-> **Estado actual (v0.1.0):** el motor todavía no descarga comprobantes; `sri_descargas` solo muestra su
-> versión. La descarga se implementa a partir de [SRS-001](specs/changes/requirements/SRS-001-descarga-comprobantes-recibidos/README.md).
+> **Estado actual (v0.1.0):** el motor todavía no descarga comprobantes; `sri_descargas` arranca la API
+> local (hoy solo `GET /health`; ver el [manual de la API](manual-api/README.md)). La descarga se implementa a partir de [SRS-001](specs/changes/requirements/SRS-001-descarga-comprobantes-recibidos/README.md).
 > Lo que sí funciona hoy con datos reales es el laboratorio [LAB-001](../tests/laboratorios/LAB-001-web-service-autorizacion/README.md).
 
 ---
@@ -82,9 +82,14 @@ Con el `venv` activado:
 python -m sri_descargas      # (sin activar: .venv\Scripts\python.exe -m sri_descargas)
 # o, equivalente, el comando instalado:
 sri-descargas
+
+# Otro puerto (por defecto 8765) o solo la versión:
+python -m sri_descargas --port 8770
+python -m sri_descargas --version
 ```
 
-Hoy muestra `sri_descargas 0.1.0`. Como el proyecto está instalado en modo editable (`-e .`), cualquier
+Sin argumentos arranca la API local en `http://127.0.0.1:8765` (solo escucha en el propio equipo); se
+detiene con Ctrl+C. Con `--version` muestra `sri_descargas 0.1.0`. Como el proyecto está instalado en modo editable (`-e .`), cualquier
 cambio en `src\sri_descargas\` se usa de inmediato, sin reinstalar.
 
 ### 4.2 Modo producción

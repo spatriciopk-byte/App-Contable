@@ -69,12 +69,12 @@ Ninguna.
 
 | ID | Requisito | Descripción | Automatizable | Enfoque | Verificación |
 |----|-----------|-------------|---------------|---------|--------------|
-| CR-001 | autenticacion-bearer | Todo endpoint salvo `/health` **DEBE** responder `401` sin token Bearer válido (prueba pytest sobre las rutas) | yes | bloqueante | Pending |
-| CR-002 | formato-error | Toda respuesta de error **DEBE** usar `{"error": {"code", "message"}}` con un código del catálogo (prueba pytest) | yes | bloqueante | Pending |
+| CR-001 | autenticacion-bearer | Todo endpoint salvo `/health` **DEBE** responder `401` sin token Bearer válido (prueba pytest sobre las rutas) | yes | bloqueante | [tests/integration/api/test_cr001_bearer_en_todas_las_rutas.py](../../tests/integration/api/test_cr001_bearer_en_todas_las_rutas.py) |
+| CR-002 | formato-error | Toda respuesta de error **DEBE** usar `{"error": {"code", "message"}}` con un código del catálogo (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr002_formato_error_unico.py](../../tests/integration/api/test_cr002_formato_error_unico.py) |
 | CR-003 | sin-secretos-en-logs | El token y la clave del SRI **NO DEBEN** aparecer en logs ni respuestas (revisión de código) | no | warning | Pending |
-| CR-004 | documentacion-api | Todo endpoint registrado en la aplicación **DEBE** figurar en el manual de uso (método y ruta) (prueba pytest) | yes | bloqueante | Pending |
-| CR-005 | documentacion-api | Todo código del catálogo de errores (`ErrorCode`) **DEBE** figurar en el manual de uso (prueba pytest) | yes | bloqueante | Pending |
-| CR-006 | documentacion-api | Todo endpoint **DEBE** tener en `/openapi.json` resumen, descripción, modelos de entrada y de respuesta y ejemplos (prueba pytest) | yes | bloqueante | Pending |
+| CR-004 | documentacion-api | Todo endpoint registrado en la aplicación **DEBE** figurar en el manual de uso (método y ruta) (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr004_endpoints_en_manual.py](../../tests/integration/api/test_cr004_endpoints_en_manual.py) |
+| CR-005 | documentacion-api | Todo código del catálogo de errores (`ErrorCode`) **DEBE** figurar en el manual de uso (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr005_errores_en_manual.py](../../tests/integration/api/test_cr005_errores_en_manual.py) |
+| CR-006 | documentacion-api | Todo endpoint **DEBE** tener en `/openapi.json` resumen, descripción, modelos de entrada y de respuesta y ejemplos (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr006_openapi_completo.py](../../tests/integration/api/test_cr006_openapi_completo.py) |
 | CR-007 | documentacion-api | El manual y el contrato técnico **DEBEN** actualizarse en el mismo cambio que el endpoint (revisión de código) | no | warning | Pending |
 
 ## Referencias

@@ -16,6 +16,8 @@ dependencies = [
     "httpx>=0.28,<1",        # Cliente HTTP (síncrono y async) para el web service SOAP del SRI
     "lxml>=6,<7",            # Construcción y lectura de XML (sobres SOAP y comprobantes)
     "playwright>=1.65,<2",   # Automatización del portal SRI en Línea con Microsoft Edge
+    "fastapi>=0.115,<1",     # API HTTP local del motor (ADR-006)
+    "uvicorn>=0.30,<1",      # Servidor ASGI que ejecuta la API local (ADR-006)
 ]
 
 [project.optional-dependencies]
@@ -46,6 +48,9 @@ where = ["src"]
 # ---------------------------------------------------------------------------
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration"]
+# Importar siempre el código de este árbol de trabajo (también en worktrees, donde la instalación
+# editable apunta al src de la carpeta principal)
+pythonpath = ["src"]
 # Los laboratorios son pruebas de concepto: pytest nunca los recolecta
 norecursedirs = ["tests/laboratorios", ".venv", ".worktrees"]
 addopts = [
@@ -56,6 +61,7 @@ addopts = [
 ]
 markers = [
     "integration: prueba de integración con respuestas grabadas del SRI (sin internet)",
+    "tc(*ids): trazabilidad de la prueba a los casos de prueba (TC-XXX) que automatiza",
 ]
 
 [tool.coverage.run]
@@ -85,9 +91,10 @@ force-exclude = true
 # TID: importaciones prohibidas (banned-api) · T20: prohibido print() (observability/CR-007)
 # C90: complejidad ciclomática máxima (architecture/CR-004, extensibilidad)
 select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "D", "TID", "T20", "C90"]
-# Pruebas: sin docstring obligatorio por función y con print() permitido
+# Pruebas: sin docstring obligatorio por función, con print() y con importaciones entre pruebas
+# permitidos (la prohibición TID251 de "tests" protege a src/, no a las propias pruebas)
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["D100", "D101", "D102", "D103", "D104", "T201"]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104", "T201", "TID251"]
 # Interfaz de consola y scripts de mantenimiento: pueden mostrar texto con print()
 "src/sri_descargas/__main__.py" = ["T201"]
 "src/sri_descargas/interfaces/cli/**" = ["T201"]
@@ -155,4 +162,8 @@ forbidden_modules = [
     "httpx",
     "lxml",
     "playwright",
+    "fastapi",
+    "uvicorn",
+    "starlette",
+    "pydantic",
 ]

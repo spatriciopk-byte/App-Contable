@@ -40,12 +40,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir `ErrorCode` en el dominio con todos los códigos de la sección 8.1 del SRS-001.
+- [x] **IT-01** — Definir `ErrorCode` en el dominio con todos los códigos de la sección 8.1 del SRS-001.
   Incluye los de token, trabajos, `ROUTE_NOT_FOUND`, `METHOD_NOT_ALLOWED`, `INTERNAL_ERROR` y los de ejecución (`SRI_CREDENTIALS_REJECTED`, `SRI_UNAVAILABLE`, `CAPTCHA_TIMEOUT`, `STORAGE_ERROR`).
-- [ ] **IT-02** — Crear el registro que asocia cada código con su estado HTTP y su mensaje en español por defecto.
+- [x] **IT-02** — Crear el registro que asocia cada código con su estado HTTP y su mensaje en español por defecto.
   Un código nuevo se agrega al registro sin tocar los manejadores.
-- [ ] **IT-03** — Definir `ApiError(code, message, details)` y construir el cuerpo `{"error": {...}}`.
-- [ ] **IT-04** — Registrar manejadores para `ApiError`, validación de FastAPI (`INVALID_PARAMETERS`), `404`, `405` y excepciones no controladas (`INTERNAL_ERROR`).
+- [x] **IT-03** — Definir `ApiError(code, message, details)` y construir el cuerpo `{"error": {...}}`.
+- [x] **IT-04** — Registrar manejadores para `ApiError`, validación de FastAPI (`INVALID_PARAMETERS`), `404`, `405` y excepciones no controladas (`INTERNAL_ERROR`).
   El `500` no incluye trazas ni detalles internos.
-- [ ] **IT-05** — Escribir pruebas unitarias del formato y de cada código del catálogo.
+- [x] **IT-05** — Escribir pruebas unitarias del formato y de cada código del catálogo.
   Verificar que el mensaje esté en español y que no aparezcan trazas.

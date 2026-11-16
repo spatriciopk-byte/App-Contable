@@ -41,14 +41,14 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Escribir la prueba de `api/CR-001`: cada ruta salvo `/health` responde `401` `TOKEN_MISSING` sin cabecera Bearer.
+- [x] **IT-01** — Escribir la prueba de `api/CR-001`: cada ruta salvo `/health` responde `401` `TOKEN_MISSING` sin cabecera Bearer.
   Descubrir las rutas desde la aplicación para que un endpoint nuevo quede cubierto sin editar la prueba.
-- [ ] **IT-02** — Escribir la prueba de `api/CR-002`: provocar cada código del catálogo y comprobar la forma `{"error": {"code", "message"}}` con mensaje en español.
+- [x] **IT-02** — Escribir la prueba de `api/CR-002`: provocar cada código del catálogo y comprobar la forma `{"error": {"code", "message"}}` con mensaje en español.
   Incluir `404`, `405`, `422` y `500`.
-- [ ] **IT-03** — Marcar las pruebas como integración y verificar que no accedan a internet.
-- [ ] **IT-04** — Actualizar la columna Verificación de `api/CR-001` y `api/CR-002` en `docs/standards/api.md` con los enlaces a las pruebas.
-- [ ] **IT-05** — Escribir la prueba de `api/CR-004`: cada ruta registrada (método y ruta) aparece en `docs/manual-api/README.md`.
+- [x] **IT-03** — Marcar las pruebas como integración y verificar que no accedan a internet.
+- [x] **IT-04** — Actualizar la columna Verificación de `api/CR-001` y `api/CR-002` en `docs/standards/api.md` con los enlaces a las pruebas.
+- [x] **IT-05** — Escribir la prueba de `api/CR-004`: cada ruta registrada (método y ruta) aparece en `docs/manual-api/README.md`.
   Descubrir las rutas desde la aplicación y leer el manual con UTF-8.
-- [ ] **IT-06** — Escribir la prueba de `api/CR-005`: cada valor de `ErrorCode` aparece en el manual.
-- [ ] **IT-07** — Escribir la prueba de `api/CR-006`: en `/openapi.json` cada operación tiene `summary`, `description`, cuerpo de entrada y respuestas con modelo y ejemplo.
-- [ ] **IT-08** — Actualizar la columna Verificación de `api/CR-004` a `api/CR-006` en `docs/standards/api.md` con los enlaces a las pruebas.
+- [x] **IT-06** — Escribir la prueba de `api/CR-005`: cada valor de `ErrorCode` aparece en el manual.
+- [x] **IT-07** — Escribir la prueba de `api/CR-006`: en `/openapi.json` cada operación tiene `summary`, `description`, cuerpo de entrada y respuestas con modelo y ejemplo.
+- [x] **IT-08** — Actualizar la columna Verificación de `api/CR-004` a `api/CR-006` en `docs/standards/api.md` con los enlaces a las pruebas.

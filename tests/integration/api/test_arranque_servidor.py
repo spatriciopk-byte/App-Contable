@@ -1,0 +1,70 @@
+"""Pruebas de integración del arranque: solo 127.0.0.1, puerto configurable y puerto ocupado."""
+
+import socket
+from typing import Any
+
+import pytest
+import uvicorn
+
+from sri_descargas.interfaces.api import server
+from sri_descargas.interfaces.api.server import ServerStartError, ensure_port_available, run_server
+from sri_descargas.interfaces.api.settings import ServerSettings
+
+pytestmark = pytest.mark.integration
+
+
+def _puerto_libre() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as candidato:
+        candidato.bind(("127.0.0.1", 0))
+        return int(candidato.getsockname()[1])
+
+
+@pytest.mark.tc("TC-001", "TC-018")
+def test_run_server_escucha_solo_en_127_0_0_1_en_el_puerto_configurado(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    llamadas: list[dict[str, Any]] = []
+
+    def uvicorn_simulado(app: object, **opciones: Any) -> None:
+        llamadas.append(opciones)
+
+    monkeypatch.setattr(uvicorn, "run", uvicorn_simulado)
+    puerto = _puerto_libre()
+
+    run_server(ServerSettings(port=puerto))
+
+    assert llamadas == [{"host": "127.0.0.1", "port": puerto}]
+
+
+@pytest.mark.tc("TC-020")
+def test_ensure_port_available_con_puerto_libre_no_lanza_error() -> None:
+    ensure_port_available("127.0.0.1", _puerto_libre())
+
+
+@pytest.mark.tc("TC-020")
+def test_ensure_port_available_con_puerto_ocupado_lanza_error_en_espanol() -> None:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as ocupante:
+        ocupante.bind(("127.0.0.1", 0))
+        ocupante.listen()
+        puerto = int(ocupante.getsockname()[1])
+
+        with pytest.raises(ServerStartError, match=f"El puerto {puerto} ya está en uso"):
+            ensure_port_available("127.0.0.1", puerto)
+
+
+@pytest.mark.tc("TC-020")
+def test_run_server_con_puerto_ocupado_no_arranca_uvicorn(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    arrancado: list[bool] = []
+    monkeypatch.setattr(server.uvicorn, "run", lambda *args, **kwargs: arrancado.append(True))
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as ocupante:
+        ocupante.bind(("127.0.0.1", 0))
+        ocupante.listen()
+        puerto = int(ocupante.getsockname()[1])
+
+        with pytest.raises(ServerStartError):
+            run_server(ServerSettings(port=puerto))
+
+    assert arrancado == []
