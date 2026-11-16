@@ -71,12 +71,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Crear `domain/enums/` y `application/enums/` con sus `__init__.py` y mover los dos enum.
+- [x] **IT-01** — Crear `domain/enums/` y `application/enums/` con sus `__init__.py` y mover los dos enum.
   Cada archivo lleva su docstring de módulo en español. El dominio no importa nada de terceros.
-- [ ] **IT-02** — Dejar `token_validator.py` solo con el protocolo y actualizar todos los imports de `src/` y `tests/`.
-- [ ] **IT-03** — Añadir la validación de arquitectura de ubicación y sufijo de enum, con su prueba.
+- [x] **IT-02** — Dejar `token_validator.py` solo con el protocolo y actualizar todos los imports de `src/` y `tests/`.
+- [x] **IT-03** — Añadir la validación de arquitectura de ubicación y sufijo de enum, con su prueba.
   Se registra el requisito en el estándar `coding-style` (vía `arch-manage`).
-- [ ] **IT-04** — Ejecutar la batería completa y confirmar que la API responde igual.
+- [x] **IT-04** — Ejecutar la batería completa y confirmar que la API responde igual.
 
 ## Observaciones
 
