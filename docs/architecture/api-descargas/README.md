@@ -14,6 +14,23 @@ del servidor (puerto, carpeta de destino y carpeta de logs), según
 alcance: la lógica de descarga por clave (portal, web service, base local, RIDE, Excel), que se documentará en su
 propia capability.
 
+## Lista blanca de acceso
+
+Un archivo versionado y editable por ambiente (`config/allowlist.dev.toml`, `config/allowlist.qa.toml` y
+`config/allowlist.prod.toml`)
+([ADR-011](../../adr/ADR-011-lista-blanca-cors-hosts-dominios.md)), que cada `.env.<ambiente>` elige con
+`SRI_DESCARGAS_ALLOWLIST_FILE`, controla tres cosas; todo lo que no figure en él se bloquea y los cambios se
+aplican al reiniciar el motor:
+
+| Sección | Efecto en la API |
+| ------- | ---------------- |
+| `[cors] allowed_origins` | La API responde con cabeceras CORS solo a estos orígenes (coincidencia exacta de esquema, host y puerto); lista vacía = ninguno; nunca `*` |
+| `[inbound] allowed_hosts` | Una petición con otro `Host` recibe `400` `HOST_NOT_ALLOWED` ([MD-006](models/MD-006-error-api.md)) antes de autenticar; el host de escucha `SRI_DESCARGAS_HOST` también debe figurar aquí |
+| `[outbound] allowed_domains` | El motor solo se conecta a estos dominios; el cliente `httpx` guardado bloquea y registra cualquier otro, incluidas las redirecciones |
+
+Un archivo ausente o inválido (TOML mal formado, claves ausentes, entradas vacías o `*`) termina el arranque con código 1
+y un mensaje en español que nombra la sección y la clave. La ruta se cambia con `SRI_DESCARGAS_ALLOWLIST_FILE`.
+
 ## Modelos de datos
 
 | Id | Modelo | Descripción |

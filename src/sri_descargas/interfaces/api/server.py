@@ -6,6 +6,7 @@ import socket
 import uvicorn
 
 from sri_descargas.application.ports.token_validator import TokenValidator
+from sri_descargas.domain.allowlist import Allowlist
 from sri_descargas.infrastructure.config.app_settings import (
     PORT_ARGUMENT,
     PORT_ENV_VARIABLE,
@@ -42,17 +43,22 @@ def ensure_port_available(host: str, port: int) -> None:
             ) from error
 
 
-def run_server(settings: AppSettings, token_validator: TokenValidator | None = None) -> None:
+def run_server(
+    settings: AppSettings,
+    allowlist: Allowlist,
+    token_validator: TokenValidator | None = None,
+) -> None:
     """Arranca el servidor y bloquea hasta que se detenga.
 
     Args:
         settings: Configuración de arranque (host y puerto).
+        allowlist: Lista blanca de orígenes CORS y hosts permitidos.
         token_validator: Validador de tokens opcional; por defecto el inicial.
 
     Raises:
         ServerStartError: Si el puerto está ocupado.
     """
     ensure_port_available(settings.host, settings.port)
-    app = create_app(token_validator, settings)
+    app = create_app(token_validator, settings, allowlist)
     _LOGGER.info("Servidor iniciado en http://%s:%s", settings.host, settings.port)
     uvicorn.run(app, host=settings.host, port=settings.port)

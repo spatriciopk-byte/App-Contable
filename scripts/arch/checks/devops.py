@@ -10,7 +10,7 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from protocolo import Estandar, Resultado, leer_pyproject, leer_texto  # noqa: E402
+from protocolo import RAIZ, Estandar, Resultado, leer_pyproject, leer_texto  # noqa: E402
 
 estandar = Estandar("devops")
 
@@ -78,6 +78,78 @@ estandar.check(
     "bloqueante",
     "requirements-dev.txt congelado y coherente con pyproject.toml",
     lambda: comparar(produccion + desarrollo, "requirements-dev.txt"),
+)
+
+# devops/CR-003 — Los valores de despliegue de .env.dev NO DEBEN estar escritos en src/.
+# devops/CR-004 — Los archivos de ambiente DEBEN definir y documentar cada variable obligatoria.
+AMBIENTES = ("dev", "qa", "prod")
+VARIABLES_OBLIGATORIAS = (
+    "SRI_DESCARGAS_HOST",
+    "SRI_DESCARGAS_PORT",
+    "SRI_DESCARGAS_ALLOWLIST_FILE",
+)
+
+
+def leer_variables(archivo: str) -> dict[str, str]:
+    """Lee las líneas ``NOMBRE=valor`` de un archivo de ambiente."""
+    valores: dict[str, str] = {}
+    for linea in leer_texto(archivo).splitlines():
+        if "=" in linea and not linea.startswith("#"):
+            nombre, valor = linea.split("=", 1)
+            valores[nombre.strip()] = valor.strip()
+    return valores
+
+
+def sin_valores_de_despliegue_en_el_codigo() -> Resultado:
+    """Busca en src/ el host, el puerto y la ruta de la lista blanca definidos en ``.env.dev``."""
+    variables = leer_variables(".env.dev")
+    literales = [variables[nombre] for nombre in VARIABLES_OBLIGATORIAS if variables.get(nombre)]
+    literales.append("config/allowlist")
+    infractores = sorted(
+        {
+            f"{ruta.relative_to(RAIZ).as_posix()}: {literal}"
+            for ruta in (RAIZ / "src").rglob("*.py")
+            for literal in literales
+            if literal in ruta.read_text(encoding="utf-8")
+        }
+    )
+    if infractores:
+        return False, f"valores de despliegue escritos en el código: {', '.join(infractores)}"
+    return True, "ningún valor de despliegue está escrito en src/"
+
+
+estandar.check(
+    "CR-003",
+    "bloqueante",
+    "valores de despliegue solo en los archivos de ambiente",
+    sin_valores_de_despliegue_en_el_codigo,
+)
+
+
+def ambientes_definidos_y_documentados() -> Resultado:
+    """Verifica que cada ``.env.<ambiente>`` defina y comente cada variable obligatoria."""
+    for ambiente in AMBIENTES:
+        archivo = f".env.{ambiente}"
+        if not (RAIZ / archivo).exists():
+            return False, f"falta {archivo}"
+        lineas = leer_texto(archivo).splitlines()
+        variables = leer_variables(archivo)
+        for variable in VARIABLES_OBLIGATORIAS:
+            if not variables.get(variable):
+                return False, f"{archivo}: falta {variable}"
+            posicion = next(i for i, linea in enumerate(lineas) if linea.startswith(f"{variable}="))
+            if not any(
+                linea.startswith("#") and variable in linea for linea in lineas[: posicion + 1]
+            ):
+                return False, f"{archivo}: {variable} sin comentario"
+    return True, "tres ambientes con sus variables definidas y documentadas"
+
+
+estandar.check(
+    "CR-004",
+    "bloqueante",
+    "archivos de ambiente con sus variables definidas y documentadas",
+    ambientes_definidos_y_documentados,
 )
 
 estandar.terminar()

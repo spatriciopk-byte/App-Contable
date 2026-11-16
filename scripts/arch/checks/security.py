@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 from packaging.utils import canonicalize_name
@@ -157,6 +158,86 @@ def selectores_centralizados() -> Resultado:
 
 estandar.check(
     "CR-004", "warning", "selectores y URLs del portal centralizados", selectores_centralizados
+)
+
+# security/CR-005 — Un archivo config/allowlist.<ambiente>.toml por ambiente, versionado, sin "*".
+AMBIENTES = ("dev", "qa", "prod")
+ARCHIVOS_LISTA_BLANCA = [f"config/allowlist.{ambiente}.toml" for ambiente in AMBIENTES]
+SECCIONES_LISTA_BLANCA = {
+    "cors": "allowed_origins",
+    "inbound": "allowed_hosts",
+    "outbound": "allowed_domains",
+}
+
+
+def leer_lista_blanca(archivo: str) -> dict[str, list[str]]:
+    """Lee las tres listas de un archivo de lista blanca; lanza ``ValueError`` si faltan."""
+    ruta = RAIZ / archivo
+    if not ruta.exists():
+        raise ValueError(f"falta {archivo}")
+    datos = tomllib.loads(ruta.read_text(encoding="utf-8"))
+    listas: dict[str, list[str]] = {}
+    for seccion, clave in SECCIONES_LISTA_BLANCA.items():
+        valores = datos.get(seccion, {}).get(clave)
+        if not isinstance(valores, list):
+            raise ValueError(f"{archivo}: falta [{seccion}] {clave}")
+        listas[f"[{seccion}] {clave}"] = [str(valor) for valor in valores]
+    return listas
+
+
+def listas_blancas_validas() -> Resultado:
+    """Verifica que cada archivo exista, tenga las tres listas y no admita comodines ni vacíos."""
+    for archivo in ARCHIVOS_LISTA_BLANCA:
+        try:
+            listas = leer_lista_blanca(archivo)
+        except ValueError as error:
+            return False, str(error)
+        for nombre, valores in listas.items():
+            if any(not valor.strip() or valor.strip() == "*" for valor in valores):
+                return False, f"{archivo}: {nombre} tiene entradas vacías o el comodín *"
+        ignorado = subprocess.run(
+            ["git", "check-ignore", "--quiet", archivo], cwd=RAIZ, check=False
+        )
+        if ignorado.returncode == 0:
+            return False, f"{archivo} está ignorado por git"
+    return True, "un archivo por ambiente, versionable, con las tres listas y sin comodines"
+
+
+estandar.check(
+    "CR-005",
+    "bloqueante",
+    "lista blanca por ambiente, versionada, con sus tres secciones y sin comodín",
+    listas_blancas_validas,
+)
+
+
+# security/CR-006 — Los dominios permitidos NO DEBEN aparecer en src/ (fuente única: los archivos).
+def dominios_solo_en_la_lista() -> Resultado:
+    """Busca en src/ los dominios de ``[outbound] allowed_domains`` escritos en el código."""
+    dominios: set[str] = set()
+    for archivo in ARCHIVOS_LISTA_BLANCA:
+        try:
+            dominios.update(leer_lista_blanca(archivo)["[outbound] allowed_domains"])
+        except ValueError as error:
+            return False, str(error)
+    infractores = sorted(
+        {
+            f"{ruta.relative_to(RAIZ).as_posix()}: {dominio}"
+            for ruta in (RAIZ / "src").rglob("*.py")
+            for dominio in dominios
+            if dominio and dominio in ruta.read_text(encoding="utf-8")
+        }
+    )
+    if infractores:
+        return False, f"dominios escritos en el código: {', '.join(infractores)}"
+    return True, "los dominios solo viven en config/allowlist.<ambiente>.toml"
+
+
+estandar.check(
+    "CR-006",
+    "warning",
+    "dominios permitidos definidos solo en la lista blanca",
+    dominios_solo_en_la_lista,
 )
 
 estandar.terminar()

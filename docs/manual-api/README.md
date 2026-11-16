@@ -36,23 +36,53 @@ Al implementar cada historia se cambia su estado a `Disponible` y se agregan los
 
 ## 3. Arranque y configuración
 
-Por defecto el servidor escucha **solo en `127.0.0.1`** (no acepta conexiones de otros equipos). Se configura al
-arrancar, no en las peticiones, con variables de entorno, un archivo `.env` o argumentos (plantilla:
-[`.env.ejemplo`](../../.env.ejemplo)).
+El servidor se configura al arrancar, no en las peticiones. Ningún valor está escrito en el código: host, puerto y
+lista blanca viven en un archivo por ambiente, [`.env.dev`](../../.env.dev), [`.env.qa`](../../.env.qa) o
+[`.env.prod`](../../.env.prod) (en la raíz, sin secretos, versionados), que elige la variable `SRI_DESCARGAS_ENV`
+(`dev`, `qa` o `prod`; si no se define, `dev`). En `dev` el servidor escucha **solo en `127.0.0.1`** (no acepta
+conexiones de otros equipos).
 
-| Opción | Variable de entorno | Argumento | Valor por defecto |
+| Opción | Variable de entorno | Argumento | Valor |
 |---|---|---|---|
-| Host | `SRI_DESCARGAS_HOST` | (ninguno) | `127.0.0.1` |
-| Puerto | `SRI_DESCARGAS_PORT` | `--port` | `8765` |
+| Ambiente | `SRI_DESCARGAS_ENV` | (ninguno) | `dev` (por defecto), `qa` o `prod` |
+| Host | `SRI_DESCARGAS_HOST` | (ninguno) | Obligatorio; en `.env.<ambiente>` (hoy `127.0.0.1`) |
+| Archivo de lista blanca | `SRI_DESCARGAS_ALLOWLIST_FILE` | (ninguno) | Obligatorio; en `.env.<ambiente>` (`config/allowlist.<ambiente>.toml`) |
+| Puerto | `SRI_DESCARGAS_PORT` | `--port` | Obligatorio; en `.env.<ambiente>` (hoy `8765`) |
 | Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Carpeta Documentos del usuario + `AppContable` |
 | Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | `%LOCALAPPDATA%\AppContable\logs\` |
 
-**Precedencia:** el argumento (`--port`) prevalece sobre la variable de entorno del proceso, esta sobre el archivo
-`.env` de la carpeta desde donde se ejecuta el motor, y este sobre el valor por defecto. El puerto debe ser un entero
-entre 1 y 65535. Mientras no exista la lista blanca de hosts, el host debe ser `127.0.0.1`, `localhost` o `::1`; un host
-vacío o no local se rechaza. Si el host o el puerto son inválidos, el puerto está ocupado, o no se puede crear o
+**Precedencia:** el argumento (`--port`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
+`.env` local (ignorado por git, para cambios propios de su equipo) y este sobre `.env.<ambiente>`. Un ambiente
+desconocido, un archivo `.env.<ambiente>` ausente o una variable obligatoria sin definir impiden el arranque
+(código 1, mensaje en español que nombra la variable o el archivo). El puerto debe ser un entero
+entre 1 y 65535. El host de escucha debe figurar en `[inbound] allowed_hosts` de la lista blanca (ver abajo); un host vacío
+o ausente de la lista se rechaza. Si el host o el puerto son inválidos, el puerto está ocupado, o no se puede crear o
 escribir en alguna carpeta, el servidor no arranca, muestra el motivo en español (nombrando la variable) y termina con
 código 1. El servidor se detiene con Ctrl+C.
+
+### Lista blanca de acceso
+
+Cada ambiente tiene su archivo de lista blanca, [`config/allowlist.dev.toml`](../../config/allowlist.dev.toml),
+[`config/allowlist.qa.toml`](../../config/allowlist.qa.toml) o
+[`config/allowlist.prod.toml`](../../config/allowlist.prod.toml) (versionado), con tres listas editables. Todo lo
+que no figure en ellas se bloquea. Para agregar o quitar una entrada, edite el archivo y **reinicie el motor** (no hay
+recarga en caliente). El valor `*` y las entradas vacías no se admiten; un archivo ausente o inválido impide el
+arranque (código 1, mensaje en español que nombra la sección y la clave). La ruta de cada ambiente se define con
+`SRI_DESCARGAS_ALLOWLIST_FILE` en su `.env.<ambiente>`. **Si cambia de dominio o quiere que otro sitio se conecte
+a la API, agregue su origen completo (por ejemplo `https://app.midominio.com`) a `[cors] allowed_origins` del
+ambiente correspondiente.**
+
+| Sección y clave | Qué controla | Por defecto |
+|---|---|---|
+| `[cors] allowed_origins` | Orígenes web (esquema, host y puerto exactos) que pueden llamar a la API desde un navegador. Lista vacía: ningún origen, y la API no responde con cabeceras CORS | dev: `http://127.0.0.1:3000`; qa y prod: `[]` |
+| `[inbound] allowed_hosts` | Valores permitidos de la cabecera `Host` (el puerto no cuenta). Otro `Host` recibe `400` `HOST_NOT_ALLOWED`. El host de escucha `SRI_DESCARGAS_HOST` también debe figurar aquí | `127.0.0.1`, `localhost` |
+| `[outbound] allowed_domains` | Dominios exactos a los que el motor puede conectarse; un subdominio debe listarse aparte. Un dominio no listado se bloquea y se registra en el log | `cel.sri.gob.ec`, `srienlinea.sri.gob.ec` |
+
+Ejemplo de `HOST_NOT_ALLOWED`:
+
+```json
+{ "error": { "code": "HOST_NOT_ALLOWED", "message": "El host de la petición no está permitido." } }
+```
 
 Ejemplo de `.env` (en la carpeta de ejecución; no se versiona):
 
@@ -337,6 +367,7 @@ Toda respuesta de error tiene esta forma, con el mensaje en español y sin datos
 
 | HTTP | `code` | Cuándo ocurre | Qué hacer |
 |---|---|---|---|
+| 400 | `HOST_NOT_ALLOWED` | La cabecera `Host` de la petición no figura en `[inbound] allowed_hosts` de `config/allowlist.toml` | Llamar a la API con un host permitido o agregarlo a la lista y reiniciar el motor |
 | 401 | `TOKEN_MISSING` | Falta la cabecera `Authorization`, no usa `Bearer` o el token está vacío | Enviar `Authorization: Bearer <token>` |
 | 401 | `TOKEN_INVALID` | El token no es válido | Obtener un token válido |
 | 401 | `TOKEN_EXPIRED` | El token expiró | Renovar el token |
@@ -386,8 +417,9 @@ contienen la identificación completa del cliente.
 
 ## 10. Privacidad y seguridad
 
-- Por defecto el servidor solo acepta conexiones desde el propio equipo (`127.0.0.1`); el host solo admite valores
-  locales (`SRI_DESCARGAS_HOST`).
+- Por defecto el servidor solo acepta conexiones desde el propio equipo (`127.0.0.1`); el host de escucha y los
+  `Host` aceptados salen de la lista blanca, y CORS solo se concede a los orígenes que figuren en ella.
+- El motor solo se conecta a los dominios de `[outbound] allowed_domains`.
 - La clave del SRI y el token nunca se guardan, se escriben en logs ni se devuelven en respuestas.
 - Los mensajes de error no repiten los valores recibidos.
 - En los logs y en el `409` el RUC se muestra parcialmente oculto.

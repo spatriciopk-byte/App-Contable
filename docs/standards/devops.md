@@ -38,16 +38,16 @@ Ninguna.
 **Estado:** Active
 
 Los valores fijos de configuración (host, puerto y las carpetas de destino y de logs) **DEBEN** definirse
-en variables de entorno o en un archivo `.env` en la raíz, y **DEBEN** cargarse en un único lugar con
-`pydantic-settings`; ningún otro módulo **DEBE** repetirlos como literales. La precedencia es: argumento
-de línea de comandos, variable de entorno, `.env` y valor por defecto. La plantilla `.env.ejemplo`
-**DEBE** versionarse y documentar cada variable con su valor por defecto; el `.env` real **NO DEBE**
-versionarse.
+en los archivos `.env.dev`, `.env.qa` y `.env.prod` de la raíz (elegidos con `SRI_DESCARGAS_ENV`, por defecto
+`dev`), y **DEBEN** cargarse en un único lugar con `pydantic-settings`; ningún módulo de `src/` **DEBE**
+escribir esos valores como literales ni como valores por defecto. La precedencia es: argumento de línea de
+comandos, variable de entorno, `.env` local y `.env.<ambiente>`. Los tres archivos de ambiente **DEBEN**
+versionarse sin secretos y documentar cada variable `SRI_DESCARGAS_*`; el `.env` local **NO DEBE** versionarse.
 
 ### Excepciones
 La versión del paquete (`__version__`) no es configuración de despliegue. Las credenciales de laboratorio
-(`SRI_USUARIO`, `SRI_CLAVE`) siguen en `%USERPROFILE%\.app-contable\.env` y no se mezclan con la
-configuración del motor.
+(`SRI_USUARIO`, `SRI_CLAVE`) siguen en `%USERPROFILE%\.app-contable\.env` (plantilla
+`.env.laboratorio.ejemplo`) y no se mezclan con la configuración del motor.
 
 ## Criterios de cumplimiento
 
@@ -55,8 +55,8 @@ configuración del motor.
 |----|-----------|-------------|---------------|---------|--------------|
 | CR-001 | versiones-congeladas | El 100 % de las dependencias de producción **DEBE** estar en `requirements.txt` con `==` y dentro de su rango | yes | bloqueante | [checks/devops.py](../../scripts/arch/checks/devops.py) |
 | CR-002 | versiones-congeladas | El 100 % de las dependencias de producción y desarrollo **DEBE** estar en `requirements-dev.txt` con `==` y dentro de su rango | yes | bloqueante | [checks/devops.py](../../scripts/arch/checks/devops.py) |
-| CR-003 | configuracion-por-entorno | El host y el puerto por defecto **DEBEN** aparecer como literales solo en la clase de configuración de `src/` | yes | bloqueante | Pending |
-| CR-004 | configuracion-por-entorno | `.env.ejemplo` **DEBE** documentar cada variable `SRI_DESCARGAS_*` declarada en la clase de configuración | yes | bloqueante | Pending |
+| CR-003 | configuracion-por-entorno | Los valores de host, puerto y lista blanca de `.env.dev` **NO DEBEN** aparecer como literales en `src/` (0 archivos) | yes | bloqueante | [checks/devops.py](../../scripts/arch/checks/devops.py) |
+| CR-004 | configuracion-por-entorno | `.env.dev`, `.env.qa` y `.env.prod` **DEBEN** definir y documentar cada variable obligatoria de la clase de configuración | yes | bloqueante | [checks/devops.py](../../scripts/arch/checks/devops.py) |
 
 ## Referencias
 

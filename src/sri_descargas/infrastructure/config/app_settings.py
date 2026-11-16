@@ -1,23 +1,29 @@
-"""Configuración de arranque del motor: host y puerto leídos del entorno y del archivo ``.env``.
+"""Configuración de arranque del motor: host, puerto y lista blanca, del entorno y de ``.env``.
 
-Es el único módulo que contiene los valores por defecto. La precedencia es: argumento ``--port``,
-variable de entorno del proceso, archivo ``.env`` de la carpeta de ejecución y valor por defecto.
+Ningún valor de despliegue está escrito en el código: host, puerto y archivo de lista blanca se
+definen en ``.env.<ambiente>`` (``.env.dev``, ``.env.qa`` o ``.env.prod``), elegido con la variable
+``SRI_DESCARGAS_ENV`` (por defecto ``dev``). La precedencia es: argumento ``--port``, variable de
+entorno del proceso, ``.env`` local y ``.env.<ambiente>``.
 """
 
+import os
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from pydantic import ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_HOST = "127.0.0.1"
-DEFAULT_PORT = 8765
 ENV_PREFIX = "SRI_DESCARGAS_"
+ENVIRONMENT_VARIABLE = f"{ENV_PREFIX}ENV"
 HOST_ENV_VARIABLE = f"{ENV_PREFIX}HOST"
 PORT_ENV_VARIABLE = f"{ENV_PREFIX}PORT"
+ALLOWLIST_ENV_VARIABLE = f"{ENV_PREFIX}ALLOWLIST_FILE"
 PORT_ARGUMENT = "--port"
-# Hosts permitidos mientras no exista la lista blanca de hosts (WI-003): solo el propio equipo
-LOCAL_HOSTS = frozenset({DEFAULT_HOST, "localhost", "::1"})
+# Los nombres de ambiente son parte del contrato; sus valores viven en los archivos .env.<ambiente>
+ENVIRONMENTS = ("dev", "qa", "prod")
+DEFAULT_ENVIRONMENT = ENVIRONMENTS[0]
+LOCAL_ENV_FILE = ".env"
 _MIN_PORT = 1
 _MAX_PORT = 65535
 _VALUE_ERROR_PREFIX = "Value error, "
@@ -25,6 +31,11 @@ _VALUE_ERROR_PREFIX = "Value error, "
 
 class SettingsError(ValueError):
     """Configuración de arranque inválida; el mensaje está en español y se muestra al usuario."""
+
+
+def environment_file_name(environment: str) -> str:
+    """Devuelve el nombre del archivo de un ambiente, por ejemplo ``.env.dev``."""
+    return f"{LOCAL_ENV_FILE}.{environment}"
 
 
 def _parse_port(raw_value: object, origin: str) -> int:
@@ -41,34 +52,32 @@ def _parse_port(raw_value: object, origin: str) -> int:
 
 
 class AppSettings(BaseSettings):
-    """Valores con los que arranca el motor.
+    """Valores con los que arranca el motor; todos son obligatorios y no tienen valor por defecto.
 
     Attributes:
-        host: Dirección en la que escucha el servidor.
+        host: Dirección en la que escucha el servidor; debe figurar en ``[inbound] allowed_hosts``.
         port: Puerto TCP en el que escucha el servidor.
+        allowlist_file: Archivo TOML con la lista blanca de orígenes, hosts y dominios.
     """
 
     model_config = SettingsConfigDict(
         env_prefix=ENV_PREFIX,
-        env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
         frozen=True,
     )
 
-    host: str = DEFAULT_HOST
-    port: int = DEFAULT_PORT
+    host: str
+    port: int
+    allowlist_file: Path
 
     @field_validator("host", mode="before")
     @classmethod
     def _validate_host(cls, value: object) -> str:
-        """Rechaza un host vacío o que no sea local."""
+        """Rechaza un host vacío; que figure en la lista blanca lo comprueba el arranque."""
         host = str(value).strip()
         if not host:
             raise ValueError(f"{HOST_ENV_VARIABLE} no puede estar vacío.")
-        if host not in LOCAL_HOSTS:
-            allowed = ", ".join(sorted(LOCAL_HOSTS))
-            raise ValueError(f"{HOST_ENV_VARIABLE} debe ser un host local ({allowed}).")
         return host
 
     @field_validator("port", mode="before")
@@ -78,35 +87,63 @@ class AppSettings(BaseSettings):
         return _parse_port(value, PORT_ENV_VARIABLE)
 
 
-def _first_message(error: ValidationError) -> str:
-    """Devuelve el primer mensaje de validación sin el prefijo técnico de pydantic."""
-    message = str(error.errors()[0]["msg"])
-    return message.removeprefix(_VALUE_ERROR_PREFIX)
+def _first_message(error: ValidationError, environment_file: str) -> str:
+    """Devuelve el primer mensaje de validación en español, nombrando la variable que falta."""
+    first = error.errors()[0]
+    if first["type"] == "missing":
+        variable = f"{ENV_PREFIX}{first['loc'][0]}".upper()
+        return f"Falta la variable {variable}. Defínala en {environment_file} o en el entorno."
+    return str(first["msg"]).removeprefix(_VALUE_ERROR_PREFIX)
+
+
+def resolve_environment(environ: Mapping[str, str] | None = None) -> str:
+    """Resuelve el ambiente con ``SRI_DESCARGAS_ENV`` (por defecto ``dev``).
+
+    Args:
+        environ: Variables de entorno; por defecto, las del proceso.
+
+    Returns:
+        ``dev``, ``qa`` o ``prod``.
+
+    Raises:
+        SettingsError: Si el valor no es ``dev``, ``qa`` ni ``prod``.
+    """
+    variables = os.environ if environ is None else environ
+    environment = variables.get(ENVIRONMENT_VARIABLE, DEFAULT_ENVIRONMENT).strip().lower()
+    if environment not in ENVIRONMENTS:
+        valid = ", ".join(ENVIRONMENTS)
+        raise SettingsError(f"{ENVIRONMENT_VARIABLE} debe ser uno de: {valid}.")
+    return environment
 
 
 def load_app_settings(
-    cli_port: str | None = None, env_file: str | Path | None = None
+    cli_port: str | None = None, env_files: Sequence[str | Path] | None = None
 ) -> AppSettings:
-    """Resuelve la configuración: argumento, entorno, ``.env`` y valor por defecto.
+    """Resuelve la configuración: argumento, entorno, ``.env`` local y ``.env.<ambiente>``.
 
     Args:
         cli_port: Valor del argumento ``--port``, o ``None`` si no se indicó.
-        env_file: Archivo ``.env`` a leer; por defecto, el de la carpeta de ejecución.
+        env_files: Archivos a leer, del de menor al de mayor prioridad; por defecto
+            ``.env.<ambiente>`` y ``.env`` de la carpeta de ejecución.
 
     Returns:
         La configuración resuelta.
 
     Raises:
-        SettingsError: Si el host o el puerto son inválidos; el mensaje nombra la variable.
+        SettingsError: Si el ambiente es desconocido, falta su archivo o una variable, o un valor
+            es inválido; el mensaje nombra la variable o el archivo.
     """
-    arguments: dict[str, Any] = {}
-    if env_file is not None:
-        arguments["_env_file"] = env_file
+    environment = resolve_environment()
+    environment_file = environment_file_name(environment)
+    files: Sequence[str | Path] = env_files or (environment_file, LOCAL_ENV_FILE)
+    if env_files is None and not Path(environment_file).is_file():
+        raise SettingsError(f"No se encontró el archivo de ambiente {environment_file}.")
+    arguments: dict[str, Any] = {"_env_file": tuple(files)}
     try:
         if cli_port is not None:
             arguments["port"] = _parse_port(cli_port, PORT_ARGUMENT)
         return AppSettings(**arguments)
     except ValidationError as error:
-        raise SettingsError(_first_message(error)) from error
+        raise SettingsError(_first_message(error, environment_file)) from error
     except ValueError as error:
         raise SettingsError(str(error)) from error

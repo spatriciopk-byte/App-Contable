@@ -63,6 +63,7 @@ ERROR_REGISTRY: dict[ErrorCode, ErrorSpec] = {
     ErrorCode.JOB_NOT_RETRYABLE: ErrorSpec(
         409, "El trabajo no tiene claves faltantes para reintentar."
     ),
+    ErrorCode.HOST_NOT_ALLOWED: ErrorSpec(400, "El host de la petición no está permitido."),
     ErrorCode.INVALID_PARAMETERS: ErrorSpec(422, "Los datos enviados no son válidos."),
     ErrorCode.INTERNAL_ERROR: ErrorSpec(500, "Ocurrió un error inesperado al atender la petición."),
     ErrorCode.SRI_CREDENTIALS_REJECTED: ErrorSpec(
@@ -120,12 +121,23 @@ def build_error_body(
     return {"error": error}
 
 
-def _error_response(
+def error_response(
     code: ErrorCode,
     message: str | None = None,
     details: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
+    """Construye la respuesta HTTP de un error con el formato único.
+
+    Args:
+        code: Código del catálogo; su estado HTTP sale del registro.
+        message: Mensaje en español; por defecto el del registro.
+        details: Información adicional opcional.
+        headers: Cabeceras opcionales de la respuesta.
+
+    Returns:
+        La respuesta JSON lista para enviar.
+    """
     specification = ERROR_REGISTRY[code]
     status = specification.http_status or _DEFAULT_HTTP_STATUS
     body = build_error_body(code, message or specification.message, details)
@@ -147,24 +159,24 @@ def _validation_message(errors: Sequence[Any]) -> str:
 
 async def _handle_api_error(request: Request, exc: Exception) -> JSONResponse:
     error = cast(ApiError, exc)
-    return _error_response(error.code, error.message, error.details)
+    return error_response(error.code, error.message, error.details)
 
 
 async def _handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
     validation = cast(RequestValidationError, exc)
-    return _error_response(ErrorCode.INVALID_PARAMETERS, _validation_message(validation.errors()))
+    return error_response(ErrorCode.INVALID_PARAMETERS, _validation_message(validation.errors()))
 
 
 async def _handle_http_exception(request: Request, exc: Exception) -> JSONResponse:
     http_error = cast(StarletteHTTPException, exc)
     headers = dict(http_error.headers) if http_error.headers else None
     if http_error.status_code == 404:
-        return _error_response(ErrorCode.ROUTE_NOT_FOUND, headers=headers)
+        return error_response(ErrorCode.ROUTE_NOT_FOUND, headers=headers)
     if http_error.status_code == 405:
-        return _error_response(ErrorCode.METHOD_NOT_ALLOWED, headers=headers)
+        return error_response(ErrorCode.METHOD_NOT_ALLOWED, headers=headers)
     if http_error.status_code >= 500:
-        return _error_response(ErrorCode.INTERNAL_ERROR, headers=headers)
-    return _error_response(ErrorCode.INVALID_PARAMETERS, headers=headers)
+        return error_response(ErrorCode.INTERNAL_ERROR, headers=headers)
+    return error_response(ErrorCode.INVALID_PARAMETERS, headers=headers)
 
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
@@ -175,7 +187,7 @@ async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResp
         request.url.path,
         type(exc).__name__,
     )
-    return _error_response(ErrorCode.INTERNAL_ERROR)
+    return error_response(ErrorCode.INTERNAL_ERROR)
 
 
 def register_error_handlers(app: FastAPI) -> None:

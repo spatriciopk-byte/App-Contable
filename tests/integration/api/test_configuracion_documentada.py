@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from sri_descargas.infrastructure.config.app_settings import (
-    DEFAULT_HOST,
-    DEFAULT_PORT,
+    ALLOWLIST_ENV_VARIABLE,
+    ENVIRONMENT_VARIABLE,
     HOST_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
     AppSettings,
@@ -35,17 +35,25 @@ def test_manual_y_contrato_describen_las_variables_de_entorno(document: str) -> 
         assert variable in text, f"{document} no menciona {variable}"
 
 
-@pytest.mark.tc("WI-002/TC-013")
-def test_manual_documenta_los_valores_por_defecto() -> None:
+@pytest.mark.tc("WI-003/TC-029")
+def test_manual_documenta_los_ambientes_y_sus_archivos() -> None:
     text = (ROOT / "docs/manual-api/README.md").read_text(encoding="utf-8")
 
-    assert f"`{DEFAULT_HOST}`" in text
-    assert f"`{DEFAULT_PORT}`" in text
+    for term in (ENVIRONMENT_VARIABLE, ALLOWLIST_ENV_VARIABLE, ".env.dev", ".env.qa", ".env.prod"):
+        assert term in text, f"el manual no menciona {term}"
 
 
 @pytest.mark.tc("WI-002/TC-013")
 def test_la_descripcion_de_openapi_refleja_el_host_y_el_puerto_configurados() -> None:
-    app = create_app(settings=AppSettings(host="localhost", port=9100))
+    settings = AppSettings(host="localhost", port=9100, allowlist_file=Path("lista.toml"))
+
+    app = create_app(settings=settings)
 
     assert "localhost:9100" in app.description
-    assert DEFAULT_HOST not in app.description
+
+
+@pytest.mark.tc("WI-002/TC-013")
+def test_sin_configuracion_la_descripcion_no_menciona_ningun_host_ni_puerto() -> None:
+    app = create_app()
+
+    assert "host y el puerto configurados" in app.description

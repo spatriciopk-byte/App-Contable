@@ -30,7 +30,7 @@ responder `401` con el código de error correspondiente.
 
 Toda respuesta de error **DEBE** tener la forma `{"error": {"code": "<CODIGO_EN_INGLES>", "message":
 "<mensaje en español>"}}` (PUEDE añadir un campo `details` con información adicional), con un `code` del catálogo definido en ADR-006: `TOKEN_MISSING`, `TOKEN_INVALID`, `TOKEN_EXPIRED`,
-`TOKEN_REVOKED`, `SESSION_INVALID`, `SESSION_EXPIRED`, `INSUFFICIENT_PERMISSIONS`, `INVALID_PARAMETERS`,
+`TOKEN_REVOKED`, `SESSION_INVALID`, `SESSION_EXPIRED`, `INSUFFICIENT_PERMISSIONS`, `INVALID_PARAMETERS`, `HOST_NOT_ALLOWED`,
 `JOB_IN_PROGRESS`, `JOB_ALREADY_FINISHED`, `JOB_NOT_RETRYABLE`, `JOB_NOT_FOUND`, `ROUTE_NOT_FOUND`,
 `METHOD_NOT_ALLOWED`, `INTERNAL_ERROR` y, en el campo `error` de un trabajo `FAILED`,
 `SRI_CREDENTIALS_REJECTED`, `SRI_UNAVAILABLE`, `CAPTCHA_TIMEOUT`, `STORAGE_ERROR` e `INTERNAL_ERROR`. Las
@@ -70,7 +70,7 @@ Ninguna.
 **Estado:** Active
 
 La API **DEBE** rechazar con un error toda petición cuya cabecera `Host` no figure en `[inbound]
-allowed_hosts` de [`config/allowlist.toml`](../../config/allowlist.toml), y **DEBE** responder con cabeceras
+allowed_hosts` de `config/allowlist.<ambiente>.toml`, y **DEBE** responder con cabeceras
 CORS solo a los orígenes de `[cors] allowed_origins`; con esa lista vacía **NO DEBE** permitir ningún origen.
 El valor `*` **NO DEBE** aceptarse. Los cambios de las listas se aplican al reiniciar el motor.
 
@@ -88,8 +88,8 @@ Ninguna.
 | CR-005 | documentacion-api | Todo código del catálogo de errores (`ErrorCode`) **DEBE** figurar en el manual de uso (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr005_errores_en_manual.py](../../tests/integration/api/test_cr005_errores_en_manual.py) |
 | CR-006 | documentacion-api | Todo endpoint **DEBE** tener en `/openapi.json` resumen, descripción, modelos de entrada y de respuesta y ejemplos (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr006_openapi_completo.py](../../tests/integration/api/test_cr006_openapi_completo.py) |
 | CR-007 | documentacion-api | El manual y el contrato técnico **DEBEN** actualizarse en el mismo cambio que el endpoint (revisión de código) | no | warning | Pending |
-| CR-008 | hosts-y-cors | Una petición con `Host` fuera de `allowed_hosts` **DEBE** rechazarse con error (prueba pytest con `TestClient`) | yes | bloqueante | Pending |
-| CR-009 | hosts-y-cors | La API **DEBE** responder con cabeceras CORS solo a los orígenes de `allowed_origins`, y a ninguno con la lista vacía (prueba pytest) | yes | bloqueante | Pending |
+| CR-008 | hosts-y-cors | Una petición con `Host` fuera de `allowed_hosts` **DEBE** rechazarse con error (prueba pytest con `TestClient`) | yes | bloqueante | [tests/integration/api/test_cr008_host_no_permitido.py](../../tests/integration/api/test_cr008_host_no_permitido.py) |
+| CR-009 | hosts-y-cors | La API **DEBE** responder con cabeceras CORS solo a los orígenes de `allowed_origins`, y a ninguno con la lista vacía (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr009_cors_solo_origenes_listados.py](../../tests/integration/api/test_cr009_cors_solo_origenes_listados.py) |
 
 ## Referencias
 

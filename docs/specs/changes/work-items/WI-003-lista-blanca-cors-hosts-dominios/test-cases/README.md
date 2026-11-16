@@ -25,3 +25,10 @@
 | [TC-021](./TC-021-ac011-host-de-escucha-en-la-lista-arranca-happy.md) | Happy Path | Unit | Ready | Alta | AC-011 |
 | [TC-022](./TC-022-ac011-host-de-escucha-fuera-de-la-lista-error.md) | Error | Unit, Integration | Ready | Alta | AC-011 |
 | [TC-023](./TC-023-ac011-host-no-local-permitido-si-figura-en-la-lista-limite.md) | Boundary | Unit | Ready | Alta | AC-011 |
+| [TC-024](./TC-024-ac012-ambiente-por-defecto-es-dev-happy.md) | Happy Path | Unit | Ready | Alta | AC-012 |
+| [TC-025](./TC-025-ac012-ambiente-qa-o-prod-por-variable-happy.md) | Happy Path | Unit | Ready | Alta | AC-012 |
+| [TC-026](./TC-026-ac012-ambiente-desconocido-o-archivo-ausente-error.md) | Error | Unit | Ready | Alta | AC-012 |
+| [TC-027](./TC-027-ac012-variable-obligatoria-sin-definir-error.md) | Error | Unit | Ready | Alta | AC-012 |
+| [TC-028](./TC-028-ac012-sin-valores-por-defecto-en-el-codigo-happy.md) | Happy Path | Unit | Ready | Alta | AC-012 |
+| [TC-029](./TC-029-ac013-archivos-env-versionados-sin-secretos-happy.md) | Happy Path | Unit | Ready | Alta | AC-013 |
+| [TC-030](./TC-030-ac007-origenes-cors-por-ambiente-limite.md) | Boundary | Unit | Ready | Media | AC-007 |

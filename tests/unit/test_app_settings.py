@@ -1,87 +1,148 @@
-"""Pruebas unitarias de la configuración de arranque: precedencia, validación y hosts locales."""
+"""Pruebas unitarias de la configuración: ambientes, precedencia, validación y variables."""
 
 from pathlib import Path
 
 import pytest
 
 from sri_descargas.infrastructure.config.app_settings import (
-    DEFAULT_HOST,
-    DEFAULT_PORT,
+    ALLOWLIST_ENV_VARIABLE,
+    ENVIRONMENT_VARIABLE,
     HOST_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
     AppSettings,
     SettingsError,
     load_app_settings,
+    resolve_environment,
 )
+
+ALLOWLIST_PATH = "config/allowlist.dev.toml"
 
 
 @pytest.fixture(autouse=True)
 def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """Aísla cada prueba: sin variables del motor y en una carpeta sin ``.env``."""
-    monkeypatch.delenv(HOST_ENV_VARIABLE, raising=False)
-    monkeypatch.delenv(PORT_ENV_VARIABLE, raising=False)
+    """Aísla cada prueba: sin variables del motor y en una carpeta sin archivos de ambiente."""
+    for variable in (
+        ENVIRONMENT_VARIABLE,
+        HOST_ENV_VARIABLE,
+        PORT_ENV_VARIABLE,
+        ALLOWLIST_ENV_VARIABLE,
+    ):
+        monkeypatch.delenv(variable, raising=False)
     monkeypatch.chdir(tmp_path)
     return tmp_path
 
 
-def _write_dotenv(folder: Path, content: str) -> None:
-    (folder / ".env").write_text(content, encoding="utf-8")
+def _write(folder: Path, name: str, content: str) -> None:
+    (folder / name).write_text(content, encoding="utf-8")
 
 
-@pytest.mark.tc("WI-002/TC-001")
-def test_valores_se_toman_del_dotenv_de_la_carpeta_de_ejecucion(isolated_environment: Path) -> None:
-    _write_dotenv(
-        isolated_environment, f"{HOST_ENV_VARIABLE}=localhost\n{PORT_ENV_VARIABLE}=8800\n"
-    )
+def _environment_content(
+    host: str = "localhost", port: str = "8800", allowlist: str = ALLOWLIST_PATH
+) -> str:
+    lines = [
+        f"{HOST_ENV_VARIABLE}={host}",
+        f"{PORT_ENV_VARIABLE}={port}",
+        f"{ALLOWLIST_ENV_VARIABLE}={allowlist}",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+@pytest.mark.tc("WI-003/TC-024")
+def test_sin_variable_de_ambiente_se_usa_env_dev(isolated_environment: Path) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(port="8800"))
 
     settings = load_app_settings()
 
     assert (settings.host, settings.port) == ("localhost", 8800)
+    assert settings.allowlist_file == Path(ALLOWLIST_PATH)
 
 
-@pytest.mark.tc("WI-002/TC-002")
-def test_valores_se_toman_del_entorno_del_proceso(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv(HOST_ENV_VARIABLE, DEFAULT_HOST)
+@pytest.mark.tc("WI-003/TC-025")
+@pytest.mark.parametrize(("environment", "port"), [("qa", 8801), ("prod", 8802)])
+def test_la_variable_de_ambiente_elige_su_archivo(
+    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path, environment: str, port: int
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(port="8800"))
+    _write(isolated_environment, ".env.qa", _environment_content(port="8801"))
+    _write(isolated_environment, ".env.prod", _environment_content(port="8802"))
+    monkeypatch.setenv(ENVIRONMENT_VARIABLE, environment.upper())
+
+    assert load_app_settings().port == port
+
+
+@pytest.mark.tc("WI-003/TC-026")
+def test_ambiente_desconocido_nombra_la_variable_y_los_valores_validos(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(ENVIRONMENT_VARIABLE, "staging")
+
+    with pytest.raises(
+        SettingsError, match=f"{ENVIRONMENT_VARIABLE} debe ser uno de: dev, qa, prod"
+    ):
+        load_app_settings()
+
+
+@pytest.mark.tc("WI-003/TC-026")
+def test_archivo_de_ambiente_ausente_nombra_el_archivo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(ENVIRONMENT_VARIABLE, "qa")
+
+    with pytest.raises(SettingsError, match=r"No se encontró el archivo de ambiente \.env\.qa"):
+        load_app_settings()
+
+
+@pytest.mark.tc("WI-003/TC-027")
+@pytest.mark.parametrize("missing", [HOST_ENV_VARIABLE, PORT_ENV_VARIABLE, ALLOWLIST_ENV_VARIABLE])
+def test_variable_obligatoria_sin_definir_nombra_la_variable_y_el_archivo(
+    isolated_environment: Path, missing: str
+) -> None:
+    content = "".join(
+        line + "\n"
+        for line in _environment_content().splitlines()
+        if not line.startswith(f"{missing}=")
+    )
+    _write(isolated_environment, ".env.dev", content)
+
+    with pytest.raises(SettingsError, match=f"Falta la variable {missing}.*\\.env\\.dev"):
+        load_app_settings()
+
+
+@pytest.mark.tc("WI-002/TC-002", "WI-003/TC-024")
+def test_el_entorno_del_proceso_prevalece_sobre_el_archivo_de_ambiente(
+    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(port="8800"))
     monkeypatch.setenv(PORT_ENV_VARIABLE, "9001")
 
-    settings = load_app_settings()
+    assert load_app_settings().port == 9001
 
-    assert (settings.host, settings.port) == (DEFAULT_HOST, 9001)
+
+@pytest.mark.tc("WI-002/TC-004")
+def test_el_dotenv_local_prevalece_sobre_el_archivo_de_ambiente(
+    isolated_environment: Path,
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(port="8800"))
+    _write(isolated_environment, ".env", f"{PORT_ENV_VARIABLE}=7003\n")
+
+    assert load_app_settings().port == 7003
 
 
 @pytest.mark.tc("WI-002/TC-003")
-def test_argumento_port_prevalece_sobre_entorno_y_dotenv(
+def test_argumento_port_prevalece_sobre_entorno_y_archivos(
     monkeypatch: pytest.MonkeyPatch, isolated_environment: Path
 ) -> None:
-    _write_dotenv(isolated_environment, f"{PORT_ENV_VARIABLE}=7003\n")
+    _write(isolated_environment, ".env.dev", _environment_content(port="8800"))
+    _write(isolated_environment, ".env", f"{PORT_ENV_VARIABLE}=7003\n")
     monkeypatch.setenv(PORT_ENV_VARIABLE, "7002")
 
     assert load_app_settings("7001").port == 7001
 
 
-@pytest.mark.tc("WI-002/TC-004")
-def test_entorno_prevalece_sobre_dotenv(
-    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path
-) -> None:
-    _write_dotenv(isolated_environment, f"{PORT_ENV_VARIABLE}=7003\n")
-    monkeypatch.setenv(PORT_ENV_VARIABLE, "7002")
-
-    assert load_app_settings().port == 7002
-
-
-@pytest.mark.tc("WI-002/TC-005", "TC-018")
-def test_sin_ninguna_fuente_rigen_los_valores_por_defecto() -> None:
-    settings = load_app_settings()
-
-    assert (settings.host, settings.port) == (DEFAULT_HOST, DEFAULT_PORT)
-
-
 @pytest.mark.tc("WI-002/TC-006", "TC-019")
 @pytest.mark.parametrize("valor", ["abc", "", "80.5", "  "])
-def test_puerto_no_numerico_en_el_entorno_nombra_la_variable(
-    monkeypatch: pytest.MonkeyPatch, valor: str
+def test_puerto_no_numerico_en_el_archivo_nombra_la_variable(
+    isolated_environment: Path, valor: str
 ) -> None:
-    monkeypatch.setenv(PORT_ENV_VARIABLE, valor)
+    _write(isolated_environment, ".env.dev", _environment_content(port=valor))
 
     with pytest.raises(SettingsError, match=PORT_ENV_VARIABLE):
         load_app_settings()
@@ -89,67 +150,72 @@ def test_puerto_no_numerico_en_el_entorno_nombra_la_variable(
 
 @pytest.mark.tc("WI-002/TC-006", "TC-019")
 @pytest.mark.parametrize("valor", ["abc", "", "80.5", "  "])
-def test_puerto_no_numerico_en_el_argumento_lanza_error_en_espanol(valor: str) -> None:
+def test_puerto_no_numerico_en_el_argumento_lanza_error_en_espanol(
+    isolated_environment: Path, valor: str
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content())
+
     with pytest.raises(SettingsError, match="--port debe ser un número entero entre 1 y 65535"):
         load_app_settings(valor)
 
 
 @pytest.mark.tc("WI-002/TC-007", "TC-019")
 @pytest.mark.parametrize("valor", ["1", "65535", " 8080 "])
-def test_puertos_en_el_limite_o_con_espacios_son_validos(valor: str) -> None:
+def test_puertos_en_el_limite_o_con_espacios_son_validos(
+    isolated_environment: Path, valor: str
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content())
+
     assert load_app_settings(valor).port == int(valor.strip())
 
 
 @pytest.mark.tc("WI-002/TC-007")
 @pytest.mark.parametrize("valor", ["0", "65536", "-1"])
-def test_puertos_fuera_de_rango_se_rechazan_en_argumento_y_entorno(
-    monkeypatch: pytest.MonkeyPatch, valor: str
+def test_puertos_fuera_de_rango_se_rechazan_en_argumento_y_archivo(
+    isolated_environment: Path, valor: str
 ) -> None:
-    with pytest.raises(SettingsError, match="entre 1 y 65535"):
-        load_app_settings(valor)
-    monkeypatch.setenv(PORT_ENV_VARIABLE, valor)
+    _write(isolated_environment, ".env.dev", _environment_content(port=valor))
+
     with pytest.raises(SettingsError, match=PORT_ENV_VARIABLE):
         load_app_settings()
+    with pytest.raises(SettingsError, match="entre 1 y 65535"):
+        load_app_settings(valor)
 
 
 @pytest.mark.tc("WI-002/TC-008")
 @pytest.mark.parametrize("valor", ["", "   "])
-def test_host_vacio_en_el_dotenv_nombra_la_variable(isolated_environment: Path, valor: str) -> None:
-    _write_dotenv(isolated_environment, f"{HOST_ENV_VARIABLE}={valor}\n")
+def test_host_vacio_nombra_la_variable(isolated_environment: Path, valor: str) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(host=valor))
 
     with pytest.raises(SettingsError, match=HOST_ENV_VARIABLE):
         load_app_settings()
 
 
-@pytest.mark.tc("WI-002/TC-016")
-@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1"])
-def test_hosts_locales_son_validos(monkeypatch: pytest.MonkeyPatch, host: str) -> None:
-    monkeypatch.setenv(HOST_ENV_VARIABLE, host)
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1", "192.168.1.20"])
+def test_el_host_no_se_restringe_aqui_sino_con_la_lista_blanca(
+    isolated_environment: Path, host: str
+) -> None:
+    # Que el host figure en [inbound] allowed_hosts lo comprueba el arranque (WI-003, AC-011)
+    _write(isolated_environment, ".env.dev", _environment_content(host=host))
 
     assert load_app_settings().host == host
 
 
-@pytest.mark.tc("WI-002/TC-017")
-@pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.20", "example.com"])
-def test_host_no_local_se_rechaza_nombrando_la_variable(
-    monkeypatch: pytest.MonkeyPatch, host: str
-) -> None:
-    monkeypatch.setenv(HOST_ENV_VARIABLE, host)
+@pytest.mark.tc("WI-002/TC-001")
+def test_se_pueden_indicar_otros_archivos_de_ambiente(isolated_environment: Path) -> None:
+    custom = isolated_environment / "otro.env"
+    custom.write_text(_environment_content(port="8811"), encoding="utf-8")
 
-    with pytest.raises(SettingsError, match=HOST_ENV_VARIABLE):
-        load_app_settings()
+    assert load_app_settings(env_files=[custom]).port == 8811
+
+
+def test_la_variable_de_ambiente_ignora_mayusculas_y_espacios() -> None:
+    assert resolve_environment({ENVIRONMENT_VARIABLE: " PROD "}) == "prod"
+    assert resolve_environment({}) == "dev"
 
 
 def test_la_configuracion_es_inmutable() -> None:
-    settings = AppSettings()
+    settings = AppSettings(host="localhost", port=1, allowlist_file=Path(ALLOWLIST_PATH))
 
     with pytest.raises(ValueError, match="frozen"):
-        settings.port = 1  # type: ignore[misc]
-
-
-@pytest.mark.tc("WI-002/TC-001")
-def test_se_puede_indicar_un_archivo_dotenv_distinto(isolated_environment: Path) -> None:
-    custom = isolated_environment / "otro.env"
-    custom.write_text(f"{PORT_ENV_VARIABLE}=8811\n", encoding="utf-8")
-
-    assert load_app_settings(env_file=custom).port == 8811
+        settings.port = 2  # type: ignore[misc]
