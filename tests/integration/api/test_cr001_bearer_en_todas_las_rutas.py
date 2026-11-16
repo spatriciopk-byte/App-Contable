@@ -14,6 +14,7 @@ from .api_inspection import (
 pytestmark = pytest.mark.integration
 
 
+@pytest.mark.tc("TC-006")
 def test_toda_ruta_no_publica_responde_401_token_missing_sin_token() -> None:
     assert operations_without_bearer_protection(create_app()) == []
 
@@ -23,6 +24,7 @@ def test_la_inspeccion_descubre_las_rutas_de_los_routers_incluidos() -> None:
     assert ("GET", "/health") in api_operations(create_app())
 
 
+@pytest.mark.tc("TC-003")
 def test_la_unica_ruta_publica_es_get_health() -> None:
     assert {("GET", "/health")} == PUBLIC_OPERATIONS
 

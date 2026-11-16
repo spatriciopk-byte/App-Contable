@@ -18,6 +18,7 @@ def test_el_manual_de_uso_existe() -> None:
     assert MANUAL_PATH.is_file()
 
 
+@pytest.mark.tc("TC-023")
 def test_todo_endpoint_registrado_figura_en_el_manual() -> None:
     assert operations_missing_in_manual(create_app(), _manual()) == []
 

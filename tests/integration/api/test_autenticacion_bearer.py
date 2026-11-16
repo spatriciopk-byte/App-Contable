@@ -35,6 +35,7 @@ def _cliente(validador: _ValidadorSimulado | None = None) -> TestClient:
     return TestClient(app)
 
 
+@pytest.mark.tc("TC-006", "TC-007")
 @pytest.mark.parametrize(
     "cabeceras",
     [
@@ -55,18 +56,21 @@ def test_ruta_protegida_sin_token_bearer_responde_401_token_missing(
     assert respuesta.json()["error"]["code"] == "TOKEN_MISSING"
 
 
+@pytest.mark.tc("TC-005", "TC-008")
 def test_ruta_protegida_con_cualquier_token_no_vacio_responde_200() -> None:
     respuesta = _cliente().get("/protegido", headers={"Authorization": "Bearer lo-que-sea"})
 
     assert respuesta.status_code == 200
 
 
+@pytest.mark.tc("TC-005")
 def test_esquema_bearer_no_distingue_mayusculas() -> None:
     respuesta = _cliente().get("/protegido", headers={"Authorization": "bearer abc"})
 
     assert respuesta.status_code == 200
 
 
+@pytest.mark.tc("TC-010", "TC-011", "TC-012")
 @pytest.mark.parametrize(
     ("resultado", "estado", "codigo"),
     [
@@ -89,6 +93,7 @@ def test_resultado_del_validador_se_traduce_al_estado_y_codigo_del_catalogo(
     assert respuesta.json()["error"]["code"] == codigo
 
 
+@pytest.mark.tc("TC-017")
 def test_el_validador_inyectado_recibe_el_token_sin_el_esquema() -> None:
     validador = _ValidadorSimulado(TokenValidationResult.VALID)
 
@@ -97,6 +102,7 @@ def test_el_validador_inyectado_recibe_el_token_sin_el_esquema() -> None:
     assert validador.tokens_recibidos == ["mi-token"]
 
 
+@pytest.mark.tc("TC-016")
 def test_token_no_aparece_en_respuestas_ni_en_logs(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
     validador = _ValidadorSimulado(TokenValidationResult.EXPIRED)

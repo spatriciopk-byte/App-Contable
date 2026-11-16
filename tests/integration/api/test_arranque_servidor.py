@@ -19,6 +19,7 @@ def _puerto_libre() -> int:
         return int(candidato.getsockname()[1])
 
 
+@pytest.mark.tc("TC-001", "TC-018")
 def test_run_server_escucha_solo_en_127_0_0_1_en_el_puerto_configurado(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -35,10 +36,12 @@ def test_run_server_escucha_solo_en_127_0_0_1_en_el_puerto_configurado(
     assert llamadas == [{"host": "127.0.0.1", "port": puerto}]
 
 
+@pytest.mark.tc("TC-020")
 def test_ensure_port_available_con_puerto_libre_no_lanza_error() -> None:
     ensure_port_available("127.0.0.1", _puerto_libre())
 
 
+@pytest.mark.tc("TC-020")
 def test_ensure_port_available_con_puerto_ocupado_lanza_error_en_espanol() -> None:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as ocupante:
         ocupante.bind(("127.0.0.1", 0))
@@ -49,6 +52,7 @@ def test_ensure_port_available_con_puerto_ocupado_lanza_error_en_espanol() -> No
             ensure_port_available("127.0.0.1", puerto)
 
 
+@pytest.mark.tc("TC-020")
 def test_run_server_con_puerto_ocupado_no_arranca_uvicorn(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -14,6 +14,7 @@ def cliente() -> TestClient:
     return TestClient(create_app())
 
 
+@pytest.mark.tc("TC-003")
 def test_health_sin_token_responde_200_con_estado_y_version(cliente: TestClient) -> None:
     respuesta = cliente.get("/health")
 
@@ -21,12 +22,14 @@ def test_health_sin_token_responde_200_con_estado_y_version(cliente: TestClient)
     assert respuesta.json() == {"status": "ok", "version": __version__}
 
 
+@pytest.mark.tc("TC-004")
 def test_health_ignora_una_cabecera_authorization_invalida(cliente: TestClient) -> None:
     respuesta = cliente.get("/health", headers={"Authorization": "Basic abc"})
 
     assert respuesta.status_code == 200
 
 
+@pytest.mark.tc("TC-022")
 def test_health_con_metodo_distinto_de_get_responde_405_con_formato_unico(
     cliente: TestClient,
 ) -> None:
@@ -36,6 +39,7 @@ def test_health_con_metodo_distinto_de_get_responde_405_con_formato_unico(
     assert respuesta.json()["error"]["code"] == "METHOD_NOT_ALLOWED"
 
 
+@pytest.mark.tc("TC-023")
 def test_openapi_documenta_health_con_resumen_descripcion_y_modelo(
     cliente: TestClient,
 ) -> None:

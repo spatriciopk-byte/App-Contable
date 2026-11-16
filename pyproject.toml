@@ -58,6 +58,7 @@ addopts = [
 ]
 markers = [
     "integration: prueba de integración con respuestas grabadas del SRI (sin internet)",
+    "tc(*ids): trazabilidad de la prueba a los casos de prueba (TC-XXX) que automatiza",
 ]
 
 [tool.coverage.run]

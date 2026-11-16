@@ -18,6 +18,7 @@ def test_main_con_version_muestra_la_version_instalada(
     assert capsys.readouterr().out.strip() == f"sri_descargas {__version__}"
 
 
+@pytest.mark.tc("TC-018")
 def test_main_sin_argumentos_arranca_el_servidor_con_el_puerto_por_defecto(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -31,6 +32,7 @@ def test_main_sin_argumentos_arranca_el_servidor_con_el_puerto_por_defecto(
     assert arrancados == [ServerSettings(port=8765)]
 
 
+@pytest.mark.tc("TC-019")
 def test_main_con_port_arranca_el_servidor_en_ese_puerto(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -42,6 +44,7 @@ def test_main_con_port_arranca_el_servidor_en_ese_puerto(
     assert arrancados == [ServerSettings(port=9100)]
 
 
+@pytest.mark.tc("TC-019")
 def test_main_con_puerto_invalido_muestra_el_error_en_espanol_y_devuelve_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -51,6 +54,7 @@ def test_main_con_puerto_invalido_muestra_el_error_en_espanol_y_devuelve_1(
     assert "entre 1 y 65535" in capsys.readouterr().err
 
 
+@pytest.mark.tc("TC-020")
 def test_main_con_puerto_ocupado_muestra_el_error_y_devuelve_1(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

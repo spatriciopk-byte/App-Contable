@@ -15,6 +15,7 @@ class _Respuesta(BaseModel):
     valor: str
 
 
+@pytest.mark.tc("TC-023")
 def test_todo_endpoint_tiene_resumen_descripcion_modelo_y_ejemplo() -> None:
     assert openapi_problems(create_app()) == []
 

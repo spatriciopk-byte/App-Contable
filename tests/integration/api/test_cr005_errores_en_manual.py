@@ -9,6 +9,7 @@ from .api_inspection import MANUAL_PATH, error_codes_missing_in_manual
 pytestmark = pytest.mark.integration
 
 
+@pytest.mark.tc("TC-024")
 def test_todo_codigo_de_error_figura_en_el_manual() -> None:
     manual = MANUAL_PATH.read_text(encoding="utf-8")
 

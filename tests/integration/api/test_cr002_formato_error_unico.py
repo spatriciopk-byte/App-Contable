@@ -29,6 +29,7 @@ def _app_con_rutas_de_error() -> FastAPI:
     return app
 
 
+@pytest.mark.tc("TC-013")
 @pytest.mark.parametrize("codigo", _HTTP_CODES)
 def test_cada_codigo_http_del_catalogo_responde_con_el_formato_unico(codigo: ErrorCode) -> None:
     cliente = TestClient(_app_con_rutas_de_error(), raise_server_exceptions=False)
@@ -40,6 +41,7 @@ def test_cada_codigo_http_del_catalogo_responde_con_el_formato_unico(codigo: Err
     assert respuesta.json()["error"]["code"] == codigo.value
 
 
+@pytest.mark.tc("TC-013", "TC-021", "TC-022")
 def test_errores_de_ruta_inexistente_y_metodo_no_permitido_usan_el_formato_unico() -> None:
     cliente = TestClient(create_app(), raise_server_exceptions=False)
 
@@ -51,6 +53,7 @@ def test_errores_de_ruta_inexistente_y_metodo_no_permitido_usan_el_formato_unico
     assert error_body_problems(no_permitido.json()) == []
 
 
+@pytest.mark.tc("TC-013")
 def test_errores_sin_token_de_todas_las_rutas_protegidas_usan_el_formato_unico() -> None:
     app = create_app()
     cliente = TestClient(app, raise_server_exceptions=False)

@@ -105,15 +105,18 @@ def cliente() -> TestClient:
     return TestClient(_crear_app(), raise_server_exceptions=False)
 
 
+@pytest.mark.tc("TC-013")
 def test_catalogo_de_codigos_coincide_con_la_seccion_8_1_del_srs() -> None:
     assert {codigo.value for codigo in ErrorCode} == CODIGOS_DEL_CATALOGO
 
 
+@pytest.mark.tc("TC-013")
 def test_todo_codigo_del_catalogo_tiene_especificacion_en_el_registro() -> None:
     # Un código nuevo sin entrada en el registro es un error de configuración
     assert set(ERROR_REGISTRY) == set(ErrorCode)
 
 
+@pytest.mark.tc("TC-013")
 @pytest.mark.parametrize(("codigo", "estado"), list(ESTADO_HTTP_ESPERADO.items()))
 def test_error_http_responde_con_el_estado_y_el_formato_unico(
     cliente: TestClient, codigo: ErrorCode, estado: int
@@ -128,6 +131,7 @@ def test_error_http_responde_con_el_estado_y_el_formato_unico(
     assert "details" not in cuerpo["error"]
 
 
+@pytest.mark.tc("TC-013")
 @pytest.mark.parametrize("codigo", sorted(CODIGOS_DE_EJECUCION))
 def test_codigo_de_ejecucion_no_tiene_estado_http_pero_si_mensaje(codigo: ErrorCode) -> None:
     especificacion = ERROR_REGISTRY[codigo]
@@ -136,6 +140,7 @@ def test_codigo_de_ejecucion_no_tiene_estado_http_pero_si_mensaje(codigo: ErrorC
     assert especificacion.message.strip()
 
 
+@pytest.mark.tc("TC-013")
 @pytest.mark.parametrize("codigo", list(ErrorCode))
 def test_mensaje_por_defecto_esta_en_espanol_y_sin_trazas(codigo: ErrorCode) -> None:
     mensaje = ERROR_REGISTRY[codigo].message
@@ -145,6 +150,7 @@ def test_mensaje_por_defecto_esta_en_espanol_y_sin_trazas(codigo: ErrorCode) -> 
     assert "Exception" not in mensaje
 
 
+@pytest.mark.tc("TC-014")
 def test_api_error_con_detalle_incluye_details_en_la_respuesta(cliente: TestClient) -> None:
     respuesta = cliente.get("/error-con-detalle")
 
@@ -154,6 +160,7 @@ def test_api_error_con_detalle_incluye_details_en_la_respuesta(cliente: TestClie
     assert error["details"] == {"active_job": {"job_id": "abc", "percentage": 21}}
 
 
+@pytest.mark.tc("TC-013")
 def test_api_error_con_mensaje_propio_lo_usa_en_lugar_del_mensaje_por_defecto(
     cliente: TestClient,
 ) -> None:
@@ -162,6 +169,7 @@ def test_api_error_con_mensaje_propio_lo_usa_en_lugar_del_mensaje_por_defecto(
     assert respuesta.json()["error"]["message"] == "Mensaje propio en español."
 
 
+@pytest.mark.tc("TC-013")
 def test_validacion_de_entrada_responde_422_invalid_parameters_sin_repetir_valores(
     cliente: TestClient,
 ) -> None:
@@ -175,6 +183,7 @@ def test_validacion_de_entrada_responde_422_invalid_parameters_sin_repetir_valor
     assert "abc" not in respuesta.text
 
 
+@pytest.mark.tc("TC-013")
 def test_campo_obligatorio_ausente_responde_422_nombrando_el_campo(cliente: TestClient) -> None:
     respuesta = cliente.post("/validar", json={"cantidad": 3})
 
@@ -182,6 +191,7 @@ def test_campo_obligatorio_ausente_responde_422_nombrando_el_campo(cliente: Test
     assert "nombre" in respuesta.json()["error"]["message"]
 
 
+@pytest.mark.tc("TC-013")
 def test_cuerpo_que_no_es_json_responde_422_invalid_parameters(cliente: TestClient) -> None:
     respuesta = cliente.post(
         "/validar", content="no es json", headers={"Content-Type": "application/json"}
@@ -191,6 +201,7 @@ def test_cuerpo_que_no_es_json_responde_422_invalid_parameters(cliente: TestClie
     assert respuesta.json()["error"]["code"] == "INVALID_PARAMETERS"
 
 
+@pytest.mark.tc("TC-021")
 def test_ruta_inexistente_responde_404_route_not_found(cliente: TestClient) -> None:
     respuesta = cliente.get("/no-existe")
 
@@ -198,6 +209,7 @@ def test_ruta_inexistente_responde_404_route_not_found(cliente: TestClient) -> N
     assert respuesta.json()["error"]["code"] == "ROUTE_NOT_FOUND"
 
 
+@pytest.mark.tc("TC-022")
 def test_metodo_no_permitido_responde_405_method_not_allowed(cliente: TestClient) -> None:
     respuesta = cliente.delete("/validar")
 
@@ -205,6 +217,7 @@ def test_metodo_no_permitido_responde_405_method_not_allowed(cliente: TestClient
     assert respuesta.json()["error"]["code"] == "METHOD_NOT_ALLOWED"
 
 
+@pytest.mark.tc("TC-015")
 def test_error_inesperado_responde_500_internal_error_sin_trazas_ni_detalles(
     cliente: TestClient,
 ) -> None:
@@ -218,6 +231,7 @@ def test_error_inesperado_responde_500_internal_error_sin_trazas_ni_detalles(
     assert "Traceback" not in respuesta.text
 
 
+@pytest.mark.tc("TC-013")
 def test_excepcion_http_de_cliente_desconocida_responde_422_invalid_parameters(
     cliente: TestClient,
 ) -> None:
@@ -227,6 +241,7 @@ def test_excepcion_http_de_cliente_desconocida_responde_422_invalid_parameters(
     assert respuesta.json()["error"]["code"] == "INVALID_PARAMETERS"
 
 
+@pytest.mark.tc("TC-013")
 def test_excepcion_http_de_servidor_responde_500_internal_error(cliente: TestClient) -> None:
     respuesta = cliente.get("/http/503")
 

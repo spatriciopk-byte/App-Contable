@@ -156,3 +156,46 @@ updated: "2026-11-16 16:30"
 - Se agregó `TID251` a los ignorados de `tests/**` en `pyproject.toml`: la prohibición de importar `tests` protege a `src/` (sigue activa allí), pero impedía las importaciones relativas entre pruebas.
 - Las pruebas usan el manual (`docs/manual-api/README.md`) como fuente de verdad: método y ruta entre acentos graves para CR-004 y cada código entre acentos graves para CR-005.
 - La columna Verificación de `api/CR-001`, `CR-002`, `CR-004`, `CR-005` y `CR-006` enlaza ahora a su prueba.
+
+### TC-001 a TC-024: Automatización de los casos de prueba de US-001
+
+<!-- unit:id=TC-001..TC-024 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 17:00
+**Finalizado:** 2026-11-16 17:40
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
+~ pyproject.toml
+~ tests/integration/api/test_arranque_servidor.py
+~ tests/integration/api/test_autenticacion_bearer.py
+~ tests/integration/api/test_cr001_bearer_en_todas_las_rutas.py
+~ tests/integration/api/test_cr002_formato_error_unico.py
+~ tests/integration/api/test_cr004_endpoints_en_manual.py
+~ tests/integration/api/test_cr005_errores_en_manual.py
+~ tests/integration/api/test_cr006_openapi_completo.py
+~ tests/integration/api/test_health.py
++ tests/integration/api/test_servidor_real_e2e.py
+~ tests/unit/test_any_token_validator.py
+~ tests/unit/test_api_errors.py
+~ tests/unit/test_main.py
+~ tests/unit/test_server_settings.py
+~ tests/unit/test_token_validator.py
+```
+
+**Notas:**
+- 23 de los 24 casos están automatizados; cada prueba lleva el marcador `@pytest.mark.tc("TC-XXX")` (registrado en `pyproject.toml`), que la vuelve trazable. Para ver el mapa: `pytest --collect-only -q` y buscar el marcador, o `grep -rn "mark.tc" tests`.
+- La mayoría de los casos ya estaban cubiertos por las pruebas de TK-002 a TK-005; esta unidad les agregó el marcador y creó la única prueba que faltaba: TC-001 en nivel E2E (`test_servidor_real_e2e.py`, que arranca el servidor real como proceso hijo en un puerto libre y lo detiene), que además cubre TC-003, TC-021 y TC-022 contra el servidor real.
+- Resultado: 144 pruebas en verde con 100 % de cobertura de líneas y ramas; la E2E corrió una sola vez en el cierre junto con el resto.
+- Dos pruebas validan TC-018 y TC-020 sin abrir el puerto 8765 real (`uvicorn.run` simulado y sockets de puerto libre) para no colisionar con otros programas del equipo.
+
+**Decisiones adicionales:**
+- La automatización se hizo en la misma rama `feature/US-001-api-local-token-errores` y su worktree, por pedido expreso del usuario, en lugar de crear una rama `test/US-001-...`.
+- Toda la historia se trató como una sola unidad con una única pausa, a petición del usuario, en lugar de un TC por turno.
+- Se registró el marcador `tc` en `[tool.pytest.ini_options] markers` por `--strict-markers`, y se descartó renombrar las pruebas con el ID para no romper el patrón de nombres del estándar de pruebas.
+
+**Cobertura de test cases:**
+- TC-002 no se automatizó: es `Manual` por diseño (requiere una dirección IP distinta de la local para comprobar que la conexión externa se rechaza).
+- Todos los criterios de aceptación (AC-001 a AC-012) tienen al menos un caso automatizado; no hay discrepancias entre los casos y el código.
+

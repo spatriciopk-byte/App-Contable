@@ -1,5 +1,7 @@
 """Pruebas unitarias del puerto TokenValidator y de sus resultados de validación."""
 
+import pytest
+
 from sri_descargas.application.ports.token_validator import (
     TokenValidationResult,
     TokenValidator,
@@ -16,6 +18,7 @@ class _ValidadorSimulado:
         return self._resultado
 
 
+@pytest.mark.tc("TC-017")
 def test_resultados_del_puerto_cubren_el_catalogo_de_token_y_sesion() -> None:
     # Los siete resultados corresponden a los códigos de error de token y sesión del catálogo
     nombres = {resultado.name for resultado in TokenValidationResult}
@@ -31,6 +34,7 @@ def test_resultados_del_puerto_cubren_el_catalogo_de_token_y_sesion() -> None:
     }
 
 
+@pytest.mark.tc("TC-008")
 def test_resultado_valido_es_el_unico_que_autoriza() -> None:
     # Solo VALID significa que la petición puede continuar
     autorizan = [r for r in TokenValidationResult if r.is_valid]
@@ -38,6 +42,7 @@ def test_resultado_valido_es_el_unico_que_autoriza() -> None:
     assert autorizan == [TokenValidationResult.VALID]
 
 
+@pytest.mark.tc("TC-017")
 def test_un_validador_simulado_cumple_el_contrato_del_puerto() -> None:
     # El puerto es un protocolo: cualquier objeto con validate() lo cumple
     validador: TokenValidator = _ValidadorSimulado(TokenValidationResult.EXPIRED)
