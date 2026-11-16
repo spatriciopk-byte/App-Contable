@@ -96,7 +96,7 @@ Los laboratorios existentes (`LAB-001` a `LAB-003`) no se modifican.
 | CR-004 | extensibilidad | Ruff **DEBE** tener activa la regla `C90` con `max-complexity` ≤ 10 y no reportar errores | yes | bloqueante | [checks/architecture.py](../../scripts/arch/checks/architecture.py) |
 | CR-005 | reutilizacion | Antes de crear código nuevo **DEBE** buscarse si ya existe uno equivalente y reutilizarse (revisión de código) | no | warning | Pending |
 | CR-006 | extensibilidad | Los puntos de variación **DEBEN** extenderse por puerto, inyección o registro y no por `if/elif` por tipo (revisión de código) | no | warning | Pending |
-| CR-007 | estructura-por-tipo | Todo enum de `src/` **DEBE** estar en una carpeta `enums/` y en un archivo `*_enum.py` (verificación con `ast`) | yes | bloqueante | Pending |
+| CR-007 | estructura-por-tipo | Todo enum de `src/` **DEBE** estar en una carpeta `enums/` y en un archivo `*_enum.py` (verificación con `ast`) | yes | bloqueante | [checks/architecture.py](../../scripts/arch/checks/architecture.py) |
 
 ## Referencias
 
