@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-001-api-local-token-errores
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-16 12:00"
-updated: "2026-11-16 12:00"
+updated: "2026-11-16 16:30"
 ---
 # Progreso
 
@@ -129,5 +129,30 @@ updated: "2026-11-16 12:00"
 
 ### TK-005: Pruebas de los criterios CR-001 a CR-006 del estándar de API
 
-<!-- unit:id=TK-005 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-005 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 15:30
+**Finalizado:** 2026-11-16 16:15
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ tests/integration/api/api_inspection.py
++ tests/integration/api/test_cr001_bearer_en_todas_las_rutas.py
++ tests/integration/api/test_cr002_formato_error_unico.py
++ tests/integration/api/test_cr004_endpoints_en_manual.py
++ tests/integration/api/test_cr005_errores_en_manual.py
++ tests/integration/api/test_cr006_openapi_completo.py
+~ docs/standards/api.md
+~ pyproject.toml
+```
+
+**Notas:**
+- Las pruebas descubren las rutas desde la propia aplicación, por lo que los endpoints de US-002 y US-003 quedarán verificados sin editarlas; cada una incluye un control negativo (una ruta sin protección, sin documentar o un código fuera del catálogo debe delatarse).
+- Hallazgo: FastAPI 0.163 agrupa las rutas de `include_router` en un objeto interno `_IncludedRouter`; la primera versión de la inspección no las veía y habría hecho que las verificaciones pasaran en vacío. Una prueba nueva exige que `GET /health` se descubra, y la inspección ahora recorre los routers incluidos.
+- `api/CR-003` (sin secretos en logs) y `api/CR-007` (mismo cambio) siguen siendo revisión de código y quedan `Pending`; las pruebas de token y clave ausentes en logs de TK-004 y las de US-002 lo respaldan.
+
+**Decisiones adicionales:**
+- Se agregó `TID251` a los ignorados de `tests/**` en `pyproject.toml`: la prohibición de importar `tests` protege a `src/` (sigue activa allí), pero impedía las importaciones relativas entre pruebas.
+- Las pruebas usan el manual (`docs/manual-api/README.md`) como fuente de verdad: método y ruta entre acentos graves para CR-004 y cada código entre acentos graves para CR-005.
+- La columna Verificación de `api/CR-001`, `CR-002`, `CR-004`, `CR-005` y `CR-006` enlaza ahora a su prueba.
