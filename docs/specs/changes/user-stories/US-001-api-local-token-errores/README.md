@@ -35,18 +35,30 @@ Los códigos `SESSION_INVALID` y `SESSION_EXPIRED` se refieren a la sesión de l
 ## Criterios de aceptación
 
 - **AC-001 (Seguridad):** El servidor DEBE escuchar solo en `127.0.0.1` y NO DEBE aceptar conexiones desde otras direcciones del equipo ni de la red. ← SRS-001 AC-031
+  Casos de prueba: [TC-001](./test-cases/TC-001-servidor-solo-loopback-happy.md) · [TC-002](./test-cases/TC-002-servidor-conexion-externa-error.md)
 - **AC-002 (Integraciones):** `GET /health` DEBE responder `200` con la versión del motor y el estado del servicio, sin exigir token. ← SRS-001 AC-028
+  Casos de prueba: [TC-003](./test-cases/TC-003-health-sin-token-happy.md) · [TC-004](./test-cases/TC-004-health-authorization-invalida-limite.md)
 - **AC-003 (Seguridad):** Todo endpoint, salvo `GET /health`, DEBE exigir la cabecera `Authorization: Bearer <token>`; sin ella DEBE responder `401` con el código `TOKEN_MISSING`. ← SRS-001 AC-029
+  Casos de prueba: [TC-005](./test-cases/TC-005-ruta-protegida-token-valido-happy.md) · [TC-006](./test-cases/TC-006-ruta-protegida-sin-token-error.md) · [TC-007](./test-cases/TC-007-ruta-protegida-esquema-vacio-limite.md)
 - **AC-004 (Seguridad):** El sistema DEBE validar el token mediante el puerto `TokenValidator` y, en esta versión, DEBE aceptar cualquier token no vacío. ← SRS-001 AC-029
+  Casos de prueba: [TC-008](./test-cases/TC-008-token-no-vacio-aceptado-happy.md) · [TC-009](./test-cases/TC-009-token-vacio-o-espacios-limite.md)
 - **AC-005 (Seguridad):** Cuando el `TokenValidator` indique token inválido, expirado, revocado, sesión inválida, sesión expirada o permisos insuficientes, el sistema DEBE responder `401` con `TOKEN_INVALID`, `TOKEN_EXPIRED`, `TOKEN_REVOKED`, `SESSION_INVALID` o `SESSION_EXPIRED`, o `403` con `INSUFFICIENT_PERMISSIONS`, respectivamente. ← SRS-001 AC-029
+  Casos de prueba: [TC-010](./test-cases/TC-010-validador-rechaza-token-error.md) · [TC-011](./test-cases/TC-011-validador-sesion-invalida-error.md) · [TC-012](./test-cases/TC-012-validador-permisos-insuficientes-error.md)
 - **AC-006 (Salidas del sistema):** Toda respuesta de error DEBE tener la forma `{"error": {"code": "...", "message": "..."}}`, con `code` del catálogo de la sección 8.1 del SRS y `message` en español. ← SRS-001 AC-030
+  Casos de prueba: [TC-013](./test-cases/TC-013-error-formato-unico-happy.md) · [TC-014](./test-cases/TC-014-error-detalle-opcional-limite.md)
 - **AC-007 (Salidas del sistema):** Ante un error inesperado, el sistema DEBE responder `500` con `INTERNAL_ERROR` y NO DEBE exponer trazas ni detalles internos. ← SRS-001 AC-030
+  Casos de prueba: [TC-015](./test-cases/TC-015-error-inesperado-sin-trazas-error.md)
 - **AC-008 (Seguridad):** El token NO DEBE escribirse en logs, bitácora ni respuestas. ← SRS-001 AC-018
+  Casos de prueba: [TC-016](./test-cases/TC-016-token-no-aparece-en-logs-error.md)
 - **AC-010 (Integraciones):** El servidor DEBE escuchar por defecto en el puerto `8765` y el puerto DEBE poder cambiarse mediante una variable de entorno o un argumento al arrancar; si el puerto está ocupado, DEBE terminar con un mensaje en español. ← SRS-001 AC-028
+  Casos de prueba: [TC-018](./test-cases/TC-018-puerto-por-defecto-happy.md) · [TC-019](./test-cases/TC-019-puerto-configurable-limite.md) · [TC-020](./test-cases/TC-020-puerto-ocupado-error.md)
 - **AC-011 (Salidas del sistema):** Una ruta inexistente DEBE responder `404` con `ROUTE_NOT_FOUND` y un método no permitido `405` con `METHOD_NOT_ALLOWED`, ambos con el formato único de error. ← SRS-001 AC-030
+  Casos de prueba: [TC-021](./test-cases/TC-021-ruta-inexistente-error.md) · [TC-022](./test-cases/TC-022-metodo-no-permitido-error.md)
 - **AC-009 (Mantenibilidad):** Sustituir el `TokenValidator` por otro DEBE requerir solo registrar la nueva implementación, sin modificar los endpoints ni los casos de uso. ← ADR-007
+  Casos de prueba: [TC-017](./test-cases/TC-017-sustituir-validador-sin-tocar-endpoints-happy.md)
 
 - **AC-012 (Mantenibilidad):** Todo endpoint DEBE documentarse en el manual de uso (para qué sirve, entradas con tipos, respuestas, errores y ejemplos) y en OpenAPI (resumen, descripción, modelos y ejemplos), y todo código del catálogo de errores DEBE figurar en el manual. ← ADR-009
+  Casos de prueba: [TC-023](./test-cases/TC-023-endpoints-documentados-en-manual-happy.md) · [TC-024](./test-cases/TC-024-codigos-de-error-en-manual-limite.md)
 
 ## Referencias
 
