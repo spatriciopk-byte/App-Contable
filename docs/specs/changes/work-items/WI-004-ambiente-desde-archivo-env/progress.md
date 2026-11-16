@@ -36,8 +36,8 @@ updated: "2026-11-16 18:27"
 ```
 
 **Notas:**
-- Pruebas (298), Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
-- Sin casos de prueba TC-XXX documentados: las pruebas cubren AC-001 a AC-004 directamente.
+- Pruebas (306), Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
+- Sin casos de prueba TC-XXX documentados: las pruebas cubren AC-001 a AC-006 directamente; AC-006 se cubrió tras `coverage-verify` con una prueba estática de la documentación.
 
 ## Decisiones adicionales
 
