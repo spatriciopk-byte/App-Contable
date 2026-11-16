@@ -16,6 +16,8 @@ dependencies = [
     "httpx>=0.28,<1",        # Cliente HTTP (síncrono y async) para el web service SOAP del SRI
     "lxml>=6,<7",            # Construcción y lectura de XML (sobres SOAP y comprobantes)
     "playwright>=1.65,<2",   # Automatización del portal SRI en Línea con Microsoft Edge
+    "fastapi>=0.115,<1",     # API HTTP local del motor (ADR-006)
+    "uvicorn>=0.30,<1",      # Servidor ASGI que ejecuta la API local (ADR-006)
 ]
 
 [project.optional-dependencies]
@@ -155,4 +157,8 @@ forbidden_modules = [
     "httpx",
     "lxml",
     "playwright",
+    "fastapi",
+    "uvicorn",
+    "starlette",
+    "pydantic",
 ]

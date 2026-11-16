@@ -36,11 +36,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Pedir al usuario confirmación explícita para instalar y modificar los archivos de dependencias.
+- [x] **IT-01** — Pedir al usuario confirmación explícita para instalar y modificar los archivos de dependencias.
   Mostrar las versiones que resolverá pip antes de aplicar nada.
-- [ ] **IT-02** — Declarar `fastapi` y `uvicorn` en `[project].dependencies` de `pyproject.toml` con rangos compatibles.
-- [ ] **IT-03** — Instalar en `.venv` y congelar las versiones exactas en `requirements.txt` y `requirements-dev.txt`.
+- [x] **IT-02** — Declarar `fastapi` y `uvicorn` en `[project].dependencies` de `pyproject.toml` con rangos compatibles.
+- [x] **IT-03** — Instalar en `.venv` y congelar las versiones exactas en `requirements.txt` y `requirements-dev.txt`.
   Las dependencias transitivas nuevas también se congelan, sin tocar las existentes.
-- [ ] **IT-04** — Agregar `fastapi`, `uvicorn` y `starlette` a `forbidden_modules` del contrato `dominio-aislado`.
+- [x] **IT-04** — Agregar `fastapi`, `uvicorn` y `starlette` a `forbidden_modules` del contrato `dominio-aislado`.
   Estándar de arquitectura, requisito `dominio-aislado`.
-- [ ] **IT-05** — Verificar con `verify.py devops`, `lint-imports`, Ruff y mypy.
+- [x] **IT-05** — Verificar con `verify.py devops`, `lint-imports`, Ruff y mypy.
