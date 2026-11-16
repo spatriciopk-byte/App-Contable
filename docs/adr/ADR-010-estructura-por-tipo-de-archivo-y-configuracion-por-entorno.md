@@ -45,9 +45,9 @@ destino y de logs) se definen en variables de entorno y en un archivo `.env` en 
 - El host se lee de `SRI_DESCARGAS_HOST` (por defecto `127.0.0.1`). **Esto modifica la parte de red de
   [ADR-006](ADR-006-api-http-local-fastapi.md)**, que lo fijaba en `127.0.0.1` sin posibilidad de
   cambio; el resto de ADR-006 sigue vigente. Con el host configurable, un valor distinto de `127.0.0.1`
-  expone la API a la red y el token actual acepta cualquier valor no vacío. Queda **pendiente de decidir**
-  si el motor rechaza un host no local o solo muestra una advertencia. Por eso este ADR queda en
-  `Proposed`.
+  expone la API a la red y el token actual acepta cualquier valor no vacío. La regla
+  sobre hosts no locales se cierra en [ADR-011](ADR-011-lista-blanca-cors-hosts-dominios.md): el motor
+  atiende solo los hosts de la lista `allowed_hosts`. Este ADR sigue en `Proposed` hasta integrar WI-002.
 
 ## Alternativas consideradas
 
@@ -82,5 +82,6 @@ destino y de logs) se definen en variables de entorno y en un archivo `.env` en 
 - [ADR-006: API HTTP local con FastAPI para invocar el bot](ADR-006-api-http-local-fastapi.md) — su
   regla de host queda modificada por esta decisión.
 - [ADR-007: Reutilización de código y diseño abierto a la extensión](ADR-007-reutilizacion-y-extensibilidad.md)
+- [ADR-011: Lista blanca editable de orígenes CORS, hosts entrantes y dominios salientes](ADR-011-lista-blanca-cors-hosts-dominios.md)
 - [Estándares de arquitectura](../standards/architecture.md) · [Estándares de dependencias y entorno](../standards/devops.md)
 - [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/)
