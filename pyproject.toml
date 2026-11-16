@@ -48,6 +48,9 @@ where = ["src"]
 # ---------------------------------------------------------------------------
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration"]
+# Importar siempre el código de este árbol de trabajo (también en worktrees, donde la instalación
+# editable apunta al src de la carpeta principal)
+pythonpath = ["src"]
 # Los laboratorios son pruebas de concepto: pytest nunca los recolecta
 norecursedirs = ["tests/laboratorios", ".venv", ".worktrees"]
 addopts = [
