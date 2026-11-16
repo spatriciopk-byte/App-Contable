@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from sri_descargas.infrastructure.config import app_settings
 from sri_descargas.infrastructure.config.app_settings import (
     ALLOWLIST_ENV_VARIABLE,
     ENVIRONMENT_VARIABLE,
@@ -20,9 +21,9 @@ ALLOWLIST_PATH = "config/allowlist.dev.toml"
 
 @pytest.fixture(autouse=True)
 def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """Aísla cada prueba: sin variables del motor y en una carpeta sin archivos de ambiente."""
+    """Aísla cada prueba: ambiente ``dev`` en el entorno y carpeta sin archivos de ambiente."""
+    monkeypatch.setenv(ENVIRONMENT_VARIABLE, "dev")
     for variable in (
-        ENVIRONMENT_VARIABLE,
         HOST_ENV_VARIABLE,
         PORT_ENV_VARIABLE,
         ALLOWLIST_ENV_VARIABLE,
@@ -47,14 +48,46 @@ def _environment_content(
     return "\n".join(lines) + "\n"
 
 
-@pytest.mark.tc("WI-003/TC-024")
-def test_sin_variable_de_ambiente_se_usa_env_dev(isolated_environment: Path) -> None:
+def test_el_ambiente_se_toma_del_archivo_ambiente_si_no_esta_en_el_entorno(
+    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path
+) -> None:
+    monkeypatch.delenv(ENVIRONMENT_VARIABLE)
     _write(isolated_environment, ".env.dev", _environment_content(port="8800"))
+    _write(isolated_environment, ".env.qa", _environment_content(port="8801"))
+    _write(isolated_environment, "ambiente.env", f"{ENVIRONMENT_VARIABLE}=qa\n")
 
-    settings = load_app_settings()
+    assert load_app_settings().port == 8801
 
-    assert (settings.host, settings.port) == ("localhost", 8800)
-    assert settings.allowlist_file == Path(ALLOWLIST_PATH)
+
+def test_el_entorno_del_proceso_prevalece_sobre_el_ambiente_del_archivo(
+    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path
+) -> None:
+    monkeypatch.setenv(ENVIRONMENT_VARIABLE, "dev")
+    _write(isolated_environment, ".env.dev", _environment_content(port="8800"))
+    _write(isolated_environment, ".env.qa", _environment_content(port="8801"))
+    _write(isolated_environment, "ambiente.env", f"{ENVIRONMENT_VARIABLE}=qa\n")
+
+    assert load_app_settings().port == 8800
+
+
+@pytest.mark.parametrize("dotenv", [None, f"{ENVIRONMENT_VARIABLE}=\n", "OTRA=1\n"])
+def test_ambiente_sin_definir_nombra_la_variable_donde_definirla_y_los_valores(
+    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path, dotenv: str | None
+) -> None:
+    monkeypatch.delenv(ENVIRONMENT_VARIABLE)
+    _write(isolated_environment, ".env.dev", _environment_content())
+    if dotenv is not None:
+        _write(isolated_environment, "ambiente.env", dotenv)
+
+    with pytest.raises(
+        SettingsError,
+        match=rf"Falta la variable {ENVIRONMENT_VARIABLE}.*\.env.*dev, qa, prod",
+    ):
+        load_app_settings()
+
+
+def test_el_codigo_no_define_un_ambiente_por_defecto() -> None:
+    assert not hasattr(app_settings, "DEFAULT_ENVIRONMENT")
 
 
 @pytest.mark.tc("WI-003/TC-025")
@@ -209,9 +242,12 @@ def test_se_pueden_indicar_otros_archivos_de_ambiente(isolated_environment: Path
     assert load_app_settings(env_files=[custom]).port == 8811
 
 
-def test_la_variable_de_ambiente_ignora_mayusculas_y_espacios() -> None:
-    assert resolve_environment({ENVIRONMENT_VARIABLE: " PROD "}) == "prod"
-    assert resolve_environment({}) == "dev"
+def test_la_variable_de_ambiente_ignora_mayusculas_y_espacios(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(ENVIRONMENT_VARIABLE, " PROD ")
+
+    assert resolve_environment() == "prod"
 
 
 def test_la_configuracion_es_inmutable() -> None:

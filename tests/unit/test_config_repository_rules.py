@@ -84,7 +84,10 @@ def test_dotenv_local_esta_ignorado_y_la_plantilla_de_laboratorio_no() -> None:
 
     assert _is_ignored(".env")
     assert not _is_ignored(".env.laboratorio.ejemplo")
-    assert not (ROOT / ".env.ejemplo").exists()
+    # WI-004 (AC-005): ambiente.env es el único archivo donde se elige el ambiente y se versiona
+    assert (ROOT / "ambiente.env").is_file()
+    assert not _is_ignored("ambiente.env")
+    assert not (ROOT / "ambiente.env.ejemplo").exists()
     assert "SRI_USUARIO=" in template
 
 

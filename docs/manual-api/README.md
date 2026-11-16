@@ -39,12 +39,13 @@ Al implementar cada historia se cambia su estado a `Disponible` y se agregan los
 El servidor se configura al arrancar, no en las peticiones. Ningún valor está escrito en el código: host, puerto y
 lista blanca viven en un archivo por ambiente, [`.env.dev`](../../.env.dev), [`.env.qa`](../../.env.qa) o
 [`.env.prod`](../../.env.prod) (en la raíz, sin secretos, versionados), que elige la variable `SRI_DESCARGAS_ENV`
-(`dev`, `qa` o `prod`; si no se define, `dev`). En `dev` el servidor escucha **solo en `127.0.0.1`** (no acepta
+(`dev`, `qa` o `prod`), definida en el archivo `ambiente.env` de la raíz o en el entorno del proceso;
+no tiene valor por defecto y, si falta, el servidor no arranca. En `dev` el servidor escucha **solo en `127.0.0.1`** (no acepta
 conexiones de otros equipos).
 
 | Opción | Variable de entorno | Argumento | Valor |
 |---|---|---|---|
-| Ambiente | `SRI_DESCARGAS_ENV` | (ninguno) | `dev` (por defecto), `qa` o `prod` |
+| Ambiente | `SRI_DESCARGAS_ENV` | (ninguno) | Obligatorio; en `ambiente.env` o en el entorno: `dev`, `qa` o `prod` |
 | Host | `SRI_DESCARGAS_HOST` | (ninguno) | Obligatorio; en `.env.<ambiente>` (hoy `127.0.0.1`) |
 | Archivo de lista blanca | `SRI_DESCARGAS_ALLOWLIST_FILE` | (ninguno) | Obligatorio; en `.env.<ambiente>` (`config/allowlist.<ambiente>.toml`) |
 | Puerto | `SRI_DESCARGAS_PORT` | `--port` | Obligatorio; en `.env.<ambiente>` (hoy `8765`) |

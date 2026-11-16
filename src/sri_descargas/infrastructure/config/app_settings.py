@@ -1,13 +1,13 @@
 """Configuración de arranque del motor: host, puerto y lista blanca, del entorno y de ``.env``.
 
 Ningún valor de despliegue está escrito en el código: host, puerto y archivo de lista blanca se
-definen en ``.env.<ambiente>`` (``.env.dev``, ``.env.qa`` o ``.env.prod``), elegido con la variable
-``SRI_DESCARGAS_ENV`` (por defecto ``dev``). La precedencia es: argumento ``--port``, variable de
-entorno del proceso, ``.env`` local y ``.env.<ambiente>``.
+definen en ``.env.<ambiente>`` (``.env.dev``, ``.env.qa`` o ``.env.prod``). El ambiente se elige con
+la variable ``SRI_DESCARGAS_ENV``, definida en el entorno del proceso o en el archivo
+``ambiente.env``; no hay ambiente por defecto. La precedencia es: argumento ``--port``, variable
+de entorno del proceso, ``.env`` local y ``.env.<ambiente>``.
 """
 
-import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -22,8 +22,8 @@ ALLOWLIST_ENV_VARIABLE = f"{ENV_PREFIX}ALLOWLIST_FILE"
 PORT_ARGUMENT = "--port"
 # Los nombres de ambiente son parte del contrato; sus valores viven en los archivos .env.<ambiente>
 ENVIRONMENTS = ("dev", "qa", "prod")
-DEFAULT_ENVIRONMENT = ENVIRONMENTS[0]
 LOCAL_ENV_FILE = ".env"
+ENVIRONMENT_FILE = "ambiente.env"
 _MIN_PORT = 1
 _MAX_PORT = 65535
 _VALUE_ERROR_PREFIX = "Value error, "
@@ -96,22 +96,37 @@ def _first_message(error: ValidationError, environment_file: str) -> str:
     return str(first["msg"]).removeprefix(_VALUE_ERROR_PREFIX)
 
 
-def resolve_environment(environ: Mapping[str, str] | None = None) -> str:
-    """Resuelve el ambiente con ``SRI_DESCARGAS_ENV`` (por defecto ``dev``).
+class _EnvironmentSelector(BaseSettings):
+    """Lee solo ``SRI_DESCARGAS_ENV``: el entorno del proceso prevalece sobre ``ambiente.env``."""
+
+    model_config = SettingsConfigDict(
+        env_prefix=ENV_PREFIX, env_file_encoding="utf-8", extra="ignore", frozen=True
+    )
+
+    env: str = ""
+
+
+def resolve_environment(env_file: str | Path = ENVIRONMENT_FILE) -> str:
+    """Resuelve el ambiente con ``SRI_DESCARGAS_ENV``, del entorno o de ``ambiente.env``.
 
     Args:
-        environ: Variables de entorno; por defecto, las del proceso.
+        env_file: Archivo local donde buscar la variable si el entorno no la define.
 
     Returns:
         ``dev``, ``qa`` o ``prod``.
 
     Raises:
-        SettingsError: Si el valor no es ``dev``, ``qa`` ni ``prod``.
+        SettingsError: Si la variable no está definida o su valor no es ``dev``, ``qa`` ni ``prod``.
     """
-    variables = os.environ if environ is None else environ
-    environment = variables.get(ENVIRONMENT_VARIABLE, DEFAULT_ENVIRONMENT).strip().lower()
+    valid = ", ".join(ENVIRONMENTS)
+    arguments: dict[str, Any] = {"_env_file": env_file}
+    environment = _EnvironmentSelector(**arguments).env.strip().lower()
+    if not environment:
+        raise SettingsError(
+            f"Falta la variable {ENVIRONMENT_VARIABLE}. Defínala en {ENVIRONMENT_FILE} o en el "
+            f"entorno (valores válidos: {valid})."
+        )
     if environment not in ENVIRONMENTS:
-        valid = ", ".join(ENVIRONMENTS)
         raise SettingsError(f"{ENVIRONMENT_VARIABLE} debe ser uno de: {valid}.")
     return environment
 
@@ -133,11 +148,14 @@ def load_app_settings(
         SettingsError: Si el ambiente es desconocido, falta su archivo o una variable, o un valor
             es inválido; el mensaje nombra la variable o el archivo.
     """
-    environment = resolve_environment()
-    environment_file = environment_file_name(environment)
-    files: Sequence[str | Path] = env_files or (environment_file, LOCAL_ENV_FILE)
-    if env_files is None and not Path(environment_file).is_file():
-        raise SettingsError(f"No se encontró el archivo de ambiente {environment_file}.")
+    if env_files:
+        files: Sequence[str | Path] = env_files
+        environment_file = ", ".join(str(file) for file in env_files)
+    else:
+        environment_file = environment_file_name(resolve_environment())
+        if not Path(environment_file).is_file():
+            raise SettingsError(f"No se encontró el archivo de ambiente {environment_file}.")
+        files = (environment_file, LOCAL_ENV_FILE)
     arguments: dict[str, Any] = {"_env_file": tuple(files)}
     try:
         if cli_port is not None:

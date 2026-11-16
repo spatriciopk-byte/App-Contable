@@ -38,8 +38,8 @@ Ninguna.
 **Estado:** Active
 
 Los valores fijos de configuración (host, puerto y las carpetas de destino y de logs) **DEBEN** definirse
-en los archivos `.env.dev`, `.env.qa` y `.env.prod` de la raíz (elegidos con `SRI_DESCARGAS_ENV`, por defecto
-`dev`), y **DEBEN** cargarse en un único lugar con `pydantic-settings`; ningún módulo de `src/` **DEBE**
+en los archivos `.env.dev`, `.env.qa` y `.env.prod` de la raíz (elegidos con `SRI_DESCARGAS_ENV`, definida en el
+archivo `ambiente.env` o en el entorno, sin valor por defecto en el código), y **DEBEN** cargarse en un único lugar con `pydantic-settings`; ningún módulo de `src/` **DEBE**
 escribir esos valores como literales ni como valores por defecto. La precedencia es: argumento de línea de
 comandos, variable de entorno, `.env` local y `.env.<ambiente>`. Los tres archivos de ambiente **DEBEN**
 versionarse sin secretos y documentar cada variable `SRI_DESCARGAS_*`; el `.env` local **NO DEBE** versionarse.
