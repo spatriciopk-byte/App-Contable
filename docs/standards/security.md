@@ -63,7 +63,7 @@ Las URLs de SRI en Línea y los selectores de Playwright (`fill`, `click`, `loca
 `src/sri_descargas/infrastructure/sri_portal/portal_selectors.py`, para que un cambio del portal se
 corrija en un solo lugar (y más adelante se pueda pasar a recetas remotas). El resto del adaptador
 **DEBE** referenciarlos por nombre. Los dominios permitidos **NO** se definen aquí sino en
-[`config/allowlist.toml`](../../config/allowlist.toml) (ver «Lista blanca de acceso»). Mientras el módulo no exista, el criterio se reporta solo como aviso.
+`config/allowlist.<ambiente>.toml` (ver «Lista blanca de acceso»). Mientras el módulo no exista, el criterio se reporta solo como aviso.
 
 ### Excepciones
 Laboratorios de `tests/laboratorios/`, que no son código de producción.
@@ -73,11 +73,10 @@ Laboratorios de `tests/laboratorios/`, que no son código de producción.
 **Estado:** Active
 
 Los orígenes CORS, los hosts entrantes y los dominios salientes permitidos **DEBEN** definirse únicamente en
-[`config/allowlist.toml`](../../config/allowlist.toml), versionado, con las secciones `[cors]`, `[inbound]` y
+`config/allowlist.<ambiente>.toml`, versionado, con las secciones `[cors]`, `[inbound]` y
 `[outbound]`. Lo que no figure en la lista **DEBE** bloquearse; la lista de orígenes vacía **NO DEBE**
 permitir ninguno y el valor `*` **NO DEBE** aceptarse. Los dominios salientes **NO DEBEN** escribirse en el
-código fuente fuera de la clase que lee el archivo. Mientras el archivo no exista, los criterios se reportan
-solo como aviso.
+código fuente: el archivo es su fuente única.
 
 ### Excepciones
 Laboratorios de `tests/laboratorios/` y valores de prueba en `tests/`.
@@ -90,8 +89,8 @@ Laboratorios de `tests/laboratorios/` y valores de prueba en `tests/`.
 | CR-002 | datos-ignorados | `.gitignore` **DEBE** contener `.env`, `.sdd-devkit/.env`, `datos/` y `tests/laboratorios/**/salida/` | yes | bloqueante | [checks/security.py](../../scripts/arch/checks/security.py) |
 | CR-003 | sin-captcha-automatico | **NO DEBE** declararse ni importarse ninguna librería de resolución de captcha (0 coincidencias) | yes | bloqueante | [checks/security.py](../../scripts/arch/checks/security.py) |
 | CR-004 | selectores-centralizados | Las URLs y selectores del portal **DEBEN** aparecer solo en `portal_selectors.py` (0 archivos fuera de él) | yes | warning | [checks/security.py](../../scripts/arch/checks/security.py) |
-| CR-005 | lista-blanca-acceso | `config/allowlist.toml` **DEBE** existir, versionado, con las secciones `[cors]`, `[inbound]` y `[outbound]`, sin el valor `*` | yes | bloqueante | Pending |
-| CR-006 | lista-blanca-acceso | Los dominios permitidos **NO DEBEN** aparecer en `src/` fuera del adaptador que lee la lista (0 archivos) | yes | warning | Pending |
+| CR-005 | lista-blanca-acceso | `config/allowlist.<ambiente>.toml` **DEBE** existir, versionado, con las secciones `[cors]`, `[inbound]` y `[outbound]`, sin el valor `*` | yes | bloqueante | [checks/security.py](../../scripts/arch/checks/security.py) |
+| CR-006 | lista-blanca-acceso | Los dominios permitidos **NO DEBEN** aparecer en `src/` (0 archivos): el archivo es su fuente única | yes | warning | [checks/security.py](../../scripts/arch/checks/security.py) |
 
 ## Referencias
 

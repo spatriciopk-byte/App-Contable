@@ -1,6 +1,6 @@
 ---
 id: ADR-010
-status: Proposed
+status: Accepted
 last_update: 2026-11-16
 deciders: [Patricio (dueño del producto)]
 tags: [estructura, nomenclatura, enum, configuracion, entorno, env, pydantic-settings, host]
@@ -38,16 +38,18 @@ su nombre lleva un sufijo que dice qué contiene, para saberlo con solo ver el a
 destino y de logs) se definen en variables de entorno y en un archivo `.env` en la raíz, y se cargan con
 `pydantic-settings` (gratuito y de código abierto):
 
-- Precedencia: argumento de línea de comandos, luego variable de entorno, luego `.env`, luego el valor
-  por defecto.
-- Se versiona la plantilla `.env.ejemplo`, que documenta cada variable con su valor por defecto; el
-  `.env` real no se versiona.
-- El host se lee de `SRI_DESCARGAS_HOST` (por defecto `127.0.0.1`). **Esto modifica la parte de red de
+- **Enmienda (2026-11-16):** ningún valor de despliegue se escribe en el código. Los valores viven en
+  `.env.dev`, `.env.qa` y `.env.prod` (raíz, sin secretos, versionados), elegidos con `SRI_DESCARGAS_ENV`
+  (por defecto `dev`); host, puerto y archivo de lista blanca son obligatorios.
+- Precedencia: argumento de línea de comandos, luego variable de entorno, luego `.env` local (ignorado
+  por git) y luego `.env.<ambiente>`.
+- Las credenciales de laboratorio no se mezclan: su plantilla es `.env.laboratorio.ejemplo`.
+- El host se lee de `SRI_DESCARGAS_HOST` (hoy `127.0.0.1` en los tres ambientes). **Esto modifica la parte de red de
   [ADR-006](ADR-006-api-http-local-fastapi.md)**, que lo fijaba en `127.0.0.1` sin posibilidad de
   cambio; el resto de ADR-006 sigue vigente. Con el host configurable, un valor distinto de `127.0.0.1`
   expone la API a la red y el token actual acepta cualquier valor no vacío. La regla
   sobre hosts no locales se cierra en [ADR-011](ADR-011-lista-blanca-cors-hosts-dominios.md): el motor
-  atiende solo los hosts de la lista `allowed_hosts`. Este ADR sigue en `Proposed` hasta integrar WI-002.
+  atiende solo los hosts de la lista `allowed_hosts`. Este ADR queda `Accepted` con la integración de WI-002.
 
 ## Alternativas consideradas
 

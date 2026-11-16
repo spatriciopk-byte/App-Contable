@@ -1,6 +1,6 @@
 ---
 id: ADR-011
-status: Proposed
+status: Accepted
 last_update: 2026-11-16
 deciders: [Patricio (dueño del producto)]
 tags: [seguridad, cors, hosts, dominios, allowlist, toml, configuracion, api]
@@ -25,7 +25,7 @@ poder agregar o quitar entradas sin tocar código.
 
 ## Decisión
 
-Se define un único archivo de lista blanca, `config/allowlist.toml`, versionado y editable, con tres listas:
+Se define un único archivo de lista blanca, `config/allowlist.<ambiente>.toml`, versionado y editable, con tres listas:
 
 - `[cors] allowed_origins`: orígenes web que pueden llamar a la API desde un navegador.
 - `[inbound] allowed_hosts`: valores permitidos de la cabecera `Host` de las peticiones entrantes.

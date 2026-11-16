@@ -14,7 +14,7 @@ created_by: "Patricio"
 
 ## Precondiciones
 
-- Existe una carpeta temporal con un `config/allowlist.toml` que se modifica en cada caso (entorno de desarrollo, equipo local).
+- Existe una carpeta temporal con un `config/allowlist.<ambiente>.toml` que se modifica en cada caso (entorno de desarrollo, equipo local).
 - El servidor no está en ejecución.
 
 ## Datos de prueba

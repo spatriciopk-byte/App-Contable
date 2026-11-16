@@ -1,0 +1,22 @@
+# Lista blanca del ambiente QA (WI-003, ADR-011). La elige `.env.qa` con SRI_DESCARGAS_ALLOWLIST_FILE.
+#
+# Todo lo que NO figure aquí se bloquea. Para agregar o quitar una entrada, edite este archivo y
+# reinicie el motor: no hay recarga en caliente. El valor "*" no se admite en ninguna lista y las
+# entradas no pueden estar vacías. Un archivo inválido impide el arranque.
+
+[cors]
+# Orígenes web (esquema, host y puerto exactos) que pueden llamar a la API desde un navegador.
+# Aún no hay orígenes permitidos en QA. SI CAMBIA DE DOMINIO o quiere que OTRO sitio se conecte a la
+# API, agregue aquí su origen completo, por ejemplo "https://app.midominio.com". Lista vacía = ningún
+# origen.
+allowed_origins = []
+
+[inbound]
+# Valores permitidos de la cabecera Host de las peticiones (el puerto no cuenta). El host de
+# escucha SRI_DESCARGAS_HOST también debe figurar aquí; agregar un host no local expone la API.
+allowed_hosts = ["127.0.0.1", "localhost"]
+
+[outbound]
+# Dominios exactos a los que el motor puede conectarse (un subdominio debe listarse aparte).
+# Hoy: web service de autorización del SRI y portal SRI en Línea.
+allowed_domains = ["cel.sri.gob.ec", "srienlinea.sri.gob.ec"]

@@ -295,6 +295,7 @@ Catálogo de errores (formato `{"error": {"code", "message"}}`, FR-023):
 
 | HTTP | Códigos |
 |---|---|
+| 400 | `HOST_NOT_ALLOWED` (la cabecera `Host` no figura en la lista blanca, NFR-007) |
 | 401 | `TOKEN_MISSING`, `TOKEN_INVALID`, `TOKEN_EXPIRED`, `TOKEN_REVOKED`, `SESSION_INVALID`, `SESSION_EXPIRED` (la sesión es la de la aplicación que emitió el token, no la del SRI) |
 | 403 | `INSUFFICIENT_PERMISSIONS` |
 | 404 | `JOB_NOT_FOUND`, `ROUTE_NOT_FOUND` |

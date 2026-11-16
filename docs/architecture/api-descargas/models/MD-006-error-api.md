@@ -42,6 +42,7 @@ catálogo cerrado de códigos y el detalle del trabajo activo que acompaña a `J
 
 | HTTP | `code` | Condición |
 | ---- | ------ | --------- |
+| 400 | `HOST_NOT_ALLOWED` | La cabecera `Host` no figura en `[inbound] allowed_hosts` de la lista blanca ([ADR-011](../../../adr/ADR-011-lista-blanca-cors-hosts-dominios.md)); se rechaza antes de autenticar y el mensaje no repite el valor recibido |
 | 401 | `TOKEN_MISSING` | Falta la cabecera `Authorization`, no usa el esquema `Bearer` o el token está vacío |
 | 401 | `TOKEN_INVALID` | `TokenValidator` rechaza el token como inválido |
 | 401 | `TOKEN_EXPIRED` | `TokenValidator` informa token expirado |
