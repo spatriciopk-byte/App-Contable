@@ -1,10 +1,10 @@
 ---
 type: progress
 work: WI-001-reorganizar-enums-por-carpeta-y-sufijo
-status: In Progress
+status: Done
 kind: maintenance
 created: "2026-11-16 15:27"
-updated: "2026-11-16 15:29"
+updated: "2026-11-16 15:31"
 ---
 # Progreso
 
