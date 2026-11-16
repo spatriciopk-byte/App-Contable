@@ -1,0 +1,62 @@
+---
+id: US-001
+type: user-story
+status: Ready
+created: 2026-11-16
+updated: 2026-11-16
+repositories: [App-Contable]
+invest: { met: 6, partial: 0, not_met: 0, total: 6 }
+dor: { met: 5, partial: 0, not_met: 0, total: 5 }
+requirement: ../../requirements/SRS-001-descarga-comprobantes-recibidos/README.md
+---
+# US-001: Servidor de API local con token Bearer y errores uniformes
+
+## Descripción
+
+**COMO** aplicación consumidora del motor de descargas (o desarrollador que prueba desde Postman)
+**QUIERO** un servidor HTTP local que exija un token Bearer y responda todos los errores con un formato único
+**PARA** poder invocar el motor de forma segura desde otra aplicación y distinguir con precisión qué falló.
+
+## Contexto
+
+Es la base de la API de [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md): hoy el motor solo imprime
+su versión. En esta versión cualquier token no vacío es válido, pero la validación real (expiración,
+revocación, sesión, permisos) llegará después; por eso el token se valida mediante un puerto
+`TokenValidator` y los estados de error ya quedan definidos y probados con un validador simulado
+([ADR-007](../../../../adr/ADR-007-reutilizacion-y-extensibilidad.md): extensible sin modificar lo existente).
+Los códigos `SESSION_INVALID` y `SESSION_EXPIRED` se refieren a la sesión de la aplicación que emitió el token, no a la del SRI.
+
+## Fuera de alcance
+
+- Los endpoints de trabajos de descarga: se abordan en [US-002](../US-002-crear-consultar-trabajos-descarga/README.md) y [US-003](../US-003-cancelar-reintentar-trabajos/README.md).
+- La validación real del token (emisión, expiración, revocación, permisos): diferida (SRS-001, 2.6).
+- Exponer la API fuera del propio equipo.
+
+## Criterios de aceptación
+
+- **AC-001 (Seguridad):** El servidor DEBE escuchar solo en `127.0.0.1` y NO DEBE aceptar conexiones desde otras direcciones del equipo ni de la red. ← SRS-001 AC-031
+- **AC-002 (Integraciones):** `GET /health` DEBE responder `200` con la versión del motor y el estado del servicio, sin exigir token. ← SRS-001 AC-028
+- **AC-003 (Seguridad):** Todo endpoint, salvo `GET /health`, DEBE exigir la cabecera `Authorization: Bearer <token>`; sin ella DEBE responder `401` con el código `TOKEN_MISSING`. ← SRS-001 AC-029
+- **AC-004 (Seguridad):** El sistema DEBE validar el token mediante el puerto `TokenValidator` y, en esta versión, DEBE aceptar cualquier token no vacío. ← SRS-001 AC-029
+- **AC-005 (Seguridad):** Cuando el `TokenValidator` indique token inválido, expirado, revocado, sesión inválida, sesión expirada o permisos insuficientes, el sistema DEBE responder `401` con `TOKEN_INVALID`, `TOKEN_EXPIRED`, `TOKEN_REVOKED`, `SESSION_INVALID` o `SESSION_EXPIRED`, o `403` con `INSUFFICIENT_PERMISSIONS`, respectivamente. ← SRS-001 AC-029
+- **AC-006 (Salidas del sistema):** Toda respuesta de error DEBE tener la forma `{"error": {"code": "...", "message": "..."}}`, con `code` del catálogo de la sección 8.1 del SRS y `message` en español. ← SRS-001 AC-030
+- **AC-007 (Salidas del sistema):** Ante un error inesperado, el sistema DEBE responder `500` con `INTERNAL_ERROR` y NO DEBE exponer trazas ni detalles internos. ← SRS-001 AC-030
+- **AC-008 (Seguridad):** El token NO DEBE escribirse en logs, bitácora ni respuestas. ← SRS-001 AC-018
+- **AC-010 (Integraciones):** El servidor DEBE escuchar por defecto en el puerto `8765` y el puerto DEBE poder cambiarse mediante una variable de entorno o un argumento al arrancar; si el puerto está ocupado, DEBE terminar con un mensaje en español. ← SRS-001 AC-028
+- **AC-011 (Salidas del sistema):** Una ruta inexistente DEBE responder `404` con `ROUTE_NOT_FOUND` y un método no permitido `405` con `METHOD_NOT_ALLOWED`, ambos con el formato único de error. ← SRS-001 AC-030
+- **AC-009 (Mantenibilidad):** Sustituir el `TokenValidator` por otro DEBE requerir solo registrar la nueva implementación, sin modificar los endpoints ni los casos de uso. ← ADR-007
+
+- **AC-012 (Mantenibilidad):** Todo endpoint DEBE documentarse en el manual de uso (para qué sirve, entradas con tipos, respuestas, errores y ejemplos) y en OpenAPI (resumen, descripción, modelos y ejemplos), y todo código del catálogo de errores DEBE figurar en el manual. ← ADR-009
+
+## Referencias
+
+- **Requerimiento:** [SRS-001](../../requirements/SRS-001-descarga-comprobantes-recibidos/README.md)
+- **Documentación técnica:** [API-002: Salud del servicio](../../../../architecture/api-descargas/apis/API-002-salud-servicio.md#get-health) · [MD-006: Error de la API](../../../../architecture/api-descargas/models/MD-006-error-api.md) · [DG-002: Componentes de la API local](../../../../architecture/api-descargas/diagrams/DG-002-componentes-api.md)
+- **Manual de uso:** [Manual de la API](../../../../manual-api/README.md)
+- **Decisiones y estándares:** [ADR-006](../../../../adr/ADR-006-api-http-local-fastapi.md) · [ADR-007](../../../../adr/ADR-007-reutilizacion-y-extensibilidad.md) · [ADR-009](../../../../adr/ADR-009-documentacion-de-la-api.md) · [estándares de API](../../../../standards/api.md)
+
+## Observaciones
+
+- Las dependencias `fastapi` y `uvicorn` se agregan al implementar, con confirmación del usuario, en `pyproject.toml`, `requirements.txt` y `requirements-dev.txt`.
+- El formato de `GET /health` (`{"status": "ok", "version"}`) y los demás detalles propuestos en el contrato técnico se confirman al planificar.
+- El código vive en `src/sri_descargas/interfaces/api/`; los identificadores van en inglés y cada archivo empieza con su resumen en español.

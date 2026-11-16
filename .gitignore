@@ -22,6 +22,8 @@ dist/
 datos/
 salida/
 tests/laboratorios/**/salida/
+# Claves reales de prueba de los laboratorios (la plantilla *.ejemplo.txt sí se versiona)
+tests/laboratorios/**/claves_prueba.txt
 
 # --- Worktrees temporales del flujo SDD ---
 .worktrees/

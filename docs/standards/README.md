@@ -10,3 +10,4 @@ Catálogo de las normas de arquitectura del proyecto, agrupadas por dominio. Sir
 - [Estándares de seguridad](security.md)
 - [Estándares de dependencias y entorno](devops.md)
 - [Estándares de observabilidad](observability.md)
+- [Estándares de API](api.md)

@@ -7,7 +7,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from protocolo import RAIZ, Estandar, Resultado, prohibiciones_ruff, regla_tid_activa  # noqa: E402
+from protocolo import (  # noqa: E402
+    RAIZ,
+    Estandar,
+    Resultado,
+    config_ruff_lint,
+    prohibiciones_ruff,
+    regla_tid_activa,
+)
 
 estandar = Estandar("architecture")
 
@@ -54,6 +61,56 @@ estandar.check(
     "bloqueante",
     "regla que prohíbe importar tests desde src activa [regla ruff: TID251]",
     prohibicion_tests_activa,
+)
+
+
+# architecture/CR-003 — src/ NO DEBE contener bloques duplicados de 6 o más líneas.
+# Ejecuta solo la regla duplicate-code de pylint (configurada en [tool.pylint.similarities]).
+def no_duplicate_code() -> Resultado:
+    """Ejecuta pylint con solo la regla duplicate-code sobre src/."""
+    pylint = Path(sys.executable).parent / "pylint"
+    process = subprocess.run(
+        [str(pylint), "--disable=all", "--enable=duplicate-code", "src"],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if process.returncode == 0:
+        return True, "sin bloques duplicados"
+    return False, "hay código duplicado; ejecutar pylint --enable=duplicate-code src"
+
+
+estandar.check(
+    "CR-003",
+    "bloqueante",
+    "src sin bloques duplicados de 6 o más líneas [pylint: duplicate-code]",
+    no_duplicate_code,
+)
+
+# Complejidad ciclomática máxima permitida por función (architecture/CR-004)
+MAX_COMPLEXITY = 10
+
+
+# architecture/CR-004 — Ruff DEBE tener activa C90 con complejidad máxima de 10.
+# Audita el cableado: Ruff (compuerta propia) reporta las funciones demasiado complejas.
+def complexity_rule_active() -> Resultado:
+    """Verifica que Ruff tenga C90 seleccionada y max-complexity <= 10."""
+    lint = config_ruff_lint()
+    if not any(rule in ("C9", "C90", "C901") for rule in lint.get("select", [])):
+        return False, "la regla C90 no está en [tool.ruff.lint] select"
+    limit = lint.get("mccabe", {}).get("max-complexity")
+    if limit is None or limit > MAX_COMPLEXITY:
+        return False, f"max-complexity debe ser <= {MAX_COMPLEXITY} (actual: {limit})"
+    return True, f"configurada (max-complexity = {limit})"
+
+
+estandar.check(
+    "CR-004",
+    "bloqueante",
+    "complejidad ciclomática máxima por función [regla ruff: C901]",
+    complexity_rule_active,
 )
 
 estandar.terminar()

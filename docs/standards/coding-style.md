@@ -2,9 +2,9 @@
 name: Estándares de estilo de código
 domain: coding-style
 status: Active
-last_update: 2026-11-13
+last_update: 2026-11-16
 source_adrs: []
-tags: [coding-style, python, pep8, ruff, mypy, docstrings, pre-commit, conventional-commits]
+tags: [coding-style, naming, module-summary, python, pep8, ruff, mypy, docstrings, pre-commit, conventional-commits]
 ---
 
 # Estándares de estilo de código
@@ -27,17 +27,20 @@ Comandos de verificación (desde la raíz del repositorio):
 **ID:** nomenclatura
 **Estado:** Active
 
-Los identificadores siguen una convención **mixta**: los términos del dominio tributario se escriben en
-**español** (`ClaveAcceso`, `comprobante`, `fecha_emision`, `ruc_emisor`, `anio`) y los términos técnicos
-en **inglés** (`repository`, `client`, `adapter`, `port`, `use_case`, `handler`, `config`). Los
-identificadores **NO DEBEN** contener tildes ni ñ (`anio`, no `año`; `emision`, no `emisión`). Se
-**DEBEN** seguir las convenciones de PEP 8: `snake_case` para funciones, variables y módulos;
-`PascalCase` para clases; `MAYUSCULAS_CON_GUION` para constantes; y prefijo `_` para miembros privados.
+Todos los identificadores de código (clases, funciones, métodos, variables, parámetros, constantes,
+módulos y paquetes) **DEBEN** escribirse en **inglés**, incluidos los términos del dominio tributario
+(`AccessKey`, `voucher`, `issue_date`, `issuer_ruc`, `year`, `invoice`). Los identificadores **NO DEBEN**
+contener tildes ni ñ. Se **DEBEN** seguir las convenciones de PEP 8: `snake_case` para funciones,
+variables y módulos; `PascalCase` para clases; `UPPER_SNAKE_CASE` para constantes; y prefijo `_` para
+miembros privados.
 
 ### Excepciones
-Nombres impuestos por bibliotecas o protocolos externos (p. ej. elementos y atributos XML del SRI como
-`claveAcceso` o `numeroComprobantes` cuando se usan como cadenas en XPath o en el sobre SOAP) se
-conservan tal cual; no aplican a identificadores de Python.
+- Nombres impuestos por bibliotecas o protocolos externos (p. ej. elementos y atributos XML del SRI como
+  `claveAcceso` o `numeroComprobantes` cuando se usan como cadenas en XPath o en el sobre SOAP) se
+  conservan tal cual; no aplican a identificadores de Python.
+- Los laboratorios existentes (`LAB-001`, `LAB-002`, `LAB-003`) conservan su nomenclatura original; los
+  laboratorios nuevos **DEBEN** cumplir este estándar.
+- Código anterior a esta regla en `scripts/arch/` conserva sus nombres en español hasta su migración.
 
 ## Idioma de comentarios, mensajes y documentación
 **ID:** idioma-espanol
@@ -61,6 +64,19 @@ secciones `Args:`, `Returns:`, `Raises:` y `Example:` cuando apliquen. Se verifi
 ### Excepciones
 Las pruebas en `tests/` no requieren docstring en módulos, clases ni funciones (reglas `D100`–`D104`
 ignoradas para `tests/**`). Los miembros privados (`_prefijo`) PUEDEN omitirlo.
+
+## Resumen al inicio de cada archivo
+**ID:** resumen-de-archivo
+**Estado:** Active
+
+Todo archivo Python de `src/`, `tests/` y `scripts/` **DEBE** comenzar con un docstring de módulo, en
+español, claro y conciso (de 1 a 3 líneas), que indique qué contiene o qué hace el archivo. Los
+docstrings de clases y funciones describen en español qué hace cada una, mientras sus nombres van en
+inglés.
+
+### Excepciones
+Los laboratorios existentes no se modifican; los laboratorios nuevos **DEBEN** cumplir esta regla. Un
+`__init__.py` vacío en `tests/` PUEDE omitirlo.
 
 ## Tipado estático
 **ID:** tipado
@@ -111,8 +127,8 @@ Commits generados automáticamente por herramientas (p. ej. merges) PUEDEN conse
 | ID | Requisito | Descripción | Automatizable | Enfoque | Verificación |
 |----|-----------|-------------|---------------|---------|--------------|
 | CR-001 | nomenclatura | Los nombres de clases, funciones, variables y constantes **DEBEN** cumplir PEP 8 (reglas `N` de Ruff sin errores) | yes | bloqueante | Pending |
-| CR-002 | nomenclatura | Los identificadores de Python en `src/` y `tests/` **NO DEBEN** contener caracteres no ASCII (tildes, ñ) | yes | bloqueante | Pending |
-| CR-003 | nomenclatura | Los términos del dominio tributario **DEBEN** estar en español y los técnicos en inglés (revisión de código) | no | warning | Pending |
+| CR-002 | nomenclatura | Los identificadores de Python en `src/` y `tests/` **NO DEBEN** contener caracteres no ASCII (tildes, ñ) | yes | bloqueante | [checks/coding_style.py](../../scripts/arch/checks/coding_style.py) |
+| CR-003 | nomenclatura | Todos los identificadores **DEBEN** estar en inglés, también los del dominio tributario (revisión de código) | no | warning | Pending |
 | CR-004 | idioma-espanol | Comentarios, docstrings, mensajes al usuario, logs y documentación **DEBEN** estar en español (revisión de código) | no | warning | Pending |
 | CR-005 | docstrings | Ruff **DEBE** tener activas las reglas `D` con `convention = "google"` y no reportar errores en `src/` | yes | bloqueante | Pending |
 | CR-006 | tipado | mypy en modo `strict` **DEBE** terminar sin errores sobre el paquete `sri_descargas` | yes | bloqueante | Pending |
@@ -120,6 +136,7 @@ Commits generados automáticamente por herramientas (p. ej. merges) PUEDEN conse
 | CR-008 | lint-formato | `ruff format --check .` **DEBE** terminar sin archivos por reformatear | yes | bloqueante | Pending |
 | CR-009 | pre-commit | `.pre-commit-config.yaml` **DEBE** declarar los ganchos `ruff check --fix`, `ruff format` y `mypy` | yes | bloqueante | Pending |
 | CR-010 | mensajes-commit | Los mensajes de commit **DEBEN** cumplir Conventional Commits con tipo en inglés y descripción en español en imperativo | yes | warning | Pending |
+| CR-011 | resumen-de-archivo | Todo archivo `.py` de `src/`, `tests/` y `scripts/` **DEBE** comenzar con un docstring de módulo en español | yes | bloqueante | [checks/coding_style.py](../../scripts/arch/checks/coding_style.py) |
 
 ## Referencias
 

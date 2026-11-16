@@ -9,3 +9,7 @@ Catálogo de las decisiones arquitectónicas del proyecto. Sirve para localizar 
 - [ADR-003: Stack Python 3.12 con pip, venv y pyproject.toml](ADR-003-stack-python-pip-venv.md)
 - [ADR-004: Cliente SOAP propio del web service de autorización (httpx + lxml)](ADR-004-cliente-soap-propio-httpx-lxml.md)
 - [ADR-005: Bitácora mensual con capturas para la trazabilidad del bot](ADR-005-bitacora-trazabilidad-bot.md)
+- [ADR-006: API HTTP local con FastAPI para invocar el bot](ADR-006-api-http-local-fastapi.md)
+- [ADR-007: Reutilización de código y diseño abierto a la extensión](ADR-007-reutilizacion-y-extensibilidad.md)
+- [ADR-008: Estructura de carpetas de salida por cliente y mes](ADR-008-estructura-carpetas-salida.md)
+- [ADR-009: Documentación obligatoria de la API junto con cada endpoint](ADR-009-documentacion-de-la-api.md)

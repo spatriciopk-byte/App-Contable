@@ -30,6 +30,7 @@ dev = [
     "pre-commit>=4,<5",      # Ganchos de git que ejecutan ruff y mypy antes de cada commit
     "import-linter>=2.16,<3", # Verifica las dependencias entre capas (estándar de arquitectura)
     "detect-secrets>=1.5,<2", # Bloquea commits con credenciales o secretos (estándar de seguridad)
+    "pylint>=3,<5",          # Detecta código duplicado en src/ (estándar de arquitectura, reutilizacion)
 ]
 
 [project.scripts]
@@ -82,7 +83,8 @@ force-exclude = true
 # E/W: estilo PEP 8 · F: errores (pyflakes) · I: orden de imports · N: nombres PEP 8
 # UP: sintaxis moderna · B: errores comunes · SIM: simplificaciones · D: docstrings
 # TID: importaciones prohibidas (banned-api) · T20: prohibido print() (observability/CR-007)
-select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "D", "TID", "T20"]
+# C90: complejidad ciclomática máxima (architecture/CR-004, extensibilidad)
+select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "D", "TID", "T20", "C90"]
 # Pruebas: sin docstring obligatorio por función y con print() permitido
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D100", "D101", "D102", "D103", "D104", "T201"]
@@ -103,11 +105,26 @@ select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "D", "TID", "T20"]
 "playwright_recaptcha".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
 "pypasser".msg = "Prohibido resolver captchas con servicios de terceros (ADR-001, estándar de seguridad)."
 
+[tool.ruff.lint.mccabe]
+# architecture/CR-004: funciones con demasiadas ramas se dividen o se extienden por puertos
+max-complexity = 10
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
 [tool.ruff.format]
 quote-style = "double"
+
+# ---------------------------------------------------------------------------
+# Código duplicado (pylint, solo la regla duplicate-code) — estándar de arquitectura
+# ---------------------------------------------------------------------------
+[tool.pylint.similarities]
+# architecture/CR-003: ningún bloque idéntico de 6 o más líneas en src/
+min-similarity-lines = 6
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
 
 # ---------------------------------------------------------------------------
 # Tipado estático (mypy)

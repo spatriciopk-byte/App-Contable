@@ -1,0 +1,8 @@
+# Claves de acceso para probar el LAB-001 (plantilla versionada, SIN datos reales).
+# Copia este archivo como claves_prueba.txt (ignorado por git) y agrega tus claves reales.
+#
+# Formato: una clave de 49 dígitos por línea; después de '#' puedes poner una nota.
+# Las líneas vacías y las que empiezan con '#' se ignoran.
+# Conviene mezclar antigüedades (este mes, hace 6 meses, hace más de 1 año) y tipos.
+#
+# 1311202501179001691900120010020001234561234567813  # ejemplo inventado (formato válido, no existe)
