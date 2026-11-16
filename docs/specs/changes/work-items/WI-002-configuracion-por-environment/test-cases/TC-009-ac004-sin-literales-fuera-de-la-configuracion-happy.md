@@ -1,7 +1,7 @@
 ---
 id: TC-009
 type: test-case
-status: Ready
+status: Obsolete
 test_type: [Unit]
 created: 2026-11-16
 perspective: Happy Path
@@ -35,4 +35,4 @@ Ningún módulo salvo la clase de configuración contiene los valores por defect
 
 ## Observaciones
 
-Prueba estática; la descripción de la aplicación y los mensajes se construyen con la configuración.
+Obsoleto desde WI-003 (AC-012): ningún valor de despliegue puede estar en el código, ni siquiera en la clase de configuración. Lo reemplaza WI-003/TC-028.

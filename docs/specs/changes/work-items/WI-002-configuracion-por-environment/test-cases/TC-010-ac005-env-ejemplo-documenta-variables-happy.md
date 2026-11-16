@@ -1,7 +1,7 @@
 ---
 id: TC-010
 type: test-case
-status: Ready
+status: Obsolete
 test_type: [Unit]
 created: 2026-11-16
 perspective: Happy Path
@@ -35,4 +35,4 @@ created_by: "Patricio"
 
 ## Observaciones
 
-Las credenciales de laboratorio (`SRI_USUARIO`, `SRI_CLAVE`) siguen documentadas en el mismo archivo.
+Obsoleto desde WI-003 (AC-013): `.env.ejemplo` se reemplazó por `.env.dev`, `.env.qa` y `.env.prod`. Lo reemplaza WI-003/TC-029.

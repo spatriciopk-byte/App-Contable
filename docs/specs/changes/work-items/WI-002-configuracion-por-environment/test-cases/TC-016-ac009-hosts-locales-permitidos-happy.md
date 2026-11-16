@@ -1,7 +1,7 @@
 ---
 id: TC-016
 type: test-case
-status: Ready
+status: Obsolete
 test_type: [Unit]
 created: 2026-11-16
 perspective: Happy Path
@@ -36,4 +36,4 @@ Los tres hosts locales son válidos.
 
 ## Observaciones
 
-Validación transitoria hasta que WI-003 la reemplace por la lista `allowed_hosts`.
+Obsoleto desde WI-003 (AC-011): la validación transitoria de host local se sustituyó por la lista `allowed_hosts`. Lo reemplazan WI-003/TC-021 y TC-023.

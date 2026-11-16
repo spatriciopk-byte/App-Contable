@@ -1,7 +1,7 @@
 ---
 id: TC-005
 type: test-case
-status: Ready
+status: Obsolete
 test_type: [Unit]
 created: 2026-11-16
 perspective: Happy Path
@@ -37,4 +37,4 @@ Sin ninguna fuente rigen los valores por defecto.
 
 ## Observaciones
 
-N/A
+Obsoleto desde WI-003 (AC-012): host y puerto ya no tienen valor por defecto en el código; los valores salen de `.env.<ambiente>`. Lo cubren WI-003/TC-024 a TC-027.

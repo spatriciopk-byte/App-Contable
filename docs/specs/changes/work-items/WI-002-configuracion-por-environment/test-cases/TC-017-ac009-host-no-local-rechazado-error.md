@@ -1,7 +1,7 @@
 ---
 id: TC-017
 type: test-case
-status: Ready
+status: Obsolete
 test_type: [Unit, Integration]
 created: 2026-11-16
 perspective: Error
@@ -37,4 +37,4 @@ Un host no local nunca expone la API a la red.
 
 ## Observaciones
 
-Validación transitoria hasta que WI-003 la reemplace por la lista `allowed_hosts`.
+Obsoleto desde WI-003 (AC-011): un host no local ya no se rechaza por ser no local sino por no figurar en `allowed_hosts`. Lo reemplaza WI-003/TC-022.
