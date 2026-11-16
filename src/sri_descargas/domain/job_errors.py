@@ -20,3 +20,16 @@ class JobFailedError(Exception):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+class InvalidDownloadRequestError(ValueError):
+    """La solicitud de descarga no cumple las reglas; la interfaz la traduce a ``422``.
+
+    Attributes:
+        reasons: Todas las razones del rechazo, en español, sin la clave ni la identificación.
+    """
+
+    def __init__(self, reasons: tuple[str, ...]) -> None:
+        """Crea el error con la lista de razones."""
+        super().__init__(" ".join(reasons))
+        self.reasons = reasons

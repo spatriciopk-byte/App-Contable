@@ -153,7 +153,7 @@ def test_no_se_reanuda_un_trabajo_que_no_espera_captcha() -> None:
         job.resume_after_captcha()
 
 
-@pytest.mark.tc("US-002/TC-035")
+@pytest.mark.tc("US-002/TC-036")
 def test_outcome_completed_with_missing_si_hay_claves_faltantes() -> None:
     job = to_status(make_job(), JobStatus.RUNNING)
 

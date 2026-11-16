@@ -54,8 +54,33 @@ updated: "2026-11-16 18:51"
 
 ### TK-002: Validación de la solicitud: identificación, período, tipos y modo
 
-<!-- unit:id=TK-002 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-002 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 18:54
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+**Finalizado:** 2026-11-16 18:56
+
+**Archivos:**
+```
++ src/sri_descargas/domain/enums/voucher_type_enum.py
++ src/sri_descargas/domain/identification.py
++ src/sri_descargas/domain/download_period.py
++ src/sri_descargas/domain/download_request.py
+~ src/sri_descargas/domain/job_errors.py
++ tests/unit/test_identification.py
++ tests/unit/test_download_period.py
++ tests/unit/test_download_request.py
+```
+
+**Notas:**
+- 67 pruebas unitarias nuevas en verde; Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
+- La validación de provincia de la cédula no se implementó: ni la historia ni MD-001 la piden.
+
+**Decisiones adicionales:**
+- `VoucherType` va en `domain/enums/voucher_type_enum.py` (estándar CR-007), no en un `voucher_type.py` como indicaba el plan; `DownloadMode` ya existía por TK-001.
+- La regla por tipo de contribuyente se registra por el tercer dígito en una tabla (`_RULES_BY_THIRD_DIGIT`), sin cadena de `if`.
+- Un RUC de sociedad pública exige terminar en `001` (los últimos tres de `0001`), como indica el criterio AC-002.
+- `InvalidDownloadRequestError` vive en `domain/job_errors.py` y reúne todas las razones; ninguna incluye la clave ni la identificación.
 
 ### TK-003: Configuración de arranque: carpetas de destino y de logs
 
