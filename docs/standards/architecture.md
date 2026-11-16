@@ -3,7 +3,7 @@ name: Estándares de arquitectura
 domain: architecture
 status: Active
 last_update: 2026-11-16
-source_adrs: [ADR-002, ADR-007]
+source_adrs: [ADR-002, ADR-007, ADR-010]
 tags: [arquitectura, hexagonal, capas, dependencias, import-linter, ruff, reutilizacion, extensibilidad, pylint]
 ---
 
@@ -72,6 +72,20 @@ DEBERÍAN** usarse cadenas de `if/elif` por tipo; una función **NO DEBE** super
 Una verificación simple de dos casos fijos y estables (p. ej. cédula de 10 dígitos o RUC de 13) PUEDE
 resolverse con un condicional.
 
+## Estructura por tipo de archivo
+**ID:** estructura-por-tipo
+**Estado:** Active
+
+Cada tipo de archivo del código de producción **DEBE** vivir en una carpeta propia dentro de su capa y
+su nombre **DEBE** terminar en un sufijo que diga qué contiene. Todo enum (`Enum`, `StrEnum` o `IntEnum`)
+**DEBE** estar en una carpeta `enums/` y en un archivo `<contenido>_enum.py`, por ejemplo
+`domain/enums/error_code_enum.py`. Los demás tipos siguen el mismo patrón cuando existan (`utils/` con
+`*_util.py`, etc.); la carpeta se crea con el primer archivo de su tipo. Los nombres van en inglés, en
+`snake_case` y sin guiones.
+
+### Excepciones
+Los laboratorios existentes (`LAB-001` a `LAB-003`) no se modifican.
+
 ## Criterios de cumplimiento
 
 | ID | Requisito | Descripción | Automatizable | Enfoque | Verificación |
@@ -82,6 +96,7 @@ resolverse con un condicional.
 | CR-004 | extensibilidad | Ruff **DEBE** tener activa la regla `C90` con `max-complexity` ≤ 10 y no reportar errores | yes | bloqueante | [checks/architecture.py](../../scripts/arch/checks/architecture.py) |
 | CR-005 | reutilizacion | Antes de crear código nuevo **DEBE** buscarse si ya existe uno equivalente y reutilizarse (revisión de código) | no | warning | Pending |
 | CR-006 | extensibilidad | Los puntos de variación **DEBEN** extenderse por puerto, inyección o registro y no por `if/elif` por tipo (revisión de código) | no | warning | Pending |
+| CR-007 | estructura-por-tipo | Todo enum de `src/` **DEBE** estar en una carpeta `enums/` y en un archivo `*_enum.py` (verificación con `ast`) | yes | bloqueante | Pending |
 
 ## Referencias
 

@@ -72,3 +72,4 @@ según [ADR-002](ADR-002-arquitectura-hexagonal.md)):
 - [ADR-002: Arquitectura hexagonal](ADR-002-arquitectura-hexagonal.md)
 - [Estándares de API](../standards/api.md)
 - [SRS-001](../specs/changes/requirements/SRS-001-descarga-comprobantes-recibidos/README.md)
+- [ADR-010: Estructura por tipo de archivo y configuración por entorno](ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md) — modifica la regla de red: el host pasa a leerse de `SRI_DESCARGAS_HOST` en lugar de ser fijo en `127.0.0.1`.

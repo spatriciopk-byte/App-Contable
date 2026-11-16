@@ -13,3 +13,4 @@ Catálogo de las decisiones arquitectónicas del proyecto. Sirve para localizar 
 - [ADR-007: Reutilización de código y diseño abierto a la extensión](ADR-007-reutilizacion-y-extensibilidad.md)
 - [ADR-008: Estructura de carpetas de salida por cliente y mes](ADR-008-estructura-carpetas-salida.md)
 - [ADR-009: Documentación obligatoria de la API junto con cada endpoint](ADR-009-documentacion-de-la-api.md)
+- [ADR-010: Estructura por tipo de archivo y configuración por entorno](ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md)
