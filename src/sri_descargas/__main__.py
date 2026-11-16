@@ -5,8 +5,14 @@ import sys
 from collections.abc import Sequence
 
 from sri_descargas import __version__
+from sri_descargas.infrastructure.config.app_settings import (
+    DEFAULT_PORT,
+    PORT_ARGUMENT,
+    PORT_ENV_VARIABLE,
+    SettingsError,
+    load_app_settings,
+)
 from sri_descargas.interfaces.api.server import ServerStartError, run_server
-from sri_descargas.interfaces.api.settings import SettingsError, load_settings
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -23,7 +29,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--version", action="store_true", help="muestra la versión y termina")
     parser.add_argument(
-        "--port", help="puerto de la API (por defecto 8765; también SRI_DESCARGAS_PORT)"
+        PORT_ARGUMENT,
+        help=f"puerto de la API (por defecto {DEFAULT_PORT}; también {PORT_ENV_VARIABLE})",
     )
     arguments = parser.parse_args(argv)
 
@@ -31,7 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"sri_descargas {__version__}")
         return 0
     try:
-        run_server(load_settings(arguments.port))
+        run_server(load_app_settings(arguments.port))
     except (SettingsError, ServerStartError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

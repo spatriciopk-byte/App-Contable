@@ -18,11 +18,11 @@ Antes de aceptar cualquier petición, el proceso fija su configuración (secció
 [ADR-006](../../../adr/ADR-006-api-http-local-fastapi.md), AC-013 y AC-015 de
 [US-002](../../../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)):
 
-1. Lee de variable de entorno o argumento el puerto (por defecto `8765`), la carpeta `<destino>` (por defecto `Documentos\AppContable` del usuario) y la carpeta de logs (por defecto `%LOCALAPPDATA%\AppContable\logs\`, [ADR-005](../../../adr/ADR-005-bitacora-trazabilidad-bot.md)).
+1. Lee el host (`SRI_DESCARGAS_HOST`, por defecto `127.0.0.1`; solo hosts locales) y el puerto (por defecto `8765`) del argumento `--port`, de la variable de entorno (`SRI_DESCARGAS_PORT`) o del `.env`, en ese orden de precedencia; un valor inválido termina el arranque con código 1. Lee además la carpeta `<destino>` (por defecto `Documentos\AppContable` del usuario) y la carpeta de logs (por defecto `%LOCALAPPDATA%\AppContable\logs\`, [ADR-005](../../../adr/ADR-005-bitacora-trazabilidad-bot.md)).
 2. Si `<destino>` o la carpeta de logs no existen, intenta crearlas.
 3. Comprueba que puede escribir en ambas.
 4. Si no puede crear o escribir en alguna, **el servidor no arranca**: termina con un mensaje en español que nombra la carpeta afectada (sin credenciales) y un código de salida distinto de 0. No se abre el puerto, así que no hay respuesta HTTP que dar.
-5. Si todo es correcto, escucha solo en `127.0.0.1` en el puerto configurado. Las carpetas quedan fijas mientras el proceso viva; la API no permite cambiarlas.
+5. Si todo es correcto, escucha en el host y el puerto configurados (por defecto `127.0.0.1`). Las carpetas quedan fijas mientras el proceso viva; la API no permite cambiarlas.
 
 ## Flujo
 

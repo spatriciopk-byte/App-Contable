@@ -36,18 +36,30 @@ Al implementar cada historia se cambia su estado a `Disponible` y se agregan los
 
 ## 3. Arranque y configuración
 
-El servidor escucha **solo en `127.0.0.1`** (no acepta conexiones de otros equipos). Se configura al arrancar, no en
-las peticiones.
+Por defecto el servidor escucha **solo en `127.0.0.1`** (no acepta conexiones de otros equipos). Se configura al
+arrancar, no en las peticiones, con variables de entorno, un archivo `.env` o argumentos (plantilla:
+[`.env.ejemplo`](../../.env.ejemplo)).
 
 | Opción | Variable de entorno | Argumento | Valor por defecto |
 |---|---|---|---|
+| Host | `SRI_DESCARGAS_HOST` | (ninguno) | `127.0.0.1` |
 | Puerto | `SRI_DESCARGAS_PORT` | `--port` | `8765` |
 | Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Carpeta Documentos del usuario + `AppContable` |
 | Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | `%LOCALAPPDATA%\AppContable\logs\` |
 
-Si ambos valores llegan, el argumento prevalece sobre la variable de entorno. El puerto debe ser un entero entre 1 y
-65535. Si el puerto está ocupado, o no se puede crear o escribir en alguna carpeta, el servidor no arranca, muestra el
-motivo en español y termina con código 1. El servidor se detiene con Ctrl+C.
+**Precedencia:** el argumento (`--port`) prevalece sobre la variable de entorno del proceso, esta sobre el archivo
+`.env` de la carpeta desde donde se ejecuta el motor, y este sobre el valor por defecto. El puerto debe ser un entero
+entre 1 y 65535. Mientras no exista la lista blanca de hosts, el host debe ser `127.0.0.1`, `localhost` o `::1`; un host
+vacío o no local se rechaza. Si el host o el puerto son inválidos, el puerto está ocupado, o no se puede crear o
+escribir en alguna carpeta, el servidor no arranca, muestra el motivo en español (nombrando la variable) y termina con
+código 1. El servidor se detiene con Ctrl+C.
+
+Ejemplo de `.env` (en la carpeta de ejecución; no se versiona):
+
+```ini
+SRI_DESCARGAS_HOST=127.0.0.1
+SRI_DESCARGAS_PORT=8800
+```
 
 Arranque (desde la raíz del repositorio, con el entorno `.venv`):
 
@@ -374,7 +386,8 @@ contienen la identificación completa del cliente.
 
 ## 10. Privacidad y seguridad
 
-- El servidor solo acepta conexiones desde el propio equipo (`127.0.0.1`).
+- Por defecto el servidor solo acepta conexiones desde el propio equipo (`127.0.0.1`); el host solo admite valores
+  locales (`SRI_DESCARGAS_HOST`).
 - La clave del SRI y el token nunca se guardan, se escriben en logs ni se devuelven en respuestas.
 - Los mensajes de error no repiten los valores recibidos.
 - En los logs y en el `409` el RUC se muestra parcialmente oculto.
