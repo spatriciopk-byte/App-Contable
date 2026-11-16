@@ -3,8 +3,8 @@ name: Estándares de API
 domain: api
 status: Active
 last_update: 2026-11-16
-source_adrs: [ADR-006, ADR-009]
-tags: [api, http, fastapi, autenticacion, errores, privacidad, documentacion, manual, openapi]
+source_adrs: [ADR-006, ADR-009, ADR-011]
+tags: [api, http, fastapi, autenticacion, errores, privacidad, documentacion, manual, openapi, cors, hosts]
 ---
 
 # Estándares de API
@@ -65,6 +65,18 @@ entrada y de respuesta y ejemplos, y todo código del catálogo de errores **DEB
 ### Excepciones
 Ninguna.
 
+## Hosts y orígenes permitidos
+**ID:** hosts-y-cors
+**Estado:** Active
+
+La API **DEBE** rechazar con un error toda petición cuya cabecera `Host` no figure en `[inbound]
+allowed_hosts` de [`config/allowlist.toml`](../../config/allowlist.toml), y **DEBE** responder con cabeceras
+CORS solo a los orígenes de `[cors] allowed_origins`; con esa lista vacía **NO DEBE** permitir ningún origen.
+El valor `*` **NO DEBE** aceptarse. Los cambios de las listas se aplican al reiniciar el motor.
+
+### Excepciones
+Ninguna.
+
 ## Criterios de cumplimiento
 
 | ID | Requisito | Descripción | Automatizable | Enfoque | Verificación |
@@ -76,8 +88,11 @@ Ninguna.
 | CR-005 | documentacion-api | Todo código del catálogo de errores (`ErrorCode`) **DEBE** figurar en el manual de uso (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr005_errores_en_manual.py](../../tests/integration/api/test_cr005_errores_en_manual.py) |
 | CR-006 | documentacion-api | Todo endpoint **DEBE** tener en `/openapi.json` resumen, descripción, modelos de entrada y de respuesta y ejemplos (prueba pytest) | yes | bloqueante | [tests/integration/api/test_cr006_openapi_completo.py](../../tests/integration/api/test_cr006_openapi_completo.py) |
 | CR-007 | documentacion-api | El manual y el contrato técnico **DEBEN** actualizarse en el mismo cambio que el endpoint (revisión de código) | no | warning | Pending |
+| CR-008 | hosts-y-cors | Una petición con `Host` fuera de `allowed_hosts` **DEBE** rechazarse con error (prueba pytest con `TestClient`) | yes | bloqueante | Pending |
+| CR-009 | hosts-y-cors | La API **DEBE** responder con cabeceras CORS solo a los orígenes de `allowed_origins`, y a ninguno con la lista vacía (prueba pytest) | yes | bloqueante | Pending |
 
 ## Referencias
 
 - [ADR-006: API HTTP local con FastAPI para invocar el bot](../adr/ADR-006-api-http-local-fastapi.md)
+- [ADR-011: Lista blanca editable de orígenes CORS, hosts entrantes y dominios salientes](../adr/ADR-011-lista-blanca-cors-hosts-dominios.md) — origen de `CR-008` y `CR-009`.
 - [Manual de uso de la API](../manual-api/README.md) · [Estándares de seguridad](security.md) · [Estándares de pruebas](testing.md)
