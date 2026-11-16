@@ -1,5 +1,6 @@
 """Pruebas estáticas de configuración: archivos de ambiente, literales y dependencias."""
 
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -19,6 +20,19 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "src" / "sri_descargas"
 ENV_FILES = [f".env.{environment}" for environment in ENVIRONMENTS]
 DEPLOYMENT_VARIABLES = (HOST_ENV_VARIABLE, PORT_ENV_VARIABLE, ALLOWLIST_ENV_VARIABLE)
+# Documentos que explican cómo se elige el ambiente (WI-004, AC-006)
+ENVIRONMENT_DOCUMENTS = (
+    "docs/guia-ejecucion.md",
+    "docs/manual-api/README.md",
+    "docs/architecture/api-descargas/flows/FL-001-ciclo-vida-trabajo.md",
+    "docs/standards/devops.md",
+    "src/sri_descargas/infrastructure/config/app_settings.py",
+    *ENV_FILES,
+)
+# Frases que presentarían a dev como ambiente por omisión
+DEFAULT_ENVIRONMENT_PHRASE = re.compile(
+    r"por defecto,? `?dev`?|`?dev`? \(por defecto\)|no está definida o vale", re.IGNORECASE
+)
 
 
 def _variables(file_name: str) -> dict[str, str]:
@@ -84,7 +98,10 @@ def test_dotenv_local_esta_ignorado_y_la_plantilla_de_laboratorio_no() -> None:
 
     assert _is_ignored(".env")
     assert not _is_ignored(".env.laboratorio.ejemplo")
-    assert not (ROOT / ".env.ejemplo").exists()
+    # WI-004 (AC-005): ambiente.env es el único archivo donde se elige el ambiente y se versiona
+    assert (ROOT / "ambiente.env").is_file()
+    assert not _is_ignored("ambiente.env")
+    assert not (ROOT / "ambiente.env.ejemplo").exists()
     assert "SRI_USUARIO=" in template
 
 
@@ -178,3 +195,11 @@ def test_los_criterios_de_la_lista_blanca_tienen_verificacion_enlazada() -> None
     assert pending == []
     assert "ADR-011" in security.split("source_adrs:")[1].splitlines()[0]
     assert "ADR-011" in api.split("source_adrs:")[1].splitlines()[0]
+
+
+@pytest.mark.parametrize("document", ENVIRONMENT_DOCUMENTS)
+def test_la_documentacion_indica_que_el_ambiente_se_elige_en_ambiente_env(document: str) -> None:
+    content = (ROOT / document).read_text(encoding="utf-8")
+
+    assert "ambiente.env" in content
+    assert not DEFAULT_ENVIRONMENT_PHRASE.search(content)

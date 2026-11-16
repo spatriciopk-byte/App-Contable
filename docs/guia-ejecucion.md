@@ -90,7 +90,9 @@ python -m sri_descargas --version
 
 Sin argumentos arranca la API local en `http://127.0.0.1:8765` (por defecto solo escucha en el propio equipo;
 el host, el puerto y la lista blanca salen de `.env.dev`, `.env.qa` o `.env.prod`, según
-`SRI_DESCARGAS_ENV`, y se pueden sobreescribir con variables de entorno o un `.env` local); se
+`SRI_DESCARGAS_ENV`, que se elige en el archivo `ambiente.env` de la raíz —edite esa línea para cambiar de ambiente— o en el
+entorno del proceso, y
+no tiene valor por defecto; ambos pueden sobreescribir los demás valores); se
 detiene con Ctrl+C. Con `--version` muestra `sri_descargas 0.1.0`. Como el proyecto está instalado en modo editable (`-e .`), cualquier
 cambio en `src\sri_descargas\` se usa de inmediato, sin reinstalar.
 
