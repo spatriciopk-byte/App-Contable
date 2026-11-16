@@ -1,6 +1,6 @@
 """Validador inicial de tokens: acepta cualquier token que no esté vacío."""
 
-from sri_descargas.application.ports.token_validator import TokenValidationResult
+from sri_descargas.application.enums.token_validation_result_enum import TokenValidationResult
 
 
 class AnyTokenValidator:

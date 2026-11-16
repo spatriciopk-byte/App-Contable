@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from sri_descargas.domain.error_codes import ErrorCode
+from sri_descargas.domain.enums.error_code_enum import ErrorCode
 
 _LOGGER = logging.getLogger(__name__)
 
