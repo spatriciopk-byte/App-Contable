@@ -1,7 +1,7 @@
 ---
 id: WI-002
 type: work-item
-status: Draft
+status: Ready
 kind: refactor
 repository: App-Contable
 assignee: "Patricio"
@@ -43,13 +43,23 @@ El host hoy es fijo y no configurable por diseño: [NFR-007 del SRS-001](../../r
 ## Criterios de aceptación
 
 - **AC-001 (Mantenibilidad):** El host y el puerto DEBEN leerse de las variables `SRI_DESCARGAS_HOST` y `SRI_DESCARGAS_PORT`, definidas en el entorno del proceso o en un archivo `.env` en la carpeta desde donde se ejecuta el motor.
+  Casos de prueba: [TC-001](./test-cases/TC-001-ac001-valores-desde-dotenv-happy.md) · [TC-002](./test-cases/TC-002-ac001-valores-desde-entorno-del-proceso-happy.md)
 - **AC-002 (Mantenibilidad):** La precedencia DEBE ser: argumento `--port`, luego variable de entorno del proceso, luego `.env`, luego el valor por defecto (`127.0.0.1` y `8765`).
+  Casos de prueba: [TC-003](./test-cases/TC-003-ac002-argumento-port-prevalece-happy.md) · [TC-004](./test-cases/TC-004-ac002-entorno-prevalece-sobre-dotenv-limite.md) · [TC-005](./test-cases/TC-005-ac002-valores-por-defecto-happy.md)
 - **AC-003 (Fiabilidad):** Un puerto fuera de 1 a 65535, no numérico, o un host vacío DEBEN terminar el arranque con código de salida 1 y un mensaje en español que nombre la variable, sin iniciar el servidor.
+  Casos de prueba: [TC-006](./test-cases/TC-006-ac003-puerto-no-numerico-error.md) · [TC-007](./test-cases/TC-007-ac003-puerto-limites-1-y-65535-limite.md) · [TC-008](./test-cases/TC-008-ac003-host-vacio-en-dotenv-error.md)
 - **AC-004 (Mantenibilidad):** Ningún módulo, salvo la clase de configuración, DEBE contener literales del host ni del puerto por defecto; los mensajes y descripciones DEBEN tomarlos de la configuración.
+  Casos de prueba: [TC-009](./test-cases/TC-009-ac004-sin-literales-fuera-de-la-configuracion-happy.md)
 - **AC-005 (Seguridad):** `.env.ejemplo` DEBE estar versionado y documentar cada variable del motor con su valor por defecto, y `.env` DEBE seguir ignorado por git.
+  Casos de prueba: [TC-010](./test-cases/TC-010-ac005-env-ejemplo-documenta-variables-happy.md) · [TC-011](./test-cases/TC-011-ac005-env-ignorado-por-git-limite.md)
 - **AC-006 (Portabilidad):** `pydantic-settings` DEBE declararse en `pyproject.toml`, `requirements.txt` y `requirements-dev.txt`.
+  Casos de prueba: [TC-012](./test-cases/TC-012-ac006-pydantic-settings-declarado-happy.md)
 - **AC-007 (Mantenibilidad):** El manual de la API, el contrato técnico y el OpenAPI DEBEN describir las variables de entorno, y el SRS-001, US-001 y los casos de prueba afectados DEBEN reflejar la nueva regla del host.
+  Casos de prueba: [TC-013](./test-cases/TC-013-ac007-api-documenta-variables-happy.md) · [TC-014](./test-cases/TC-014-ac007-especificaciones-reflejan-regla-host-happy.md)
 - **AC-008 (Fiabilidad):** Las pruebas, Ruff, mypy, import-linter y `scripts/arch/verify.py` DEBEN pasar, con cobertura mínima del 80 %.
+  Casos de prueba: [TC-015](./test-cases/TC-015-ac008-bateria-de-calidad-completa-happy.md)
+- **AC-009 (Seguridad):** Mientras no exista la lista blanca de hosts de [WI-003](../WI-003-lista-blanca-cors-hosts-dominios/README.md), el host DEBE ser `127.0.0.1`, `localhost` o `::1`; cualquier otro valor DEBE terminar el arranque con código de salida 1 y un mensaje en español que nombre `SRI_DESCARGAS_HOST`, sin iniciar el servidor.
+  Casos de prueba: [TC-016](./test-cases/TC-016-ac009-hosts-locales-permitidos-happy.md) · [TC-017](./test-cases/TC-017-ac009-host-no-local-rechazado-error.md)
 
 ## Archivos afectados
 
@@ -72,7 +82,7 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Crear la clase de configuración con host y puerto, valores por defecto y validación.
+- [ ] **IT-01** — Crear la clase de configuración con host y puerto, valores por defecto y validación (incluido el host local de AC-009).
 - [ ] **IT-02** — Cargar `.env` y variables de entorno con la precedencia definida y conectar `__main__`, `server` y `app`.
 - [ ] **IT-03** — Retirar los literales fijos y actualizar las pruebas existentes de configuración.
 - [ ] **IT-04** — Ampliar `.env.ejemplo` y declarar la dependencia en los tres archivos.
@@ -81,6 +91,6 @@ App-Contable/
 
 ## Observaciones
 
-- **Bloqueo para `Ready`:** el host pasa de fijo a configurable. La decisión ya está registrada en ADR-010 (`Proposed`, con la regla de host pendiente de cerrar). Falta cerrar esa regla y actualizar NFR-007 del SRS-001 y AC-001 de US-001 (`/requirement-refine` y `/work-define`). Sin eso el código contradiría los documentos vigentes.
-- **Decisión pendiente:** con el host configurable, cualquier valor distinto de `127.0.0.1` expone la API a la red, y el token actual acepta cualquier valor no vacío. Conviene decidir si el motor debe rechazar hosts no locales, o al menos mostrar una advertencia al arrancar. No se asumió ninguna.
-- Los casos TC-001 y TC-002 de US-001 (escucha solo en `127.0.0.1`) deben revisarse con `/test-define`.
+- La regla del host quedó cerrada: [ADR-010](../../../../adr/ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md) y [ADR-011](../../../../adr/ADR-011-lista-blanca-cors-hosts-dominios.md) (ambos `Proposed`), NFR-007 del SRS-001, AC-001 de US-001 y sus casos TC-001, TC-002 y TC-025 a TC-031 ya reflejan el host configurable.
+- La validación de host local de AC-009 es transitoria: [WI-003](../WI-003-lista-blanca-cors-hosts-dominios/README.md) la reemplaza por la lista `allowed_hosts` de `config/allowlist.toml`.
+- Sin otros pendientes documentados.
