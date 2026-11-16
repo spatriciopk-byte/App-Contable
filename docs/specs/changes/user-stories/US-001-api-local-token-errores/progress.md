@@ -88,8 +88,44 @@ updated: "2026-11-16 12:00"
 
 ### TK-004: Servidor de la API local con /health y autenticación Bearer
 
-<!-- unit:id=TK-004 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-004 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 14:00
+**Finalizado:** 2026-11-16 15:00
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
+~ src/sri_descargas/__main__.py
++ src/sri_descargas/interfaces/api/settings.py
++ src/sri_descargas/interfaces/api/auth.py
++ src/sri_descargas/interfaces/api/app.py
++ src/sri_descargas/interfaces/api/server.py
++ src/sri_descargas/interfaces/api/routers/__init__.py
++ src/sri_descargas/interfaces/api/routers/health.py
+~ tests/unit/test_main.py
+~ tests/integration/test_cli.py
++ tests/unit/test_server_settings.py
++ tests/integration/api/__init__.py
++ tests/integration/api/test_health.py
++ tests/integration/api/test_autenticacion_bearer.py
++ tests/integration/api/test_arranque_servidor.py
+~ docs/manual-api/README.md
+~ docs/guia-ejecucion.md
+```
+
+**Notas:**
+- 112 pruebas en verde (unitarias e integración de lo tocado); 100 % de cobertura de líneas y ramas en `interfaces/api`, `__main__` y el validador.
+- Verificado con un servidor real lanzado como proceso hijo: `GET /health` responde `200 {"status":"ok","version":"0.1.0"}`, una ruta inexistente `404 ROUTE_NOT_FOUND` y `/openapi.json` lista `/health`.
+- Para esta tarea la implementación y las pruebas se escribieron en la misma pasada y no en ciclo Red → Green estricto; se comprobó después, mutando el código (host `0.0.0.0` y validación de token desactivada), que las pruebas fallan cuando deben.
+- Un primer intento de la prueba en vivo incluía cerrar procesos de Python con `taskkill` y fue bloqueado por seguridad con razón; se rehízo lanzando el servidor como proceso hijo y deteniendo solo ese proceso.
+
+**Decisiones adicionales:**
+- `python -m sri_descargas` ahora arranca la API; `--version` conserva el comportamiento anterior y `--port` fija el puerto. `main()` devuelve un código de salida (0 correcto, 1 si la configuración o el arranque fallan).
+- El puerto se valida (entero entre 1 y 65535) y el mensaje de error nombra el origen (`--port` o `SRI_DESCARGAS_PORT`); el host no es configurable.
+- La dependencia `require_token` usa `HTTPBearer(auto_error=False)` para que OpenAPI declare el esquema Bearer, y la traducción resultado → código vive en `VALIDATION_ERROR_CODES`, que se amplía agregando entradas.
+- El registro de arranque usa el módulo `logging`; la bitácora mensual de ADR-005 se integrará cuando exista.
+- Se actualizaron `docs/manual-api/README.md` (`GET /health` pasa a Disponible, puerto, `--version`) y `docs/guia-ejecucion.md`.
 
 ### TK-005: Pruebas de los criterios CR-001 a CR-006 del estándar de API
 
