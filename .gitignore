@@ -33,3 +33,6 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# --- Caché de corrida de quality-check (artefacto de máquina, no se versiona) ---
+.sdd-devkit/quality-check-run.json
