@@ -41,11 +41,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir `TokenValidationResult` con los siete resultados del catálogo.
+- [x] **IT-01** — Definir `TokenValidationResult` con los siete resultados del catálogo.
   Valores en inglés alineados con los códigos `TOKEN_*`, `SESSION_*` e `INSUFFICIENT_PERMISSIONS`.
-- [ ] **IT-02** — Definir el puerto `TokenValidator` con `validate(token: str)`.
+- [x] **IT-02** — Definir el puerto `TokenValidator` con `validate(token: str)`.
   Docstring y resumen del archivo en español.
-- [ ] **IT-03** — Implementar `AnyTokenValidator`: válido si el token no está vacío ni son solo espacios, inválido si lo está.
+- [x] **IT-03** — Implementar `AnyTokenValidator`: válido si el token no está vacío ni son solo espacios, inválido si lo está.
   No registrar ni imprimir el token.
-- [ ] **IT-04** — Escribir pruebas unitarias con nombres `test_<que>_<condicion>_<resultado_esperado>`.
+- [x] **IT-04** — Escribir pruebas unitarias con nombres `test_<que>_<condicion>_<resultado_esperado>`.
   Cubrir token vacío, solo espacios, cualquier cadena no vacía y los siete resultados mediante un validador simulado.

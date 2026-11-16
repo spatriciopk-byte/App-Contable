@@ -37,8 +37,28 @@ updated: "2026-11-16 12:00"
 
 ### TK-002: Puerto TokenValidator y validador inicial que acepta cualquier token no vacío
 
-<!-- unit:id=TK-002 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-002 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 12:30
+**Finalizado:** 2026-11-16 12:45
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/ports/token_validator.py
++ src/sri_descargas/infrastructure/auth/__init__.py
++ src/sri_descargas/infrastructure/auth/any_token_validator.py
++ tests/unit/test_token_validator.py
++ tests/unit/test_any_token_validator.py
+```
+
+**Notas:**
+- 13 pruebas unitarias en verde; el validador inicial tiene 100 % de cobertura de líneas y ramas.
+- Las pruebas se ejecutan con `PYTHONPATH=src` para que el worktree use su propio código y no el del árbol principal (instalación editable).
+
+**Decisiones adicionales:**
+- Los valores de `TokenValidationResult` se llaman `VALID`, `INVALID`, `EXPIRED`, `REVOKED`, `SESSION_INVALID`, `SESSION_EXPIRED` e `INSUFFICIENT_PERMISSIONS`; `TK-004` los traducirá a los códigos `TOKEN_*`, `SESSION_*` e `INSUFFICIENT_PERMISSIONS`.
+- Un token compuesto solo por espacios se considera vacío (`INVALID`).
 
 ### TK-003: Catálogo de errores y formato único de respuesta de error
 
