@@ -33,3 +33,9 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# --- Herramientas de agentes de IA (archivos de terceros, no forman parte del producto) ---
+.agents/
+.claude/
+.codex/
+skills-lock.json
