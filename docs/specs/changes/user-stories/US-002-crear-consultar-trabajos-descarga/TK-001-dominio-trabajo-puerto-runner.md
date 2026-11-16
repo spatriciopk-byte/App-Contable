@@ -49,14 +49,14 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir `JobStatus`, `JobOutcome`, `JobKind`, `Progress`, `JobSummary` y `JobError` según los modelos MD-002 a MD-005.
+- [x] **IT-01** — Definir `JobStatus`, `JobOutcome`, `JobKind`, `Progress`, `JobSummary` y `JobError` según los modelos MD-002 a MD-005.
   `JobOutcome` solo existe en `COMPLETED`; `JobError` solo en `FAILED`.
-- [ ] **IT-02** — Implementar `DownloadJob` con las transiciones del diagrama de estados y rechazo de las inválidas.
+- [x] **IT-02** — Implementar `DownloadJob` con las transiciones del diagrama de estados y rechazo de las inválidas.
   `COMPLETED`, `FAILED` y `CANCELLED` son finales. La clave del SRI se descarta al llegar a un estado terminal.
-- [ ] **IT-03** — Definir los puertos `JobRunner`, `ProgressReporter`, `JobRepository` y `Clock`.
+- [x] **IT-03** — Definir los puertos `JobRunner`, `ProgressReporter`, `JobRepository` y `Clock`.
   `JobRunner` recibe el trabajo, un reportero de progreso y una señal de cancelación.
-- [ ] **IT-04** — Implementar `InMemoryJobRepository` con un solo trabajo activo y seguridad entre hilos.
+- [x] **IT-04** — Implementar `InMemoryJobRepository` con un solo trabajo activo y seguridad entre hilos.
   Registrar un segundo trabajo activo devuelve el activo en lugar de crear otro.
-- [ ] **IT-05** — Implementar `SystemClock` con la fecha y hora locales del equipo.
-- [ ] **IT-06** — Escribir pruebas unitarias de transiciones, trabajo único y descarte de la clave.
+- [x] **IT-05** — Implementar `SystemClock` con la fecha y hora locales del equipo.
+- [x] **IT-06** — Escribir pruebas unitarias de transiciones, trabajo único y descarte de la clave.
   Sin acceso a red ni a disco.

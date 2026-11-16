@@ -1,0 +1,78 @@
+---
+type: progress
+work: US-002
+status: In Progress
+kind: user-story
+created: "2026-11-16 18:51"
+updated: "2026-11-16 18:51"
+---
+# Progreso
+
+## US-002-crear-consultar-trabajos-descarga: Crear y consultar trabajos de descarga
+
+## Unidades
+
+### TK-001: Dominio del trabajo de descarga, puerto JobRunner y registro en memoria
+
+<!-- unit:id=TK-001 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 18:51
+**Finalizado:** 2026-11-16 18:53
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/enums/job_status_enum.py
++ src/sri_descargas/domain/enums/job_outcome_enum.py
++ src/sri_descargas/domain/enums/job_kind_enum.py
++ src/sri_descargas/domain/enums/progress_step_enum.py
++ src/sri_descargas/domain/enums/download_mode_enum.py
++ src/sri_descargas/domain/enums/key_final_status_enum.py
++ src/sri_descargas/domain/job_models.py
++ src/sri_descargas/domain/job_errors.py
++ src/sri_descargas/domain/download_job.py
++ src/sri_descargas/application/ports/clock.py
++ src/sri_descargas/application/ports/job_repository.py
++ src/sri_descargas/application/ports/job_runner.py
++ src/sri_descargas/infrastructure/memory/__init__.py
++ src/sri_descargas/infrastructure/memory/in_memory_job_repository.py
++ src/sri_descargas/infrastructure/system_clock.py
++ tests/unit/test_download_job.py
++ tests/unit/test_in_memory_job_repository.py
+```
+
+**Notas:**
+- 47 pruebas unitarias nuevas en verde; Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
+
+**Decisiones adicionales:**
+- Los enums (`JobStatus`, `JobOutcome`, `JobKind`, `ProgressStep`, `DownloadMode`, `KeyFinalStatus`) van en `domain/enums/*_enum.py` por el estándar de arquitectura (CR-007), no dentro de `job_models.py` como indicaba el plan.
+- `DownloadMode` se define aquí porque el trabajo lo necesita; TK-002 lo reutiliza.
+- `DownloadJob` guarda `voucher_types` como códigos de texto; `VoucherType` llega con TK-002.
+- `JobRepository.register_if_idle` devuelve `None` si registró el trabajo, o el trabajo activo si el turno estaba ocupado.
+- `JobRunner.run` devuelve el `JobSummary`; el resultado (`outcome`) se deduce de las claves faltantes y un fallo se informa con `JobFailedError`.
+- `ProgressReporter` incluye `awaiting_captcha` y `captcha_resolved` además de `report`, para que el ejecutor informe el captcha sin tocar el trabajo.
+
+### TK-002: Validación de la solicitud: identificación, período, tipos y modo
+
+<!-- unit:id=TK-002 · status=Pending -->
+**Estado:** Pending
+
+### TK-003: Configuración de arranque: carpetas de destino y de logs
+
+<!-- unit:id=TK-003 · status=Pending -->
+**Estado:** Pending
+
+### TK-004: Casos de uso crear y consultar trabajo de descarga
+
+<!-- unit:id=TK-004 · status=Pending -->
+**Estado:** Pending
+
+### TK-005: Endpoints POST y GET /v1/downloads con ejecutor simulado
+
+<!-- unit:id=TK-005 · status=Pending -->
+**Estado:** Pending
+
+### TK-006: Prueba de punta a punta del ciclo de vida del trabajo
+
+<!-- unit:id=TK-006 · status=Pending -->
+**Estado:** Pending
