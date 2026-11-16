@@ -82,12 +82,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Crear la clase de configuración con host y puerto, valores por defecto y validación (incluido el host local de AC-009).
-- [ ] **IT-02** — Cargar `.env` y variables de entorno con la precedencia definida y conectar `__main__`, `server` y `app`.
-- [ ] **IT-03** — Retirar los literales fijos y actualizar las pruebas existentes de configuración.
-- [ ] **IT-04** — Ampliar `.env.ejemplo` y declarar la dependencia en los tres archivos.
-- [ ] **IT-05** — Actualizar el manual, el contrato técnico, el OpenAPI, el SRS-001, US-001 y sus casos de prueba.
-- [ ] **IT-06** — Ejecutar la batería completa.
+- [x] **IT-01** — Crear la clase de configuración con host y puerto, valores por defecto y validación (incluido el host local de AC-009).
+- [x] **IT-02** — Cargar `.env` y variables de entorno con la precedencia definida y conectar `__main__`, `server` y `app`.
+- [x] **IT-03** — Retirar los literales fijos y actualizar las pruebas existentes de configuración.
+- [x] **IT-04** — Ampliar `.env.ejemplo` y declarar la dependencia en los tres archivos.
+- [x] **IT-05** — Actualizar el manual, el contrato técnico, el OpenAPI, el SRS-001, US-001 y sus casos de prueba.
+- [x] **IT-06** — Ejecutar la batería completa.
 
 ## Observaciones
 

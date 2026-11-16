@@ -88,7 +88,9 @@ python -m sri_descargas --port 8770
 python -m sri_descargas --version
 ```
 
-Sin argumentos arranca la API local en `http://127.0.0.1:8765` (solo escucha en el propio equipo); se
+Sin argumentos arranca la API local en `http://127.0.0.1:8765` (por defecto solo escucha en el propio equipo;
+el host y el puerto se pueden fijar con `SRI_DESCARGAS_HOST` y `SRI_DESCARGAS_PORT` en el entorno o en un
+`.env`, ver `.env.ejemplo`); se
 detiene con Ctrl+C. Con `--version` muestra `sri_descargas 0.1.0`. Como el proyecto está instalado en modo editable (`-e .`), cualquier
 cambio en `src\sri_descargas\` se usa de inmediato, sin reinstalar.
 

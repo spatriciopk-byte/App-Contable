@@ -6,9 +6,9 @@ from typing import Any
 import pytest
 import uvicorn
 
+from sri_descargas.infrastructure.config.app_settings import AppSettings
 from sri_descargas.interfaces.api import server
 from sri_descargas.interfaces.api.server import ServerStartError, ensure_port_available, run_server
-from sri_descargas.interfaces.api.settings import ServerSettings
 
 pytestmark = pytest.mark.integration
 
@@ -31,7 +31,7 @@ def test_run_server_escucha_solo_en_127_0_0_1_en_el_puerto_configurado(
     monkeypatch.setattr(uvicorn, "run", uvicorn_simulado)
     puerto = _puerto_libre()
 
-    run_server(ServerSettings(port=puerto))
+    run_server(AppSettings(port=puerto))
 
     assert llamadas == [{"host": "127.0.0.1", "port": puerto}]
 
@@ -65,6 +65,6 @@ def test_run_server_con_puerto_ocupado_no_arranca_uvicorn(
         puerto = int(ocupante.getsockname()[1])
 
         with pytest.raises(ServerStartError):
-            run_server(ServerSettings(port=puerto))
+            run_server(AppSettings(port=puerto))
 
     assert arrancado == []

@@ -28,7 +28,7 @@ created_by: "Patricio"
 |---|-------|--------|-----------------------------|
 | 1 | Sistema | Buscar las variables en `docs/manual-api/README.md` | Figuran con su valor por defecto y la precedencia |
 | 2 | Sistema | Buscar las variables en `docs/architecture/api-descargas/` | Figuran en el contrato técnico |
-| 3 | Sistema | Consultar `/openapi.json` | La descripción de la API no contiene host ni puerto fijos |
+| 3 | Sistema | Crear la aplicación con `host=localhost` y `port=9100` y leer su descripción OpenAPI | La descripción muestra `localhost:9100` y no el valor por defecto |
 
 ## Resultado esperado final
 
