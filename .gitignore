@@ -36,3 +36,9 @@ Thumbs.db
 
 # --- Caché de corrida de quality-check (artefacto de máquina, no se versiona) ---
 .sdd-devkit/quality-check-run.json
+
+# --- Herramientas de agentes de IA (archivos de terceros, no forman parte del producto) ---
+.agents/
+.claude/
+.codex/
+skills-lock.json
