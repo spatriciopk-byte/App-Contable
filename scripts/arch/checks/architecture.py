@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+from enum_rules import find_misplaced_enums  # noqa: E402
 from protocolo import (  # noqa: E402
     RAIZ,
     Estandar,
@@ -111,6 +112,24 @@ estandar.check(
     "bloqueante",
     "complejidad ciclomática máxima por función [regla ruff: C901]",
     complexity_rule_active,
+)
+
+
+# architecture/CR-007 — Todo enum de src/ DEBE estar en una carpeta enums/ y en un *_enum.py.
+def enums_in_enums_folder() -> Resultado:
+    """Verifica la ubicación y el sufijo de los enum del código de producción."""
+    files = sorted((RAIZ / "src").rglob("*.py"))
+    violations = find_misplaced_enums(files, RAIZ)
+    if violations:
+        return False, "enum mal ubicados: " + "; ".join(violations[:5])
+    return True, "todos los enum están en enums/ con sufijo _enum.py"
+
+
+estandar.check(
+    "CR-007",
+    "bloqueante",
+    "enum en carpeta enums/ y archivo *_enum.py",
+    enums_in_enums_folder,
 )
 
 estandar.terminar()

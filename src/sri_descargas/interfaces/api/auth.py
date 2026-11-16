@@ -9,11 +9,9 @@ from typing import Annotated
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from sri_descargas.application.ports.token_validator import (
-    TokenValidationResult,
-    TokenValidator,
-)
-from sri_descargas.domain.error_codes import ErrorCode
+from sri_descargas.application.enums.token_validation_result_enum import TokenValidationResult
+from sri_descargas.application.ports.token_validator import TokenValidator
+from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.interfaces.api.errors import ApiError
 
 # Resultado de la validación → código del catálogo de errores (agregar entradas amplía el mapeo)

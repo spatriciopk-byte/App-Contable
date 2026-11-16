@@ -6,7 +6,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from sri_descargas.application.ports.token_validator import TokenValidationResult
+from sri_descargas.application.enums.token_validation_result_enum import TokenValidationResult
 from sri_descargas.interfaces.api.app import create_app
 from sri_descargas.interfaces.api.auth import require_token
 

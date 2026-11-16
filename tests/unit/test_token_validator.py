@@ -2,10 +2,8 @@
 
 import pytest
 
-from sri_descargas.application.ports.token_validator import (
-    TokenValidationResult,
-    TokenValidator,
-)
+from sri_descargas.application.enums.token_validation_result_enum import TokenValidationResult
+from sri_descargas.application.ports.token_validator import TokenValidator
 
 
 class _ValidadorSimulado:

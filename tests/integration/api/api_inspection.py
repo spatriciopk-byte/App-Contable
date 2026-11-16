@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
-from sri_descargas.domain.error_codes import ErrorCode
+from sri_descargas.domain.enums.error_code_enum import ErrorCode
 
 # Rutas públicas: la única excepción al estándar api/autenticacion-bearer
 PUBLIC_OPERATIONS = {("GET", "/health")}

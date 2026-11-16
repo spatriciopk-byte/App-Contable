@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from sri_descargas.domain.error_codes import ErrorCode
+from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.interfaces.api.errors import (
     ERROR_REGISTRY,
     ApiError,

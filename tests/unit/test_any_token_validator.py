@@ -2,7 +2,7 @@
 
 import pytest
 
-from sri_descargas.application.ports.token_validator import TokenValidationResult
+from sri_descargas.application.enums.token_validation_result_enum import TokenValidationResult
 from sri_descargas.infrastructure.auth.any_token_validator import AnyTokenValidator
 
 

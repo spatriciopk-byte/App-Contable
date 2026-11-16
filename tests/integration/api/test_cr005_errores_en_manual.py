@@ -2,7 +2,7 @@
 
 import pytest
 
-from sri_descargas.domain.error_codes import ErrorCode
+from sri_descargas.domain.enums.error_code_enum import ErrorCode
 
 from .api_inspection import MANUAL_PATH, error_codes_missing_in_manual
 
