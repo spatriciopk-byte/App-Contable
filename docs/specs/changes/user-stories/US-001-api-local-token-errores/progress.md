@@ -4,7 +4,7 @@ work: US-001-api-local-token-errores
 status: Done
 kind: user-story
 created: "2026-11-16 12:00"
-updated: "2026-11-16 16:30"
+updated: "2026-11-16 15:03"
 ---
 # Progreso
 
