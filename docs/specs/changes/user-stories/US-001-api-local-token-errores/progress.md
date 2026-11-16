@@ -62,8 +62,29 @@ updated: "2026-11-16 12:00"
 
 ### TK-003: Catálogo de errores y formato único de respuesta de error
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 13:00
+**Finalizado:** 2026-11-16 13:30
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/error_codes.py
++ src/sri_descargas/interfaces/api/__init__.py
++ src/sri_descargas/interfaces/api/errors.py
++ tests/unit/test_api_errors.py
+```
+
+**Notas:**
+- 50 pruebas unitarias en verde; `errors.py` y `error_codes.py` con 100 % de cobertura de líneas y ramas.
+- Starlette 1.10 avisa que `TestClient` con `httpx` está obsoleto y sugiere `httpx2`; es solo una advertencia y no afecta a las pruebas, pero habrá que revisarla si una versión futura lo elimina.
+
+**Decisiones adicionales:**
+- `ERROR_REGISTRY` es un diccionario código → `ErrorSpec(http_status, message)`; agregar un código nuevo es sumar una entrada, y una prueba exige que todo `ErrorCode` tenga la suya.
+- Los cuatro errores de ejecución (`SRI_CREDENTIALS_REJECTED`, `SRI_UNAVAILABLE`, `CAPTCHA_TIMEOUT`, `STORAGE_ERROR`) tienen `http_status = None` porque no son errores HTTP.
+- Una excepción HTTP desconocida de cliente (por ejemplo 400) se traduce a `422 INVALID_PARAMETERS` y una de servidor a `500 INTERNAL_ERROR`, para no salirse del catálogo.
+- El mensaje de un `422` nombra los campos inválidos pero nunca repite los valores recibidos; ante un error inesperado solo se registra el tipo de la excepción, no su mensaje.
 
 ### TK-004: Servidor de la API local con /health y autenticación Bearer
 
