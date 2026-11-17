@@ -87,8 +87,30 @@ updated: "2026-11-17 17:00"
 
 ### TK-004: Caso de uso FetchVoucherListings: recorrido del período y listado original
 
-<!-- unit:id=TK-004 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-004 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 18:40
+**Finalizado:** 2026-11-17 19:15
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/use_cases/fetch_voucher_listings.py
++ src/sri_descargas/application/ports/listing_store.py
++ src/sri_descargas/infrastructure/filesystem/listing_file_store.py
++ tests/unit/test_fetch_voucher_listings.py
++ tests/unit/test_listing_file_store.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+
+**Decisiones adicionales:**
+- Hexagonal: la aplicación no importa `OutputLayout`; se añadió el puerto `ListingStore` (`application/ports/listing_store.py`) y su adaptador `ListingFileStore` en `infrastructure/filesystem`, que usa `OutputLayout` y guarda `listados/listado_<tipo>_<AAAA-MM>.txt`. No estaban en el plan de la TK.
+- «Mes a mes y día a día»: se interpreta como un listado del **mes completo** por tipo (`day=None`), porque BR-04 trabaja por mes de emisión y LAB-002 confirmó que «Todos» devuelve el mes. «Sin pasar del día actual» se aplica no pidiendo meses futuros y omitiendo el mes en curso cuando hoy es día 1 (el portal rechaza pedirlo, LAB-002). Si el portal exigiera pedir día por día, se cambia en TK-005 sin tocar este caso de uso.
+- Un listado vacío (0 bytes) no se guarda y se registra con `row_count = 0`; uno con solo encabezado sí se guarda y también cuenta 0.
+- Las claves emitidas fuera del rango pedido se conservan y se listan en `out_of_range`; la deduplicación (BR-02) abarca todos los listados del período y tipos.
+- Acepta una señal de cancelación opcional: al activarse devuelve lo obtenido hasta ahí.
 
 ### TK-005: Adaptador Playwright del listado de comprobantes recibidos
 

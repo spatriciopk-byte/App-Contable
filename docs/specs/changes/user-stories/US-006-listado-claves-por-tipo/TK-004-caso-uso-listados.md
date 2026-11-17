@@ -37,11 +37,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Calcular el recorrido de meses y días del período efectivo, sin pasar de hoy.
-- [ ] **IT-02** — Pedir cada listado por mes y tipo y conservarlo sin modificar en `listados\`.
-- [ ] **IT-03** — Registrar 0 comprobantes para meses y tipos vacíos sin tratarlo como error.
-- [ ] **IT-04** — Devolver las claves con su estado y mes de emisión.
-- [ ] **IT-05** — Escribir pruebas unitarias con un `ListingFetcher` simulado.
+- [x] **IT-01** — Calcular el recorrido de meses y días del período efectivo, sin pasar de hoy.
+- [x] **IT-02** — Pedir cada listado por mes y tipo y conservarlo sin modificar en `listados\`.
+- [x] **IT-03** — Registrar 0 comprobantes para meses y tipos vacíos sin tratarlo como error.
+- [x] **IT-04** — Devolver las claves con su estado y mes de emisión.
+- [x] **IT-05** — Escribir pruebas unitarias con un `ListingFetcher` simulado.
 
 ## Observaciones
 
