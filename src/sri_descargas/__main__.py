@@ -9,6 +9,10 @@ from sri_descargas.application.ports.allowlist_provider import AllowlistProvider
 from sri_descargas.domain.allowlist import HOSTS_LOCATION, Allowlist, AllowlistError
 from sri_descargas.infrastructure.config.app_settings import (
     HOST_ENV_VARIABLE,
+    LOGS_DIR_ARGUMENT,
+    LOGS_DIR_ENV_VARIABLE,
+    OUTPUT_DIR_ARGUMENT,
+    OUTPUT_DIR_ENV_VARIABLE,
     PORT_ARGUMENT,
     PORT_ENV_VARIABLE,
     AppSettings,
@@ -16,6 +20,10 @@ from sri_descargas.infrastructure.config.app_settings import (
     load_app_settings,
 )
 from sri_descargas.infrastructure.config.toml_allowlist_provider import TomlAllowlistProvider
+from sri_descargas.infrastructure.filesystem.writable_directory import (
+    StorageDirectoryError,
+    ensure_writable_directory,
+)
 from sri_descargas.interfaces.api.server import ServerStartError, run_server
 
 
@@ -35,6 +43,18 @@ def _load_allowlist(settings: AppSettings) -> Allowlist:
     return allowlist
 
 
+def _ensure_folders(settings: AppSettings) -> None:
+    """Crea las carpetas de destino y de logs y comprueba que se puede escribir en ellas.
+
+    Raises:
+        StorageDirectoryError: Si alguna no se puede crear o escribir.
+    """
+    ensure_writable_directory(
+        settings.output_dir, f"{OUTPUT_DIR_ARGUMENT} o {OUTPUT_DIR_ENV_VARIABLE}"
+    )
+    ensure_writable_directory(settings.logs_dir, f"{LOGS_DIR_ARGUMENT} o {LOGS_DIR_ENV_VARIABLE}")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Arranca el servidor de la API local o muestra la versión instalada.
 
@@ -52,15 +72,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         PORT_ARGUMENT,
         help=f"puerto de la API (también {PORT_ENV_VARIABLE}; ver .env.<ambiente>)",
     )
+    parser.add_argument(
+        OUTPUT_DIR_ARGUMENT,
+        help=f"carpeta de destino de los archivos (también {OUTPUT_DIR_ENV_VARIABLE})",
+    )
+    parser.add_argument(
+        LOGS_DIR_ARGUMENT,
+        help=f"carpeta de los logs del bot (también {LOGS_DIR_ENV_VARIABLE})",
+    )
     arguments = parser.parse_args(argv)
 
     if arguments.version:
         print(f"sri_descargas {__version__}")
         return 0
     try:
-        settings = load_app_settings(arguments.port)
-        run_server(settings, _load_allowlist(settings))
-    except (SettingsError, AllowlistError, ServerStartError) as error:
+        settings = load_app_settings(
+            arguments.port,
+            cli_output_dir=arguments.output_dir,
+            cli_logs_dir=arguments.logs_dir,
+        )
+        allowlist = _load_allowlist(settings)
+        _ensure_folders(settings)
+        run_server(settings, allowlist)
+    except (SettingsError, AllowlistError, StorageDirectoryError, ServerStartError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     return 0

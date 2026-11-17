@@ -4,19 +4,32 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from sri_descargas import __version__
+from sri_descargas.application.ports.clock import Clock
+from sri_descargas.application.ports.job_runner import JobRunner
+from sri_descargas.application.ports.job_scheduler import JobScheduler
 from sri_descargas.application.ports.token_validator import TokenValidator
+from sri_descargas.application.use_cases.create_download_job import CreateDownloadJob
+from sri_descargas.application.use_cases.get_download_job import GetDownloadJob
+from sri_descargas.application.use_cases.run_download_job import RunDownloadJob
 from sri_descargas.domain.allowlist import Allowlist
 from sri_descargas.infrastructure.auth.any_token_validator import AnyTokenValidator
+from sri_descargas.infrastructure.background_job_executor import BackgroundJobExecutor
 from sri_descargas.infrastructure.config.app_settings import AppSettings
+from sri_descargas.infrastructure.memory.in_memory_job_repository import InMemoryJobRepository
+from sri_descargas.infrastructure.simulation.simulated_job_runner import SimulatedJobRunner
+from sri_descargas.infrastructure.system_clock import SystemClock
 from sri_descargas.interfaces.api.allowed_hosts import AllowedHostsMiddleware
 from sri_descargas.interfaces.api.errors import register_error_handlers
-from sri_descargas.interfaces.api.routers import health
+from sri_descargas.interfaces.api.routers import downloads, health
 
 
 def create_app(
     token_validator: TokenValidator | None = None,
     settings: AppSettings | None = None,
     allowlist: Allowlist | None = None,
+    job_runner: JobRunner | None = None,
+    job_scheduler: JobScheduler | None = None,
+    clock: Clock | None = None,
 ) -> FastAPI:
     """Crea la aplicación de la API local.
 
@@ -26,6 +39,10 @@ def create_app(
         settings: Configuración de arranque; si se omite, la descripción no menciona host ni puerto.
         allowlist: Lista blanca de orígenes CORS y hosts. El arranque siempre la inyecta; sin ella
             (solo en pruebas) no se aplica ninguna restricción de host y no se habilita CORS.
+        job_runner: Ejecutor de trabajos; por defecto el simulado, mientras no exista la descarga
+            real. La descarga real se conecta aquí sin modificar los endpoints.
+        job_scheduler: Programador de trabajos; por defecto ejecuta cada trabajo en un hilo.
+        clock: Reloj; por defecto el del sistema. Se inyecta para fijar la fecha de hoy en pruebas.
 
     Returns:
         La aplicación lista para ejecutarse con uvicorn o para probarse con ``TestClient``.
@@ -40,11 +57,29 @@ def create_app(
         ),
     )
     app.state.token_validator = token_validator or AnyTokenValidator()
+    _register_job_use_cases(app, job_runner, job_scheduler, clock or SystemClock())
     register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(downloads.router)
     if allowlist is not None:
         _apply_allowlist(app, allowlist)
     return app
+
+
+def _register_job_use_cases(
+    app: FastAPI,
+    job_runner: JobRunner | None,
+    job_scheduler: JobScheduler | None,
+    clock: Clock,
+) -> None:
+    """Crea el registro de trabajos y los casos de uso que usan los endpoints de descargas."""
+    repository = InMemoryJobRepository()
+    scheduler = job_scheduler or BackgroundJobExecutor(
+        RunDownloadJob(job_runner or SimulatedJobRunner(), clock)
+    )
+    app.state.job_scheduler = scheduler
+    app.state.create_download_job = CreateDownloadJob(repository, scheduler, clock)
+    app.state.get_download_job = GetDownloadJob(repository, clock)
 
 
 def _listening_text(settings: AppSettings | None) -> str:

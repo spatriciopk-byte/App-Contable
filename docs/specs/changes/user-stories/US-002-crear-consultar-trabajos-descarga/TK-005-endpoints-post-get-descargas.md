@@ -48,15 +48,15 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir los esquemas de la solicitud (campos de MD-001) y de la respuesta del trabajo (MD-002 a MD-004).
+- [x] **IT-01** — Definir los esquemas de la solicitud (campos de MD-001) y de la respuesta del trabajo (MD-002 a MD-004).
   No incluir nunca `identification` completa, `sri_password` ni el token en una respuesta.
-- [ ] **IT-02** — Implementar `POST /v1/downloads`: `202` con `job_id`, `status` `QUEUED`, rango efectivo y cabecera `Location`.
+- [x] **IT-02** — Implementar `POST /v1/downloads`: `202` con `job_id`, `status` `QUEUED`, rango efectivo y cabecera `Location`.
   Rechazar campos desconocidos con `422`, incluido `output_dir`.
-- [ ] **IT-03** — Traducir `InvalidDownloadRequestError` a `422 INVALID_PARAMETERS` y el trabajo activo a `409 JOB_IN_PROGRESS` con `details.active_job`.
-- [ ] **IT-04** — Implementar `GET /v1/downloads/{job_id}` con el progreso completo y `404 JOB_NOT_FOUND`.
-- [ ] **IT-05** — Implementar `SimulatedJobRunner` y usarlo como ejecutor por defecto mientras no exista la descarga real.
+- [x] **IT-03** — Traducir `InvalidDownloadRequestError` a `422 INVALID_PARAMETERS` y el trabajo activo a `409 JOB_IN_PROGRESS` con `details.active_job`.
+- [x] **IT-04** — Implementar `GET /v1/downloads/{job_id}` con el progreso completo y `404 JOB_NOT_FOUND`.
+- [x] **IT-05** — Implementar `SimulatedJobRunner` y usarlo como ejecutor por defecto mientras no exista la descarga real.
   El ejecutor real se conectará por el puerto `JobRunner` sin modificar los endpoints.
-- [ ] **IT-06** — Escribir pruebas de integración con `TestClient` de cada respuesta y de los códigos de error.
+- [x] **IT-06** — Escribir pruebas de integración con `TestClient` de cada respuesta y de los códigos de error.
   Usar solicitudes con identificaciones sintéticas.
-- [ ] **IT-07** — Documentar `POST` y `GET /v1/downloads` en OpenAPI (resumen, descripción, modelos de entrada y respuesta, ejemplos y errores) y en el manual (secciones 6.2, 6.3, 7 y 8); marcarlos como `Disponible`.
+- [x] **IT-07** — Documentar `POST` y `GET /v1/downloads` en OpenAPI (resumen, descripción, modelos de entrada y respuesta, ejemplos y errores) y en el manual (secciones 6.2, 6.3, 7 y 8); marcarlos como `Disponible`.
   Incluir los ejemplos de `202`, `422` y `409` con el avance del trabajo activo, probados en las pruebas de integración.

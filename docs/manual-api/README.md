@@ -27,12 +27,17 @@ La API se construye por historias de usuario; cada endpoint aparece en este manu
 | Endpoint | Historia | Estado |
 |---|---|---|
 | `GET /health` | [US-001](../specs/changes/user-stories/US-001-api-local-token-errores/README.md) | Disponible |
-| `POST /v1/downloads` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Por implementar |
-| `GET /v1/downloads/{job_id}` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Por implementar |
+| `POST /v1/downloads` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Disponible |
+| `GET /v1/downloads/{job_id}` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Disponible |
 | `DELETE /v1/downloads/{job_id}` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Por implementar |
 | `POST /v1/downloads/{job_id}/retry` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Por implementar |
 
 Al implementar cada historia se cambia su estado a `Disponible` y se agregan los ejemplos verificados.
+
+> **Ejecutor simulado.** Mientras no exista la descarga real (historias posteriores del SRS-001), los trabajos los
+> ejecuta un **ejecutor simulado**: recorre los pasos y el avance con 20 claves ficticias, sin abrir el navegador ni
+> consultar al SRI, y no escribe archivos de comprobantes. Sirve para probar la API (por ejemplo desde Postman); la
+> descarga real se conecta por el mismo puerto de ejecución sin cambiar los endpoints.
 
 ## 3. Arranque y configuración
 
@@ -49,10 +54,10 @@ conexiones de otros equipos).
 | Host | `SRI_DESCARGAS_HOST` | (ninguno) | Obligatorio; en `.env.<ambiente>` (hoy `127.0.0.1`) |
 | Archivo de lista blanca | `SRI_DESCARGAS_ALLOWLIST_FILE` | (ninguno) | Obligatorio; en `.env.<ambiente>` (`config/allowlist.<ambiente>.toml`) |
 | Puerto | `SRI_DESCARGAS_PORT` | `--port` | Obligatorio; en `.env.<ambiente>` (hoy `8765`) |
-| Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Carpeta Documentos del usuario + `AppContable` |
-| Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | `%LOCALAPPDATA%\AppContable\logs\` |
+| Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Obligatorio; en `.env.<ambiente>` (hoy `~\Documents\AppContable`, la carpeta Documents del usuario) |
+| Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | Obligatorio; en `.env.<ambiente>` (hoy `%LOCALAPPDATA%\AppContable\logs`) |
 
-**Precedencia:** el argumento (`--port`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
+**Precedencia:** el argumento (`--port`, `--output-dir` o `--logs-dir`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
 `.env` local (ignorado por git, para cambios propios de su equipo) y este sobre `.env.<ambiente>`. Un ambiente
 desconocido, un archivo `.env.<ambiente>` ausente o una variable obligatoria sin definir impiden el arranque
 (código 1, mensaje en español que nombra la variable o el archivo). El puerto debe ser un entero
@@ -412,6 +417,12 @@ Los archivos y los logs usan las carpetas configuradas al arrancar el servidor
 ├── pdf\<clave>.pdf                                RIDE
 └── comprobantes_<identificación>_<AAAA-MM>.xlsx   Excel del mes
 ```
+
+Las carpetas raíz de `<destino>` y de los logs se definen al arrancar con `SRI_DESCARGAS_OUTPUT_DIR` y
+`SRI_DESCARGAS_LOGS_DIR` (o `--output-dir` y `--logs-dir`; el argumento prevalece). Ambas admiten `~` y variables de
+entorno de Windows como `%LOCALAPPDATA%`. Al arrancar, el servidor las crea si no existen y comprueba que puede
+escribir en ellas; si no puede, no arranca, muestra en español la carpeta afectada y la opción para cambiarla, y
+termina con código 1. No se piden en la API: un campo `output_dir` en el cuerpo se rechaza con `422`.
 
 El mes `AAAA-MM` es el **mes de emisión** del comprobante. Las rutas que devuelve `summary.outputs` son absolutas y
 contienen la identificación completa del cliente.

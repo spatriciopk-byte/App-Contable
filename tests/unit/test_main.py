@@ -11,10 +11,19 @@ from sri_descargas.domain.allowlist import Allowlist
 from sri_descargas.infrastructure.config.app_settings import (
     ALLOWLIST_ENV_VARIABLE,
     HOST_ENV_VARIABLE,
+    LOGS_DIR_ENV_VARIABLE,
+    OUTPUT_DIR_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
     AppSettings,
 )
 from sri_descargas.interfaces.api.server import ServerStartError
+
+
+@pytest.fixture(autouse=True)
+def isolated_folders(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Dirige las carpetas de destino y de logs a ``tmp_path``: ninguna prueba toca Documentos."""
+    monkeypatch.setenv(OUTPUT_DIR_ENV_VARIABLE, str(tmp_path / "salida"))
+    monkeypatch.setenv(LOGS_DIR_ENV_VARIABLE, str(tmp_path / "bitacora"))
 
 
 def _dev_value(name: str) -> str:
@@ -247,4 +256,58 @@ def test_main_con_archivo_de_lista_blanca_ausente_devuelve_1(
 
     assert main([]) == 1
     assert "No se encontró el archivo de lista blanca" in capsys.readouterr().err
+    assert started == []
+
+
+@pytest.mark.tc("US-002/TC-046")
+def test_main_con_carpetas_por_argumento_prevalecen_sobre_el_entorno(
+    tmp_path: Path, started: list[tuple[AppSettings, Allowlist]]
+) -> None:
+    output, logs = tmp_path / "arg-salida", tmp_path / "arg-logs"
+
+    codigo = main(["--output-dir", str(output), "--logs-dir", str(logs)])
+
+    assert codigo == 0
+    assert (started[0][0].output_dir, started[0][0].logs_dir) == (output, logs)
+    assert output.is_dir()
+    assert logs.is_dir()
+
+
+@pytest.mark.tc("US-002/TC-047")
+def test_main_crea_las_carpetas_que_no_existen(
+    tmp_path: Path, started: list[tuple[AppSettings, Allowlist]]
+) -> None:
+    assert not (tmp_path / "salida").exists()
+
+    codigo = main([])
+
+    assert codigo == 0
+    assert (tmp_path / "salida").is_dir()
+    assert (tmp_path / "bitacora").is_dir()
+    assert len(started) == 1
+
+
+@pytest.mark.tc("US-002/TC-048")
+@pytest.mark.parametrize(
+    ("argument", "variable"),
+    [("--output-dir", "SRI_DESCARGAS_OUTPUT_DIR"), ("--logs-dir", "SRI_DESCARGAS_LOGS_DIR")],
+)
+def test_main_con_carpeta_no_escribible_devuelve_1_sin_arrancar_el_servidor(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    started: list[tuple[AppSettings, Allowlist]],
+    argument: str,
+    variable: str,
+) -> None:
+    blocker = tmp_path / "archivo.txt"
+    blocker.write_text("no es una carpeta", encoding="utf-8")
+    target = blocker / "sub"
+
+    codigo = main([argument, str(target)])
+
+    error = capsys.readouterr().err
+    assert codigo == 1
+    assert str(target) in error
+    assert variable in error
+    assert argument in error
     assert started == []

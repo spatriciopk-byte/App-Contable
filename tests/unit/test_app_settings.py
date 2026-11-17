@@ -9,6 +9,8 @@ from sri_descargas.infrastructure.config.app_settings import (
     ALLOWLIST_ENV_VARIABLE,
     ENVIRONMENT_VARIABLE,
     HOST_ENV_VARIABLE,
+    LOGS_DIR_ENV_VARIABLE,
+    OUTPUT_DIR_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
     AppSettings,
     SettingsError,
@@ -27,6 +29,8 @@ def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Pat
         HOST_ENV_VARIABLE,
         PORT_ENV_VARIABLE,
         ALLOWLIST_ENV_VARIABLE,
+        OUTPUT_DIR_ENV_VARIABLE,
+        LOGS_DIR_ENV_VARIABLE,
     ):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.chdir(tmp_path)
@@ -38,12 +42,18 @@ def _write(folder: Path, name: str, content: str) -> None:
 
 
 def _environment_content(
-    host: str = "localhost", port: str = "8800", allowlist: str = ALLOWLIST_PATH
+    host: str = "localhost",
+    port: str = "8800",
+    allowlist: str = ALLOWLIST_PATH,
+    output_dir: str = "salida",
+    logs_dir: str = "bitacora",
 ) -> str:
     lines = [
         f"{HOST_ENV_VARIABLE}={host}",
         f"{PORT_ENV_VARIABLE}={port}",
         f"{ALLOWLIST_ENV_VARIABLE}={allowlist}",
+        f"{OUTPUT_DIR_ENV_VARIABLE}={output_dir}",
+        f"{LOGS_DIR_ENV_VARIABLE}={logs_dir}",
     ]
     return "\n".join(lines) + "\n"
 
@@ -124,7 +134,16 @@ def test_archivo_de_ambiente_ausente_nombra_el_archivo(monkeypatch: pytest.Monke
 
 
 @pytest.mark.tc("WI-003/TC-027")
-@pytest.mark.parametrize("missing", [HOST_ENV_VARIABLE, PORT_ENV_VARIABLE, ALLOWLIST_ENV_VARIABLE])
+@pytest.mark.parametrize(
+    "missing",
+    [
+        HOST_ENV_VARIABLE,
+        PORT_ENV_VARIABLE,
+        ALLOWLIST_ENV_VARIABLE,
+        OUTPUT_DIR_ENV_VARIABLE,
+        LOGS_DIR_ENV_VARIABLE,
+    ],
+)
 def test_variable_obligatoria_sin_definir_nombra_la_variable_y_el_archivo(
     isolated_environment: Path, missing: str
 ) -> None:
@@ -251,7 +270,86 @@ def test_la_variable_de_ambiente_ignora_mayusculas_y_espacios(
 
 
 def test_la_configuracion_es_inmutable() -> None:
-    settings = AppSettings(host="localhost", port=1, allowlist_file=Path(ALLOWLIST_PATH))
+    settings = AppSettings(
+        host="localhost",
+        port=1,
+        allowlist_file=Path(ALLOWLIST_PATH),
+        output_dir=Path("salida"),
+        logs_dir=Path("bitacora"),
+    )
 
     with pytest.raises(ValueError, match="frozen"):
         settings.port = 2  # type: ignore[misc]
+
+
+@pytest.mark.tc("US-002/TC-046")
+def test_las_carpetas_se_leen_de_env_del_ambiente(isolated_environment: Path) -> None:
+    _write(
+        isolated_environment,
+        ".env.dev",
+        _environment_content(output_dir="C:/Salida", logs_dir="C:/Bitacora"),
+    )
+
+    settings = load_app_settings()
+
+    assert (settings.output_dir, settings.logs_dir) == (Path("C:/Salida"), Path("C:/Bitacora"))
+
+
+@pytest.mark.tc("US-002/TC-046")
+def test_precedencia_argumento_sobre_entorno_y_este_sobre_el_archivo(
+    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(output_dir="archivo"))
+    monkeypatch.setenv(OUTPUT_DIR_ENV_VARIABLE, "entorno")
+    monkeypatch.setenv(LOGS_DIR_ENV_VARIABLE, "entorno-logs")
+
+    from_environment = load_app_settings()
+    from_argument = load_app_settings(cli_output_dir="argumento", cli_logs_dir="argumento-logs")
+
+    assert (from_environment.output_dir, from_environment.logs_dir) == (
+        Path("entorno"),
+        Path("entorno-logs"),
+    )
+    assert (from_argument.output_dir, from_argument.logs_dir) == (
+        Path("argumento"),
+        Path("argumento-logs"),
+    )
+
+
+def test_las_carpetas_expanden_la_tilde_y_las_variables_de_entorno(
+    monkeypatch: pytest.MonkeyPatch, isolated_environment: Path
+) -> None:
+    monkeypatch.setenv("LOCALAPPDATA", "C:/Datos")
+    monkeypatch.setenv("HOME", "C:/Usuario")
+    monkeypatch.setenv("USERPROFILE", "C:/Usuario")
+    _write(
+        isolated_environment,
+        ".env.dev",
+        _environment_content(output_dir="~/Documents/AppContable", logs_dir="%LOCALAPPDATA%/logs"),
+    )
+
+    settings = load_app_settings()
+
+    assert settings.output_dir == Path("C:/Usuario/Documents/AppContable")
+    assert settings.logs_dir == Path("C:/Datos/logs")
+
+
+@pytest.mark.tc("US-002/TC-046")
+@pytest.mark.parametrize("value", ["", "   "])
+def test_una_carpeta_vacia_nombra_la_variable(isolated_environment: Path, value: str) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(output_dir=value))
+
+    with pytest.raises(SettingsError, match=OUTPUT_DIR_ENV_VARIABLE):
+        load_app_settings()
+
+
+@pytest.mark.parametrize("argument", ["", "  "])
+def test_una_carpeta_vacia_en_el_argumento_se_rechaza(
+    isolated_environment: Path, argument: str
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content())
+
+    with pytest.raises(SettingsError, match="--output-dir"):
+        load_app_settings(cli_output_dir=argument)
+    with pytest.raises(SettingsError, match="--logs-dir"):
+        load_app_settings(cli_logs_dir=argument)

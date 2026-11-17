@@ -42,14 +42,14 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar la validación de cédula (10 dígitos, módulo 10) y de RUC (13 dígitos terminados en `001`, según persona natural, sociedad privada o pública).
+- [x] **IT-01** — Implementar la validación de cédula (10 dígitos, módulo 10) y de RUC (13 dígitos terminados en `001`, según persona natural, sociedad privada o pública).
   Usar números sintéticos en las pruebas, nunca identificaciones reales.
-- [ ] **IT-02** — Definir `VoucherType` con los seis códigos y rechazar códigos desconocidos.
-- [ ] **IT-03** — Implementar la resolución del período: formato y existencia en el calendario, orden de fechas, `date_from` no posterior a hoy, máximo de 12 meses calendario inclusive.
+- [x] **IT-02** — Definir `VoucherType` con los seis códigos y rechazar códigos desconocidos.
+- [x] **IT-03** — Implementar la resolución del período: formato y existencia en el calendario, orden de fechas, `date_from` no posterior a hoy, máximo de 12 meses calendario inclusive.
   Orden y casos de la sección «Reglas del período» de MD-001.
-- [ ] **IT-04** — Recortar `date_to` a hoy cuando cae en el mes actual y rechazar un mes futuro; devolver el rango efectivo.
-- [ ] **IT-05** — Validar `voucher_types` (al menos uno, sin duplicados, sin valor por defecto) y `download_mode` (`PENDING`, `FAILED_ONLY`, `ALL`).
+- [x] **IT-04** — Recortar `date_to` a hoy cuando cae en el mes actual y rechazar un mes futuro; devolver el rango efectivo.
+- [x] **IT-05** — Validar `voucher_types` (al menos uno, sin duplicados, sin valor por defecto) y `download_mode` (`PENDING`, `FAILED_ONLY`, `ALL`).
   Distinguir mayúsculas; cualquier otro valor se rechaza.
-- [ ] **IT-06** — Reunir todas las razones de rechazo en un error de dominio `InvalidDownloadRequestError`.
+- [x] **IT-06** — Reunir todas las razones de rechazo en un error de dominio `InvalidDownloadRequestError`.
   La interfaz lo traducirá a `422 INVALID_PARAMETERS`.
-- [ ] **IT-07** — Escribir pruebas unitarias parametrizadas de cada regla y de cada rechazo.
+- [x] **IT-07** — Escribir pruebas unitarias parametrizadas de cada regla y de cada rechazo.
