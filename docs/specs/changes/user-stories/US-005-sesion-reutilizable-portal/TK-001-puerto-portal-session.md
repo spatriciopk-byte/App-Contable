@@ -39,11 +39,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Crear `PortalCredentials` con la clave excluida de `repr`, `str` y de cualquier serialización.
-- [ ] **IT-02** — Definir el puerto `PortalSession`: abrir la sesión con las credenciales y un reportero de captcha, entregar la página autenticada y cerrarla.
+- [x] **IT-01** — Crear `PortalCredentials` con la clave excluida de `repr`, `str` y de cualquier serialización.
+- [x] **IT-02** — Definir el puerto `PortalSession`: abrir la sesión con las credenciales y un reportero de captcha, entregar la página autenticada y cerrarla.
   Contrato reutilizable por el listado de cualquier tipo de comprobante.
-- [ ] **IT-03** — Documentar en el puerto los errores que lanza: `SRI_CREDENTIALS_REJECTED` y `CAPTCHA_TIMEOUT`.
-- [ ] **IT-04** — Escribir pruebas unitarias de que la clave no se filtra por `repr`, `str` ni logs.
+- [x] **IT-03** — Documentar en el puerto los errores que lanza: `SRI_CREDENTIALS_REJECTED` y `CAPTCHA_TIMEOUT`.
+- [x] **IT-04** — Escribir pruebas unitarias de que la clave no se filtra por `repr`, `str` ni logs.
 
 ## Observaciones
 

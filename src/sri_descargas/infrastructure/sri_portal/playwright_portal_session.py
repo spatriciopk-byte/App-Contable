@@ -1,0 +1,121 @@
+"""Sesión del portal con Playwright y el Microsoft Edge del sistema, con perfil persistente.
+
+Cada identificación tiene su propio perfil de Edge, sin gestor de contraseñas ni autocompletado:
+el perfil conserva la sesión del portal, nunca la clave del SRI. Si aparece un captcha, espera a
+que una persona lo resuelva. El navegador se cierra siempre al salir del contexto, termine bien,
+falle o se cancele el trabajo.
+"""
+
+import hashlib
+import json
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, ExitStack, contextmanager
+from pathlib import Path
+from typing import Any, cast
+
+from playwright.sync_api import Page, sync_playwright
+
+from sri_descargas.application.ports.job_runner import ProgressReporter
+from sri_descargas.domain.portal_credentials import PortalCredentials
+from sri_descargas.infrastructure.sri_portal.captcha_waiter import CaptchaWaiter
+from sri_descargas.infrastructure.sri_portal.portal_login import (
+    LoginPage,
+    StepRecorder,
+    ensure_logged_in,
+)
+from sri_descargas.infrastructure.system_clock import SystemClock
+
+_PROFILE_NAME_LENGTH = 16
+
+
+def profile_folder_name(identification: str) -> str:
+    """Nombre estable de la carpeta del perfil de una identificación, sin revelarla."""
+    return hashlib.sha256(identification.encode()).hexdigest()[:_PROFILE_NAME_LENGTH]
+
+
+def browser_preferences() -> dict[str, Any]:
+    """Preferencias del perfil de Edge: sin gestor de contraseñas ni autocompletado."""
+    return {
+        "credentials_enable_service": False,
+        "profile": {"password_manager_enabled": False},
+        "autofill": {"profile_enabled": False, "credit_card_enabled": False},
+    }
+
+
+def _prepare_profile(profile: Path) -> None:
+    """Crea el perfil con las preferencias seguras si todavía no existe."""
+    preferences = profile / "Default" / "Preferences"
+    if not preferences.exists():
+        preferences.parent.mkdir(parents=True, exist_ok=True)
+        preferences.write_text(json.dumps(browser_preferences()), encoding="utf-8")
+
+
+@contextmanager
+def launch_edge(profile: Path) -> Iterator[Page]:
+    """Abre Edge con el perfil persistente, entrega su página y cierra el navegador al salir."""
+    _prepare_profile(profile)
+    with sync_playwright() as playwright:
+        context = playwright.chromium.launch_persistent_context(
+            str(profile),
+            channel="msedge",
+            headless=False,
+            accept_downloads=True,
+            no_viewport=True,
+            args=["--start-maximized"],
+        )
+        try:
+            yield context.pages[0] if context.pages else context.new_page()
+        finally:
+            context.close()
+
+
+class PlaywrightPortalSession[PageT: LoginPage]:
+    """Implementa ``PortalSession`` con un navegador de perfil persistente por identificación."""
+
+    def __init__(
+        self,
+        profiles_dir: Path,
+        browser_factory: Callable[[Path], AbstractContextManager[PageT]] | None = None,
+        step_recorder: StepRecorder | None = None,
+        captcha_waiter: CaptchaWaiter | None = None,
+        page_hook: Callable[[PageT], AbstractContextManager[object]] | None = None,
+    ) -> None:
+        """Recibe la carpeta de perfiles y, opcionalmente, el navegador y sus colaboradores.
+
+        Args:
+            profiles_dir: Carpeta donde vive un perfil de Edge por identificación.
+            browser_factory: Abre el navegador con un perfil; por defecto, Edge con Playwright.
+                Se inyecta para probar la sesión sin abrir un navegador.
+            step_recorder: Registra cada paso en la bitácora; opcional.
+            captcha_waiter: Espera el captcha; por defecto, 5 minutos con el reloj del sistema
+                que registra sus pasos con ``step_recorder``.
+            page_hook: Contexto que se abre con la página mientras el navegador está abierto; el
+                capturador de pantalla de la bitácora lo usa para adjuntar la página.
+        """
+        self._profiles_dir = profiles_dir
+        self._browser_factory = browser_factory or cast(
+            "Callable[[Path], AbstractContextManager[PageT]]", launch_edge
+        )
+        self._record = step_recorder
+        self._captcha = captcha_waiter or CaptchaWaiter(SystemClock(), record=step_recorder)
+        self._page_hook = page_hook
+
+    def open(
+        self, credentials: PortalCredentials, reporter: ProgressReporter
+    ) -> AbstractContextManager[PageT]:
+        """Abre el navegador, deja la página autenticada y la cierra al salir del contexto."""
+        return self._session(credentials, reporter)
+
+    @contextmanager
+    def _session(
+        self, credentials: PortalCredentials, reporter: ProgressReporter
+    ) -> Iterator[PageT]:
+        """Abre el perfil de la identificación, inicia sesión si hace falta y cierra al salir."""
+        profile = self._profiles_dir / profile_folder_name(credentials.identification)
+        with ExitStack() as stack:
+            page = stack.enter_context(self._browser_factory(profile))
+            if self._page_hook is not None:
+                stack.enter_context(self._page_hook(page))
+            ensure_logged_in(page, credentials, self._record)
+            self._captcha.wait_if_present(page, reporter)
+            yield page

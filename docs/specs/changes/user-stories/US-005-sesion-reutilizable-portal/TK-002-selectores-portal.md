@@ -37,10 +37,10 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Crear `portal_selectors.py` con las URLs del portal y los selectores de login y de la consulta de comprobantes recibidos.
+- [x] **IT-01** — Crear `portal_selectors.py` con las URLs del portal y los selectores de login y de la consulta de comprobantes recibidos.
   Valores tomados de LAB-002; el código de `src/` no importa del laboratorio.
-- [ ] **IT-02** — Activar `security/CR-004` en el runner de arquitectura para el módulo nuevo.
-- [ ] **IT-03** — Escribir una prueba que verifique que el resto del adaptador no contiene URLs ni selectores literales.
+- [x] **IT-02** — Activar `security/CR-004` en el runner de arquitectura para el módulo nuevo.
+- [x] **IT-03** — Escribir una prueba que verifique que el resto del adaptador no contiene URLs ni selectores literales.
 
 ## Observaciones
 
