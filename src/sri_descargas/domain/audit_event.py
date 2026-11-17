@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
+from sri_descargas.domain.enums.run_result_enum import RunResult
 from sri_descargas.domain.identification import mask_identification
 
 _RUN_ID_FORMAT = re.compile(r"[0-9a-f]{8}")
@@ -28,6 +29,7 @@ class AuditEvent:
         status: Estado del evento.
         detail: Texto descriptivo del evento.
         screenshot_path: Ruta relativa de la captura, si el evento la generó.
+        result: Resultado de la ejecución; solo lo lleva el evento de fin.
     """
 
     timestamp: datetime
@@ -38,6 +40,7 @@ class AuditEvent:
     status: AuditStatus
     detail: str
     screenshot_path: str | None = None
+    result: RunResult | None = None
 
     def __post_init__(self) -> None:
         """Valida el evento y oculta la identificación.

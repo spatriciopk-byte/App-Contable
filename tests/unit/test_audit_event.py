@@ -88,6 +88,12 @@ def test_event_is_immutable() -> None:
         event.detail = "otro"  # type: ignore[misc]
 
 
+def test_result_is_optional_and_only_the_end_event_carries_it() -> None:
+    assert _event().result is None
+    end = _event(step_number=None, step_name=None, status=AuditStatus.END, result=RunResult.FAILED)
+    assert end.result is RunResult.FAILED
+
+
 def test_event_has_no_field_that_could_carry_credentials() -> None:
     names = {f.name for f in fields(AuditEvent)}
 

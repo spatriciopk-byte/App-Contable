@@ -3,22 +3,36 @@
 Un fallo informado por el ejecutor deja el trabajo en ``FAILED`` con su código; cualquier otro
 error deja ``INTERNAL_ERROR`` con un mensaje fijo, sin el detalle del error, que podría contener
 la clave del SRI. Al llegar a un estado final el trabajo descarta la clave.
+
+Cada ejecución se registra en la bitácora con un evento de inicio y uno de fin (``EXITOSO``,
+``FALLIDO`` o ``INTERRUMPIDO``), que se escribe siempre. La clave del SRI nunca pasa por ella.
 """
 
 import logging
 from dataclasses import replace
 
+from sri_descargas.application.ports.audit_log import AuditLog
 from sri_descargas.application.ports.clock import Clock
 from sri_descargas.application.ports.job_runner import CancelSignal, JobRunner, ProgressReporter
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
 from sri_descargas.domain.download_job import DownloadJob
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
+from sri_descargas.domain.enums.run_result_enum import RunResult
 from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.job_models import JobError, JobSummary, Progress
 
 _LOGGER = logging.getLogger(__name__)
 _INTERNAL_ERROR_MESSAGE = "Ocurrió un error interno al ejecutar la descarga."
+_STEPS = list(ProgressStep)
+
+
+def _step_label(job: DownloadJob) -> str | None:
+    """Último paso alcanzado como ``pNN nombre``; ``None`` si el trabajo no salió de la espera."""
+    step = job.progress.step
+    if step is ProgressStep.WAITING:
+        return None
+    return f"p{_STEPS.index(step):02d} {step.value.lower().replace('_', '-')}"
 
 
 class JobProgressReporter:
@@ -48,30 +62,65 @@ class RunDownloadJob:
     """Ejecuta un trabajo con el ``JobRunner`` y lo deja en su estado final."""
 
     def __init__(
-        self, runner: JobRunner, clock: Clock, key_states: KeyStateRepository | None = None
+        self,
+        runner: JobRunner,
+        clock: Clock,
+        key_states: KeyStateRepository | None = None,
+        audit_log: AuditLog | None = None,
     ) -> None:
-        """Recibe el ejecutor, el reloj y, si se desea, dónde guardar las claves sin descargar."""
+        """Recibe el ejecutor, el reloj y, si se desea, las claves sin descargar y la bitácora."""
         self._runner = runner
         self._clock = clock
         self._key_states = key_states
+        self._audit_log = audit_log
 
     def execute(self, job: DownloadJob, cancel: CancelSignal) -> None:
         """Inicia el trabajo, lo ejecuta y lo deja ``COMPLETED``, ``FAILED`` o ``CANCELLED``."""
         job.start(self._clock.now())
+        run_id = self._start_audit(job)
         reporter: ProgressReporter = JobProgressReporter(job, self._clock)
+        result = RunResult.INTERRUPTED  # si algo aborta la ejecución, queda interrumpida
+        last_step: str | None = None
         try:
-            summary = self._runner.run(job, reporter, cancel)
+            try:
+                summary = self._runner.run(job, reporter, cancel)
+            finally:
+                last_step = _step_label(job)
         except JobFailedError as failure:
+            result = RunResult.FAILED
             self._fail(job, JobError(failure.code, failure.message))
         except Exception as error:  # el trabajo debe terminar siempre en un estado final
+            result = RunResult.FAILED
             _LOGGER.error("Error inesperado en el trabajo %s: %s", job.job_id, type(error).__name__)
             self._fail(job, JobError(ErrorCode.INTERNAL_ERROR, _INTERNAL_ERROR_MESSAGE))
         else:
             if cancel.is_set():
                 self._cancel(job, summary)
             else:
+                result = RunResult.SUCCESS
                 self._complete(job, summary)
             self._record_keys(job)
+        finally:
+            self._finish_audit(run_id, result, last_step)
+
+    def _start_audit(self, job: DownloadJob) -> str | None:
+        """Abre la ejecución en la bitácora; un fallo de escritura no detiene el trabajo."""
+        if self._audit_log is None:
+            return None
+        try:
+            return self._audit_log.start_run(job.identification)
+        except OSError as error:
+            _LOGGER.error("No se pudo abrir la bitácora: %s", type(error).__name__)
+            return None
+
+    def _finish_audit(self, run_id: str | None, result: RunResult, last_step: str | None) -> None:
+        """Escribe el evento de fin de la ejecución, siempre que se haya podido abrir."""
+        if self._audit_log is None or run_id is None:
+            return
+        try:
+            self._audit_log.finish_run(run_id, result, last_step)
+        except OSError as error:
+            _LOGGER.error("No se pudo cerrar la bitácora: %s", type(error).__name__)
 
     def _record_keys(self, job: DownloadJob) -> None:
         """Guarda las claves sin descargar del trabajo para poder reintentarlas."""

@@ -4,7 +4,10 @@ import threading
 from datetime import UTC, date, datetime, timedelta
 
 from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter
+from sri_descargas.domain.audit_event import AuditEvent
 from sri_descargas.domain.download_job import DownloadJob
+from sri_descargas.domain.enums.audit_status_enum import AuditStatus
+from sri_descargas.domain.enums.run_result_enum import RunResult
 from sri_descargas.domain.job_models import JobSummary, KeyTotals
 
 START = datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
@@ -89,3 +92,37 @@ class BlockingRunner:
             threading.Event().wait(0.005)
         self.saw_cancel = True
         return self._result
+
+
+class RecordingAuditLog:
+    """Bitácora de prueba: guarda las ejecuciones abiertas y cerradas sin escribir archivos."""
+
+    def __init__(self, fail_on_start: bool = False) -> None:
+        """Puede simular una bitácora que no puede escribir al abrir la ejecución."""
+        self.fail_on_start = fail_on_start
+        self.started: list[str] = []
+        self.finished: list[tuple[str, RunResult, str | None]] = []
+
+    def start_run(self, identification: str) -> str:
+        if self.fail_on_start:
+            raise OSError("disco lleno")
+        self.started.append(identification)
+        return "a3f9c2d1"
+
+    def record(
+        self, run_id: str, step_number: int, step_name: str, status: AuditStatus, detail: str
+    ) -> AuditEvent:
+        raise NotImplementedError
+
+    def finish_run(self, run_id: str, result: RunResult, last_step: str | None) -> AuditEvent:
+        self.finished.append((run_id, result, last_step))
+        return AuditEvent(
+            timestamp=START,
+            run_id=run_id,
+            identification="x",
+            step_number=None,
+            step_name=None,
+            status=AuditStatus.END,
+            detail="",
+            result=result,
+        )
