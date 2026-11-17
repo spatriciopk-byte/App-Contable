@@ -36,10 +36,10 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Calcular los totales por estado y las claves fuera del rango pedido.
-- [ ] **IT-02** — Construir la lista de no descargados con motivo y mensaje del SRI.
-- [ ] **IT-03** — Verificar que descargados + no autorizados + faltantes igualen las claves válidas.
-- [ ] **IT-04** — Escribir pruebas unitarias del cuadre y de claves emitidas fuera del rango.
+- [x] **IT-01** — Calcular los totales por estado y las claves fuera del rango pedido.
+- [x] **IT-02** — Construir la lista de no descargados con motivo y mensaje del SRI.
+- [x] **IT-03** — Verificar que descargados + no autorizados + faltantes igualen las claves válidas.
+- [x] **IT-04** — Escribir pruebas unitarias del cuadre y de claves emitidas fuera del rango.
 
 ## Observaciones
 

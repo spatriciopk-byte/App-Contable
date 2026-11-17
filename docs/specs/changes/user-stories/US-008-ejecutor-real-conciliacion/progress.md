@@ -68,8 +68,32 @@ updated: "2026-11-18 14:00"
 
 ### TK-004: Conciliación y resumen final del trabajo
 
-<!-- unit:id=TK-004 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-004 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 15:00
+**Finalizado:** 2026-11-18 15:30
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/reconciliation.py
++ tests/unit/test_reconciliation.py
+~ src/sri_descargas/domain/enums/missing_reason_enum.py
+~ src/sri_descargas/domain/authorization_errors.py
+~ tests/unit/test_voucher_classification.py
+~ tests/unit/test_download_voucher_xml.py
+~ tests/integration/test_descarga_xml_sri.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- Se implementa antes que TK-003 porque el ejecutor real necesita la conciliación para construir su resumen; TK-003 no depende de ella en el plan, pero sí la usa.
+
+**Decisiones adicionales:**
+- **Corrección de US-007 (commit aparte):** MD-005 define los motivos de `MISSING` en inglés (`NOT_FOUND`, `RETRIES_EXHAUSTED`, `DATE_OUT_OF_RANGE`, `INVALID_XML`) y US-007 los había dejado en español (`NO_ENCONTRADO`, `RED_AGOTADA`, `FUERA_DE_RANGO`, `XML_INVALIDO`, los nombres del SRS-001). `MissingReason` ahora usa los valores del contrato; el Excel y la bitácora (US-009 y siguientes) deberán traducirlos a los nombres del SRS.
+- `reconcile(valid_keys, invalid_keys, downloaded, not_downloaded, date_from, date_to, outputs, complete)` es una función pura del dominio. Con `complete=True` exige el cuadre `descargadas + no autorizadas + faltantes = válidas` (`ReconciliationError`); con `complete=False` (trabajo cancelado o fallido) las claves no alcanzadas no se cuentan, como indica MD-004.
+- Una clave descargada y a la vez no descargada es una contradicción (`ReconciliationError`); las entradas de `not_downloaded` ajenas al listado se ignoran y las repetidas cuentan una vez. Las claves fuera del rango (`outside_requested_period`) siguen contadas también en su estado.
+- La lista `not_downloaded` del resumen une las `NOT_AUTHORIZED` y `MISSING` válidas con las `INVALID`, como pide MD-004.
 
 ### TK-005: Cancelación y errores de ejecución con cierre de recursos
 
