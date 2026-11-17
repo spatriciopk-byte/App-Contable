@@ -40,11 +40,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir los enums de estado del evento y de resultado de la ejecución.
+- [x] **IT-01** — Definir los enums de estado del evento y de resultado de la ejecución.
   Los nombres de los miembros van en inglés; el texto que se escribe en el log (`INICIO`, `OK`, `ERROR`, `CAPTCHA`, `FIN`, `EXITOSO`, `FALLIDO`, `INTERRUMPIDO`) es la etiqueta en español del estándar.
-- [ ] **IT-02** — Crear `AuditEvent` inmutable con fecha, id de ejecución de 8 hexadecimales, RUC parcialmente oculto, paso `pNN` con nombre, estado, detalle y ruta de captura opcional.
-- [ ] **IT-03** — Definir el puerto `AuditLog` con iniciar ejecución, registrar evento y finalizar ejecución con su resultado y el último paso alcanzado.
-- [ ] **IT-04** — Escribir pruebas unitarias del evento: ocultamiento del RUC, formato del id, numeración de pasos y ausencia de la clave del SRI.
+- [x] **IT-02** — Crear `AuditEvent` inmutable con fecha, id de ejecución de 8 hexadecimales, RUC parcialmente oculto, paso `pNN` con nombre, estado, detalle y ruta de captura opcional.
+- [x] **IT-03** — Definir el puerto `AuditLog` con iniciar ejecución, registrar evento y finalizar ejecución con su resultado y el último paso alcanzado.
+- [x] **IT-04** — Escribir pruebas unitarias del evento: ocultamiento del RUC, formato del id, numeración de pasos y ausencia de la clave del SRI.
 
 ## Observaciones
 
