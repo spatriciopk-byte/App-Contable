@@ -16,6 +16,7 @@ from sri_descargas.application.ports.clock import Clock
 from sri_descargas.application.ports.job_runner import CancelSignal, JobRunner, ProgressReporter
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
 from sri_descargas.domain.download_job import DownloadJob
+from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
 from sri_descargas.domain.enums.run_result_enum import RunResult
@@ -38,16 +39,35 @@ def _step_label(job: DownloadJob) -> str | None:
 class JobProgressReporter:
     """Recibe lo que informa el ejecutor y lo aplica al trabajo."""
 
-    def __init__(self, job: DownloadJob, clock: Clock) -> None:
-        """Asocia el reportero a un trabajo y al reloj que marca el inicio de la descarga."""
+    def __init__(
+        self,
+        job: DownloadJob,
+        clock: Clock,
+        audit_log: AuditLog | None = None,
+        run_id: str | None = None,
+    ) -> None:
+        """Asocia el reportero a un trabajo, al reloj y, si la hay, a la bitácora."""
         self._job = job
         self._clock = clock
+        self._audit_log = audit_log
+        self._run_id = run_id
 
     def report(self, progress: Progress) -> None:
         """Reemplaza el progreso y marca el inicio de la descarga de XML la primera vez."""
         if progress.step is ProgressStep.DOWNLOADING_XML:
             self._job.mark_downloading_started(self._clock.now())
         self._job.update_progress(progress)
+
+    def record_step(
+        self, step_number: int, step_name: str, status: AuditStatus, detail: str
+    ) -> None:
+        """Registra un paso del ejecutor en la bitácora sin detener el trabajo si falla."""
+        if self._audit_log is None or self._run_id is None:
+            return
+        try:
+            self._audit_log.record(self._run_id, step_number, step_name, status, detail)
+        except OSError as error:
+            _LOGGER.error("No se pudo registrar un paso en la bitácora: %s", type(error).__name__)
 
     def awaiting_captcha(self) -> None:
         """Pasa el trabajo a ``AWAITING_CAPTCHA``."""
@@ -78,7 +98,7 @@ class RunDownloadJob:
         """Inicia el trabajo, lo ejecuta y lo deja ``COMPLETED``, ``FAILED`` o ``CANCELLED``."""
         job.start(self._clock.now())
         run_id = self._start_audit(job)
-        reporter: ProgressReporter = JobProgressReporter(job, self._clock)
+        reporter: ProgressReporter = JobProgressReporter(job, self._clock, self._audit_log, run_id)
         result = RunResult.INTERRUPTED  # si algo aborta la ejecución, queda interrumpida
         last_step: str | None = None
         try:
@@ -88,7 +108,8 @@ class RunDownloadJob:
                 last_step = _step_label(job)
         except JobFailedError as failure:
             result = RunResult.FAILED
-            self._fail(job, JobError(failure.code, failure.message))
+            self._fail(job, JobError(failure.code, failure.message), failure.summary)
+            self._record_keys(job)
         except Exception as error:  # el trabajo debe terminar siempre en un estado final
             result = RunResult.FAILED
             _LOGGER.error("Error inesperado en el trabajo %s: %s", job.job_id, type(error).__name__)
@@ -143,7 +164,7 @@ class RunDownloadJob:
         self._finish_progress(job, "La descarga terminó.")
         job.complete(summary, self._clock.now())
 
-    def _fail(self, job: DownloadJob, error: JobError) -> None:
-        """Termina el trabajo con un error de ejecución."""
+    def _fail(self, job: DownloadJob, error: JobError, summary: JobSummary | None = None) -> None:
+        """Termina el trabajo con un error de ejecución y lo procesado hasta entonces."""
         self._finish_progress(job, "La descarga terminó con un error.")
-        job.fail(error, None, self._clock.now())
+        job.fail(error, summary, self._clock.now())

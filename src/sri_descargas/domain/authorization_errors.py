@@ -28,7 +28,7 @@ class AuthorizationServiceError(Exception):
 
 
 class RetriesExhaustedError(Exception):
-    """Se agotaron los reintentos de una consulta: la clave queda ``FALTANTE`` (``RED_AGOTADA``).
+    """Se agotaron los reintentos: la clave queda ``MISSING`` (``RETRIES_EXHAUSTED``).
 
     Attributes:
         attempts: Intentos hechos, el primero incluido.
@@ -45,5 +45,5 @@ class RetriesExhaustedError(Exception):
 class InvalidVoucherXmlError(ValueError):
     """El comprobante de la autorización falta o no es un XML bien formado.
 
-    La clave pasa a ``FALTANTE`` con motivo ``XML_INVALIDO``.
+    La clave pasa a ``MISSING`` con motivo ``INVALID_XML``.
     """

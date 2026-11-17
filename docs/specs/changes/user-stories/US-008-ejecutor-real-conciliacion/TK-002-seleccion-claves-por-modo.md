@@ -34,9 +34,9 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir una regla por modo en una tabla, sin cadenas `if/elif`.
-- [ ] **IT-02** — Excluir siempre las claves `INVÁLIDA` y evitar duplicados al reanudar.
-- [ ] **IT-03** — Escribir pruebas unitarias con claves en distintos estados para los tres modos.
+- [x] **IT-01** — Definir una regla por modo en una tabla, sin cadenas `if/elif`.
+- [x] **IT-02** — Excluir siempre las claves `INVÁLIDA` y evitar duplicados al reanudar.
+- [x] **IT-03** — Escribir pruebas unitarias con claves en distintos estados para los tres modos.
 
 ## Observaciones
 

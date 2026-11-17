@@ -1,6 +1,7 @@
 """Excepciones del dominio del trabajo de descarga: transición inválida y fallo de ejecución."""
 
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
+from sri_descargas.domain.job_models import JobSummary
 
 
 class InvalidJobTransitionError(ValueError):
@@ -13,13 +14,16 @@ class JobFailedError(Exception):
     Attributes:
         code: Código de ejecución del catálogo de errores.
         message: Mensaje en español para mostrar al contador, sin la clave del SRI.
+        summary: Resumen de lo procesado hasta el fallo, si el ejecutor lo conoce; el trabajo
+            ``FAILED`` lo conserva.
     """
 
-    def __init__(self, code: ErrorCode, message: str) -> None:
-        """Crea el fallo con su código y su mensaje."""
+    def __init__(self, code: ErrorCode, message: str, summary: JobSummary | None = None) -> None:
+        """Crea el fallo con su código, su mensaje y, si lo hay, lo procesado hasta entonces."""
         super().__init__(message)
         self.code = code
         self.message = message
+        self.summary = summary
 
 
 class InvalidDownloadRequestError(ValueError):

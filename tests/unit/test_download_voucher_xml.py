@@ -151,7 +151,7 @@ def test_message_80_leaves_the_key_missing_as_out_of_range() -> None:
 
     assert result.not_downloaded is not None
     assert result.not_downloaded.status is KeyFinalStatus.MISSING
-    assert result.not_downloaded.reason == "FUERA_DE_RANGO"
+    assert result.not_downloaded.reason == "DATE_OUT_OF_RANGE"
     assert result.not_downloaded.sri_message == message
 
 
@@ -164,7 +164,7 @@ def test_exhausted_retries_leave_the_key_missing_with_the_network_reason() -> No
     assert missing is not None
     assert (missing.status, missing.reason, missing.attempts) == (
         KeyFinalStatus.MISSING,
-        "RED_AGOTADA",
+        "RETRIES_EXHAUSTED",
         7,
     )
     assert missing.sri_message is None
@@ -179,7 +179,7 @@ def test_a_voucher_that_is_not_valid_xml_leaves_the_key_missing() -> None:
     assert result.not_downloaded is not None
     assert (result.not_downloaded.status, result.not_downloaded.reason) == (
         KeyFinalStatus.MISSING,
-        "XML_INVALIDO",
+        "INVALID_XML",
     )
     assert result.not_downloaded.attempts == 2
 
@@ -260,3 +260,25 @@ def test_execute_all_still_records_what_was_missing_when_a_key_fails_hard() -> N
         _use_case(FakeAuthorization(), store, key_states).execute_all("job-1", _RUC, keys)
 
     assert "job-1" in key_states.recorded
+
+
+def test_execute_all_reports_each_result_as_soon_as_it_is_ready() -> None:
+    keys = [_key(day=10 + n, sequence=n) for n in range(1, 4)]
+    seen: list[str] = []
+
+    results = _use_case(FakeAuthorization()).execute_all(
+        "job-1", _RUC, keys, on_result=lambda result: seen.append(result.access_key)
+    )
+
+    assert sorted(seen) == sorted(keys)
+    assert len(results) == 3
+
+
+def test_a_failure_in_the_result_callback_stops_the_work_as_a_hard_error() -> None:
+    keys = [_key(sequence=1)]
+
+    def failing(result: object) -> None:
+        raise RuntimeError("falla al guardar el estado")
+
+    with pytest.raises(RuntimeError):
+        _use_case(FakeAuthorization()).execute_all("job-1", _RUC, keys, on_result=failing)

@@ -15,6 +15,8 @@ from sri_descargas.infrastructure.config.app_settings import (
     LOGS_DIR_ENV_VARIABLE,
     OUTPUT_DIR_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
+    PROFILES_DIR_ENV_VARIABLE,
+    RUNNER_ENV_VARIABLE,
     AppSettings,
 )
 
@@ -27,6 +29,8 @@ DEPLOYMENT_VARIABLES = (
     ALLOWLIST_ENV_VARIABLE,
     OUTPUT_DIR_ENV_VARIABLE,
     LOGS_DIR_ENV_VARIABLE,
+    PROFILES_DIR_ENV_VARIABLE,
+    RUNNER_ENV_VARIABLE,
 )
 # Documentos que explican cómo se elige el ambiente (WI-004, AC-006)
 ENVIRONMENT_DOCUMENTS = (
@@ -76,7 +80,15 @@ def test_los_valores_de_despliegue_no_estan_escritos_en_el_codigo() -> None:
 def test_los_campos_de_la_configuracion_no_tienen_valor_por_defecto() -> None:
     fields = AppSettings.model_fields
 
-    assert set(fields) == {"host", "port", "allowlist_file", "output_dir", "logs_dir"}
+    assert set(fields) == {
+        "host",
+        "port",
+        "allowlist_file",
+        "output_dir",
+        "logs_dir",
+        "profiles_dir",
+        "runner",
+    }
     assert all(field.is_required() for field in fields.values())
 
 

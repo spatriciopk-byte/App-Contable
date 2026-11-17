@@ -1,11 +1,11 @@
-"""Configuración de arranque del motor: host, puerto, lista blanca y carpetas de salida y logs.
+"""Configuración de arranque del motor: host, puerto, lista blanca, carpetas y ejecutor.
 
-Ningún valor de despliegue está escrito en el código: host, puerto, archivo de lista blanca y las
-carpetas de destino y de logs se definen en ``.env.<ambiente>`` (``.env.dev``, ``.env.qa`` o
-``.env.prod``). El ambiente se elige con
-la variable ``SRI_DESCARGAS_ENV``, definida en el entorno del proceso o en el archivo
-``ambiente.env``; no hay ambiente por defecto. La precedencia es: argumento ``--port``, variable
-de entorno del proceso, ``.env`` local y ``.env.<ambiente>``.
+Ningún valor de despliegue está escrito en el código: host, puerto, archivo de lista blanca, las
+carpetas de destino, logs y perfiles del navegador y el ejecutor se definen en ``.env.<ambiente>``
+(``.env.dev``, ``.env.qa`` o ``.env.prod``). El ambiente se elige con la variable
+``SRI_DESCARGAS_ENV``, definida en el entorno del proceso o en el archivo ``ambiente.env``; no hay
+ambiente por defecto. La precedencia es: argumento ``--port``, variable de entorno del proceso,
+``.env`` local y ``.env.<ambiente>``.
 """
 
 import os
@@ -16,6 +16,8 @@ from typing import Any
 from pydantic import ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from sri_descargas.domain.enums.runner_kind_enum import RunnerKind
+
 ENV_PREFIX = "SRI_DESCARGAS_"
 ENVIRONMENT_VARIABLE = f"{ENV_PREFIX}ENV"
 HOST_ENV_VARIABLE = f"{ENV_PREFIX}HOST"
@@ -23,9 +25,12 @@ PORT_ENV_VARIABLE = f"{ENV_PREFIX}PORT"
 ALLOWLIST_ENV_VARIABLE = f"{ENV_PREFIX}ALLOWLIST_FILE"
 OUTPUT_DIR_ENV_VARIABLE = f"{ENV_PREFIX}OUTPUT_DIR"
 LOGS_DIR_ENV_VARIABLE = f"{ENV_PREFIX}LOGS_DIR"
+PROFILES_DIR_ENV_VARIABLE = f"{ENV_PREFIX}PROFILES_DIR"
+RUNNER_ENV_VARIABLE = f"{ENV_PREFIX}RUNNER"
 PORT_ARGUMENT = "--port"
 OUTPUT_DIR_ARGUMENT = "--output-dir"
 LOGS_DIR_ARGUMENT = "--logs-dir"
+PROFILES_DIR_ARGUMENT = "--profiles-dir"
 # Los nombres de ambiente son parte del contrato; sus valores viven en los archivos .env.<ambiente>
 ENVIRONMENTS = ("dev", "qa", "prod")
 LOCAL_ENV_FILE = ".env"
@@ -74,6 +79,9 @@ class AppSettings(BaseSettings):
         allowlist_file: Archivo TOML con la lista blanca de orígenes, hosts y dominios.
         output_dir: Carpeta de destino de los archivos descargados.
         logs_dir: Carpeta de los logs de la bitácora del bot.
+        profiles_dir: Carpeta de los perfiles de Edge (uno por identificación) con la sesión del
+            portal; nunca guarda la clave del SRI.
+        runner: Ejecutor de los trabajos: ``real`` (portal y web service del SRI) o ``simulado``.
     """
 
     model_config = SettingsConfigDict(
@@ -88,6 +96,8 @@ class AppSettings(BaseSettings):
     allowlist_file: Path
     output_dir: Path
     logs_dir: Path
+    profiles_dir: Path
+    runner: RunnerKind
 
     @field_validator("host", mode="before")
     @classmethod
@@ -109,6 +119,23 @@ class AppSettings(BaseSettings):
     def _validate_logs_dir(cls, value: object) -> Path:
         """Expande ``~`` y las variables de entorno y rechaza una carpeta vacía."""
         return _parse_directory(value, LOGS_DIR_ENV_VARIABLE)
+
+    @field_validator("profiles_dir", mode="before")
+    @classmethod
+    def _validate_profiles_dir(cls, value: object) -> Path:
+        """Expande ``~`` y las variables de entorno y rechaza una carpeta vacía."""
+        return _parse_directory(value, PROFILES_DIR_ENV_VARIABLE)
+
+    @field_validator("runner", mode="before")
+    @classmethod
+    def _validate_runner(cls, value: object) -> RunnerKind:
+        """Acepta ``real`` o ``simulado`` (sin distinguir mayúsculas) y rechaza otro valor."""
+        text = str(value).strip().lower()
+        try:
+            return RunnerKind(text)
+        except ValueError:
+            valid = ", ".join(kind.value for kind in RunnerKind)
+            raise ValueError(f"{RUNNER_ENV_VARIABLE} debe ser uno de: {valid}.") from None
 
     @field_validator("port", mode="before")
     @classmethod
@@ -162,7 +189,10 @@ def resolve_environment(env_file: str | Path = ENVIRONMENT_FILE) -> str:
 
 
 def _cli_overrides(
-    cli_port: str | None, cli_output_dir: str | None, cli_logs_dir: str | None
+    cli_port: str | None,
+    cli_output_dir: str | None,
+    cli_logs_dir: str | None,
+    cli_profiles_dir: str | None,
 ) -> dict[str, Any]:
     """Convierte los argumentos de línea de comandos indicados en valores de configuración."""
     overrides: dict[str, Any] = {}
@@ -172,6 +202,8 @@ def _cli_overrides(
         overrides["output_dir"] = _parse_directory(cli_output_dir, OUTPUT_DIR_ARGUMENT)
     if cli_logs_dir is not None:
         overrides["logs_dir"] = _parse_directory(cli_logs_dir, LOGS_DIR_ARGUMENT)
+    if cli_profiles_dir is not None:
+        overrides["profiles_dir"] = _parse_directory(cli_profiles_dir, PROFILES_DIR_ARGUMENT)
     return overrides
 
 
@@ -180,6 +212,7 @@ def load_app_settings(
     env_files: Sequence[str | Path] | None = None,
     cli_output_dir: str | None = None,
     cli_logs_dir: str | None = None,
+    cli_profiles_dir: str | None = None,
 ) -> AppSettings:
     """Resuelve la configuración: argumento, entorno, ``.env`` local y ``.env.<ambiente>``.
 
@@ -189,6 +222,7 @@ def load_app_settings(
             ``.env.<ambiente>`` y ``.env`` de la carpeta de ejecución.
         cli_output_dir: Valor del argumento ``--output-dir``, o ``None`` si no se indicó.
         cli_logs_dir: Valor del argumento ``--logs-dir``, o ``None`` si no se indicó.
+        cli_profiles_dir: Valor del argumento ``--profiles-dir``, o ``None`` si no se indicó.
 
     Returns:
         La configuración resuelta.
@@ -207,7 +241,7 @@ def load_app_settings(
         files = (environment_file, LOCAL_ENV_FILE)
     arguments: dict[str, Any] = {"_env_file": tuple(files)}
     try:
-        arguments.update(_cli_overrides(cli_port, cli_output_dir, cli_logs_dir))
+        arguments.update(_cli_overrides(cli_port, cli_output_dir, cli_logs_dir, cli_profiles_dir))
         return AppSettings(**arguments)
     except ValidationError as error:
         raise SettingsError(_first_message(error, environment_file)) from error

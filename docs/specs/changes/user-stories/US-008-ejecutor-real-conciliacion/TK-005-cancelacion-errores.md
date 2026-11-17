@@ -37,10 +37,10 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Cerrar la sesión y el navegador en todos los caminos de salida del ejecutor.
-- [ ] **IT-02** — Conservar el estado de las claves ya descargadas ante cancelación o parada.
-- [ ] **IT-03** — Convertir un error de escritura en `FAILED` con `STORAGE_ERROR` y mensaje en español.
-- [ ] **IT-04** — Escribir pruebas unitarias de cancelación, parada y error de disco.
+- [x] **IT-01** — Cerrar la sesión y el navegador en todos los caminos de salida del ejecutor.
+- [x] **IT-02** — Conservar el estado de las claves ya descargadas ante cancelación o parada.
+- [x] **IT-03** — Convertir un error de escritura en `FAILED` con `STORAGE_ERROR` y mensaje en español.
+- [x] **IT-04** — Escribir pruebas unitarias de cancelación, parada y error de disco.
 
 ## Observaciones
 

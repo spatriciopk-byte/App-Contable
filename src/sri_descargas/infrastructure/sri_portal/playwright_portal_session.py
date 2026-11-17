@@ -15,7 +15,7 @@ from typing import Any, cast
 
 from playwright.sync_api import Page, sync_playwright
 
-from sri_descargas.application.ports.job_runner import ProgressReporter
+from sri_descargas.application.ports.job_runner import ProgressReporter, StepRecordingReporter
 from sri_descargas.domain.portal_credentials import PortalCredentials
 from sri_descargas.infrastructure.sri_portal.captcha_waiter import CaptchaWaiter
 from sri_descargas.infrastructure.sri_portal.portal_login import (
@@ -86,9 +86,10 @@ class PlaywrightPortalSession[PageT: LoginPage]:
             profiles_dir: Carpeta donde vive un perfil de Edge por identificación.
             browser_factory: Abre el navegador con un perfil; por defecto, Edge con Playwright.
                 Se inyecta para probar la sesión sin abrir un navegador.
-            step_recorder: Registra cada paso en la bitácora; opcional.
+            step_recorder: Registra cada paso en la bitácora; si falta, se usa el del reportero del
+                trabajo cuando este puede registrar pasos.
             captcha_waiter: Espera el captcha; por defecto, 5 minutos con el reloj del sistema
-                que registra sus pasos con ``step_recorder``.
+                que registra sus pasos igual que la sesión.
             page_hook: Contexto que se abre con la página mientras el navegador está abierto; el
                 capturador de pantalla de la bitácora lo usa para adjuntar la página.
         """
@@ -97,7 +98,7 @@ class PlaywrightPortalSession[PageT: LoginPage]:
             "Callable[[Path], AbstractContextManager[PageT]]", launch_edge
         )
         self._record = step_recorder
-        self._captcha = captcha_waiter or CaptchaWaiter(SystemClock(), record=step_recorder)
+        self._captcha = captcha_waiter
         self._page_hook = page_hook
 
     def open(
@@ -112,10 +113,14 @@ class PlaywrightPortalSession[PageT: LoginPage]:
     ) -> Iterator[PageT]:
         """Abre el perfil de la identificación, inicia sesión si hace falta y cierra al salir."""
         profile = self._profiles_dir / profile_folder_name(credentials.identification)
+        record = self._record
+        if record is None and isinstance(reporter, StepRecordingReporter):
+            record = reporter.record_step
+        captcha = self._captcha or CaptchaWaiter(SystemClock(), record=record)
         with ExitStack() as stack:
             page = stack.enter_context(self._browser_factory(profile))
             if self._page_hook is not None:
                 stack.enter_context(self._page_hook(page))
-            ensure_logged_in(page, credentials, self._record)
-            self._captcha.wait_if_present(page, reporter)
+            ensure_logged_in(page, credentials, record)
+            captcha.wait_if_present(page, reporter)
             yield page

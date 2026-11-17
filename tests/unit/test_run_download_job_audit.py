@@ -4,9 +4,14 @@ from threading import Event
 
 import pytest
 
-from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter
+from sri_descargas.application.ports.job_runner import (
+    CancelSignal,
+    ProgressReporter,
+    StepRecordingReporter,
+)
 from sri_descargas.application.use_cases.run_download_job import RunDownloadJob
 from sri_descargas.domain.download_job import DownloadJob
+from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.job_status_enum import JobStatus
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
@@ -105,5 +110,28 @@ def test_without_audit_log_the_job_runs_as_before() -> None:
     job = make_job()
 
     RunDownloadJob(ScriptedRunner(result=summary()), FixedClock()).execute(job, Event())
+
+    assert job.status is JobStatus.COMPLETED
+
+
+def test_the_runner_can_record_its_steps_through_the_reporter() -> None:
+    audit = RecordingAuditLog()
+
+    def script(job: DownloadJob, reporter: ProgressReporter) -> None:
+        assert isinstance(reporter, StepRecordingReporter)
+        reporter.record_step(5, "descarga-xml", AuditStatus.OK, "20 claves")
+
+    _run(ScriptedRunner(script=script), audit)
+
+    assert audit.recorded == [("a3f9c2d1", 5, "descarga-xml", AuditStatus.OK, "20 claves")]
+
+
+def test_recording_a_step_without_an_audit_log_does_nothing() -> None:
+    def script(job: DownloadJob, reporter: ProgressReporter) -> None:
+        assert isinstance(reporter, StepRecordingReporter)
+        reporter.record_step(5, "descarga-xml", AuditStatus.OK, "20 claves")
+
+    job = make_job()
+    RunDownloadJob(ScriptedRunner(script=script), FixedClock()).execute(job, Event())
 
     assert job.status is JobStatus.COMPLETED
