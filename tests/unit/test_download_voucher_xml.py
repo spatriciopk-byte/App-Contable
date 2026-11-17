@@ -151,7 +151,7 @@ def test_message_80_leaves_the_key_missing_as_out_of_range() -> None:
 
     assert result.not_downloaded is not None
     assert result.not_downloaded.status is KeyFinalStatus.MISSING
-    assert result.not_downloaded.reason == "FUERA_DE_RANGO"
+    assert result.not_downloaded.reason == "DATE_OUT_OF_RANGE"
     assert result.not_downloaded.sri_message == message
 
 
@@ -164,7 +164,7 @@ def test_exhausted_retries_leave_the_key_missing_with_the_network_reason() -> No
     assert missing is not None
     assert (missing.status, missing.reason, missing.attempts) == (
         KeyFinalStatus.MISSING,
-        "RED_AGOTADA",
+        "RETRIES_EXHAUSTED",
         7,
     )
     assert missing.sri_message is None
@@ -179,7 +179,7 @@ def test_a_voucher_that_is_not_valid_xml_leaves_the_key_missing() -> None:
     assert result.not_downloaded is not None
     assert (result.not_downloaded.status, result.not_downloaded.reason) == (
         KeyFinalStatus.MISSING,
-        "XML_INVALIDO",
+        "INVALID_XML",
     )
     assert result.not_downloaded.attempts == 2
 

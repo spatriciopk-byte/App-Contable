@@ -107,7 +107,7 @@ def test_message_80_leaves_the_key_missing_as_out_of_range(tmp_path: Path) -> No
 
     missing = result.not_downloaded
     assert missing is not None
-    assert (missing.status, missing.reason) == (KeyFinalStatus.MISSING, "FUERA_DE_RANGO")
+    assert (missing.status, missing.reason) == (KeyFinalStatus.MISSING, "DATE_OUT_OF_RANGE")
     assert missing.sri_message is not None
     assert missing.sri_message.identifier == "80"
 
@@ -121,7 +121,7 @@ def test_a_response_without_authorizations_leaves_the_key_missing_as_not_found(
     result = _Setup(tmp_path).download(KEYS["autorizado_v110"])
 
     assert result.not_downloaded is not None
-    assert result.not_downloaded.reason == "NO_ENCONTRADO"
+    assert result.not_downloaded.reason == "NOT_FOUND"
 
 
 @respx.mock
@@ -150,7 +150,7 @@ def test_when_the_retries_run_out_the_key_is_missing_with_the_network_reason(
     assert missing is not None
     assert (missing.status, missing.reason, missing.attempts) == (
         KeyFinalStatus.MISSING,
-        "RED_AGOTADA",
+        "RETRIES_EXHAUSTED",
         7,
     )
     assert route.call_count == 7

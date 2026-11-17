@@ -55,7 +55,7 @@ def test_a_rejection_with_message_80_is_missing_because_it_is_out_of_range() -> 
     )
 
     assert result.status is KeyFinalStatus.MISSING
-    assert result.reason == MissingReason.OUT_OF_RANGE.value == "FUERA_DE_RANGO"
+    assert result.reason == MissingReason.OUT_OF_RANGE.value == "DATE_OUT_OF_RANGE"
     assert result.sri_message is not None
     assert (result.sri_message.identifier, result.sri_message.additional_info) == (
         "80",
@@ -82,7 +82,7 @@ def test_a_response_without_authorizations_is_missing_because_it_was_not_found()
     result = classify_authorization(parse_response(load_soap("sin_resultados.xml").encode()))
 
     assert result.status is KeyFinalStatus.MISSING
-    assert result.reason == MissingReason.NOT_FOUND.value == "NO_ENCONTRADO"
+    assert result.reason == MissingReason.NOT_FOUND.value == "NOT_FOUND"
     assert result.sri_message is None
 
 
@@ -93,7 +93,7 @@ def test_an_authorized_response_without_a_voucher_is_missing_because_the_xml_is_
     result = classify_authorization(_response("AUTORIZADO", voucher))
 
     assert result.status is KeyFinalStatus.MISSING
-    assert result.reason == MissingReason.INVALID_XML.value == "XML_INVALIDO"
+    assert result.reason == MissingReason.INVALID_XML.value == "INVALID_XML"
 
 
 def test_the_first_sri_message_is_kept_when_there_are_several() -> None:
