@@ -130,8 +130,26 @@ updated: "2026-11-18 14:00"
 
 ### TK-005: Cancelación y errores de ejecución con cierre de recursos
 
-<!-- unit:id=TK-005 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-005 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 17:20
+**Finalizado:** 2026-11-18 17:50
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ tests/unit/test_real_job_runner_shutdown.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- No hizo falta código nuevo de `src/`: el cierre del navegador (`with self._session.open(...)`), el guardado de cada clave en cuanto termina y el `STORAGE_ERROR` ya salían del diseño de TK-003 y de `XmlVoucherStore`/`RunDownloadJob`; esta tarea los fija con pruebas de cancelación, parada del servidor y errores.
+
+**Decisiones adicionales:**
+- Un login rechazado, un fallo del listado o un error de escritura terminan el trabajo en `FAILED` con su código y descartan la clave del SRI; hoy `RunDownloadJob` no adjunta el resumen parcial a un trabajo `FAILED` (el estado de las claves ya descargadas sí queda guardado y alimenta la siguiente ejecución).
+- Un error inesperado al descargar termina en `INTERNAL_ERROR` con un mensaje fijo que no contiene el detalle (ni la clave del SRI).
+- La prueba de la parada del servidor usa un doble de consulta que bloquea la primera clave hasta que llega la parada; accede al descargador del ejecutor por un atributo privado, solo en la prueba.
+
 
 ### TK-006: Composición en create_app, reintento con estado real y prueba de integración
 
