@@ -61,8 +61,29 @@ updated: "2026-11-17 17:00"
 
 ### TK-003: Lectura del listado .txt del portal
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 18:00
+**Finalizado:** 2026-11-17 18:30
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/voucher_listing.py
+~ src/sri_descargas/domain/access_key.py
++ tests/unit/test_voucher_listing.py
++ tests/unit/listing_support.py
++ tests/integration/fixtures/listados/facturas_ficticias_2026-10.txt
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+
+**Decisiones adicionales:**
+- El tipo de cada clave se toma de los dígitos 9 y 10 de la propia clave (`voucher_type_code`, añadido a `access_key.py`), no del texto de la columna `TIPO_COMPROBANTE`, que es una etiqueta del portal sin mapeo definido.
+- El encabezado exige las 12 columnas esperadas pero tolera columnas adicionales; si falta alguna lanza `ListingFormatError` (el formato del portal cambió). Un archivo vacío o con solo el encabezado es 0 comprobantes, no un error.
+- Las filas sin clave se descartan y no cuentan en `row_count`; una clave repetida se cuenta en `duplicates`, sea válida o inválida.
+- El fixture `facturas_ficticias_2026-10.txt` es sintético (emisor 9999999999001, receptor 0999999999, claves generadas por `access_key_support`); no se copió nada de `salida/` de LAB-002, que tiene datos reales. La deduplicación entre listados de distintos meses la hará el caso de uso (TK-004).
 
 ### TK-004: Caso de uso FetchVoucherListings: recorrido del período y listado original
 

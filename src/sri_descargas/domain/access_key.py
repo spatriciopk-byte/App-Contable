@@ -62,3 +62,14 @@ def issue_month(access_key: str) -> str:
         ValueError: Si la clave no tiene 49 dígitos o su fecha no existe.
     """
     return f"{issue_date(access_key):%Y-%m}"
+
+
+def voucher_type_code(access_key: str) -> str:
+    """Devuelve el código del tipo de comprobante que indican los dígitos 9 y 10 de la clave.
+
+    Raises:
+        ValueError: Si no es una clave de 49 dígitos.
+    """
+    if len(access_key) != ACCESS_KEY_LENGTH or not _is_ascii_digits(access_key):
+        raise ValueError("La clave de acceso debe tener 49 dígitos.")
+    return access_key[_ISSUE_DATE_DIGITS : _ISSUE_DATE_DIGITS + 2]
