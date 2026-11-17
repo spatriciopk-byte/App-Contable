@@ -1,0 +1,148 @@
+"""Lectura del listado ``.txt`` del portal: claves válidas, inválidas y duplicadas.
+
+El listado llega separado por tabulaciones, en Latin-1, con un encabezado de 12 columnas. De cada
+fila se toma la clave de acceso: la inválida (49 dígitos y módulo 11) se marca ``INVALID`` y la
+válida se registra una sola vez con su tipo y su mes de emisión, el que indica la propia clave
+(BR-04), sin importar en qué listado mensual apareció. Un listado vacío no es un error.
+"""
+
+from dataclasses import dataclass
+
+from sri_descargas.domain.access_key import (
+    ACCESS_KEY_LENGTH,
+    is_valid_access_key,
+    issue_month,
+    voucher_type_code,
+)
+from sri_descargas.domain.enums.key_final_status_enum import KeyFinalStatus
+from sri_descargas.domain.job_models import NotDownloadedKey
+
+LISTING_ENCODING = "latin-1"
+KEY_COLUMN = "CLAVE_ACCESO"
+LISTING_COLUMNS = (
+    "RUC_EMISOR",
+    "RAZON_SOCIAL_EMISOR",
+    "TIPO_COMPROBANTE",
+    "SERIE_COMPROBANTE",
+    KEY_COLUMN,
+    "FECHA_AUTORIZACION",
+    "FECHA_EMISION",
+    "IDENTIFICACION_RECEPTOR",
+    "VALOR_SIN_IMPUESTOS",
+    "IVA",
+    "IMPORTE_TOTAL",
+    "NUMERO_DOCUMENTO_MODIFICADO",
+)
+_SEPARATOR = "\t"
+_INVALID_REASON = (
+    f"Clave de acceso inválida: debe tener {ACCESS_KEY_LENGTH} dígitos y un dígito verificador "
+    "correcto."
+)
+
+
+class ListingFormatError(ValueError):
+    """El listado del portal no tiene el encabezado esperado; el formato del portal cambió."""
+
+
+@dataclass(frozen=True)
+class ListedKey:
+    """Clave de acceso válida del listado, con su tipo y su mes de emisión.
+
+    Attributes:
+        access_key: Clave de acceso de 49 dígitos.
+        voucher_type: Código del tipo de comprobante que indica la propia clave (``01``...).
+        issue_month: Mes de emisión ``AAAA-MM`` que indica la propia clave.
+    """
+
+    access_key: str
+    voucher_type: str
+    issue_month: str
+
+
+@dataclass(frozen=True)
+class ParsedListing:
+    """Resultado de leer un listado.
+
+    Attributes:
+        valid_keys: Claves válidas, cada una una sola vez y en el orden del listado.
+        invalid_keys: Claves inválidas con estado ``INVALID``, cada una una sola vez.
+        duplicates: Filas con una clave que ya había aparecido en el listado.
+        row_count: Filas con clave, repetidas incluidas.
+    """
+
+    valid_keys: tuple[ListedKey, ...]
+    invalid_keys: tuple[NotDownloadedKey, ...]
+    duplicates: int
+    row_count: int
+
+
+def _invalid_key(access_key: str) -> NotDownloadedKey:
+    """Crea el registro de una clave inválida, sin tipo ni fecha si no se pueden leer de ella."""
+    well_formed = (
+        len(access_key) == ACCESS_KEY_LENGTH and access_key.isascii() and access_key.isdigit()
+    )
+    return NotDownloadedKey(
+        access_key=access_key,
+        voucher_type=voucher_type_code(access_key) if well_formed else None,
+        issue_date=None,
+        status=KeyFinalStatus.INVALID,
+        reason=_INVALID_REASON,
+        sri_message=None,
+        attempts=0,
+    )
+
+
+def _key_index(header: str) -> int:
+    """Valida el encabezado de 12 columnas y devuelve la posición de la clave de acceso.
+
+    Raises:
+        ListingFormatError: Si falta alguna de las columnas esperadas.
+    """
+    columns = [column.strip() for column in header.split(_SEPARATOR)]
+    missing = [column for column in LISTING_COLUMNS if column not in columns]
+    if missing:
+        raise ListingFormatError(
+            "El listado del portal no tiene las columnas esperadas; falta: "
+            + ", ".join(missing)
+            + "."
+        )
+    return columns.index(KEY_COLUMN)
+
+
+def parse_listing(content: bytes) -> ParsedListing:
+    """Lee el listado del portal y clasifica sus claves.
+
+    Args:
+        content: Bytes del ``.txt`` tal como llegó; vacío si el portal no devolvió nada.
+
+    Returns:
+        Las claves válidas (una vez cada una), las inválidas y los conteos.
+
+    Raises:
+        ListingFormatError: Si el encabezado no trae las 12 columnas esperadas.
+    """
+    lines = [line for line in content.decode(LISTING_ENCODING).splitlines() if line.strip()]
+    if not lines:
+        return ParsedListing((), (), 0, 0)
+    index = _key_index(lines[0])
+    seen: set[str] = set()
+    valid: list[ListedKey] = []
+    invalid: list[NotDownloadedKey] = []
+    duplicates = row_count = 0
+    for line in lines[1:]:
+        fields = line.split(_SEPARATOR)
+        access_key = fields[index].strip() if index < len(fields) else ""
+        if not access_key:
+            continue
+        row_count += 1
+        if access_key in seen:
+            duplicates += 1
+            continue
+        seen.add(access_key)
+        if is_valid_access_key(access_key):
+            valid.append(
+                ListedKey(access_key, voucher_type_code(access_key), issue_month(access_key))
+            )
+        else:
+            invalid.append(_invalid_key(access_key))
+    return ParsedListing(tuple(valid), tuple(invalid), duplicates, row_count)

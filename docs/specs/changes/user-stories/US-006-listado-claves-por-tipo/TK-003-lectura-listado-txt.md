@@ -37,12 +37,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Leer el listado con codificación Latin-1 y separador de tabulación, validando el encabezado de 12 columnas.
-- [ ] **IT-02** — Extraer `CLAVE_ACCESO` y el tipo de cada fila; descartar filas sin clave.
-- [ ] **IT-03** — Marcar `INVÁLIDA` las claves inválidas y registrar una sola vez cada válida.
+- [x] **IT-01** — Leer el listado con codificación Latin-1 y separador de tabulación, validando el encabezado de 12 columnas.
+- [x] **IT-02** — Extraer `CLAVE_ACCESO` y el tipo de cada fila; descartar filas sin clave.
+- [x] **IT-03** — Marcar `INVÁLIDA` las claves inválidas y registrar una sola vez cada válida.
   Una misma clave no se registra dos veces para el mismo cliente.
-- [ ] **IT-04** — Asignar a cada clave el mes de emisión que indica la propia clave.
-- [ ] **IT-05** — Escribir pruebas unitarias con listados anonimizados que incluyan duplicadas, inválidas y vacíos.
+- [x] **IT-04** — Asignar a cada clave el mes de emisión que indica la propia clave.
+- [x] **IT-05** — Escribir pruebas unitarias con listados anonimizados que incluyan duplicadas, inválidas y vacíos.
   Los fixtures no contienen datos reales (LOPDP).
 
 ## Observaciones

@@ -41,11 +41,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir el puerto `ListingFetcher` que recibe `VoucherType`, año, mes y día y devuelve el listado.
-- [ ] **IT-02** — Crear el registro de tipos con el mapeo código del portal ↔ `VoucherType` y la lista de habilitados.
+- [x] **IT-01** — Definir el puerto `ListingFetcher` que recibe `VoucherType`, año, mes y día y devuelve el listado.
+- [x] **IT-02** — Crear el registro de tipos con el mapeo código del portal ↔ `VoucherType` y la lista de habilitados.
   Agregar un tipo es registrarlo; no hay `if/elif` por tipo.
-- [ ] **IT-03** — Habilitar solo `01` y rechazar los demás con un error en español sin abrir el portal.
-- [ ] **IT-04** — Escribir pruebas unitarias del mapeo, de lo habilitado y del rechazo.
+- [x] **IT-03** — Habilitar solo `01` y rechazar los demás con un error en español sin abrir el portal.
+- [x] **IT-04** — Escribir pruebas unitarias del mapeo, de lo habilitado y del rechazo.
 
 ## Observaciones
 

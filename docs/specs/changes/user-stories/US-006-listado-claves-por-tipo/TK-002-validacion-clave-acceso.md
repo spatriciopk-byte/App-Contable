@@ -34,10 +34,10 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar la validación de 49 dígitos numéricos y del dígito verificador módulo 11.
-- [ ] **IT-02** — Calcular el mes de emisión `AAAA-MM` de los dígitos 1–8 (reutilizar la función de US-007 si ya existe).
+- [x] **IT-01** — Implementar la validación de 49 dígitos numéricos y del dígito verificador módulo 11.
+- [x] **IT-02** — Calcular el mes de emisión `AAAA-MM` de los dígitos 1–8 (reutilizar la función de US-007 si ya existe).
   Coordinar con US-007 TK-004 para no duplicar.
-- [ ] **IT-03** — Escribir pruebas unitarias con claves válidas, de longitud incorrecta y con dígito verificador inválido.
+- [x] **IT-03** — Escribir pruebas unitarias con claves válidas, de longitud incorrecta y con dígito verificador inválido.
 
 ## Observaciones
 
