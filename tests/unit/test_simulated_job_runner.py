@@ -2,6 +2,8 @@
 
 from threading import Event
 
+from sri_descargas.domain.enums.job_kind_enum import JobKind
+from sri_descargas.domain.enums.key_final_status_enum import KeyFinalStatus
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
 from sri_descargas.domain.job_models import Progress
 from sri_descargas.infrastructure.simulation.simulated_job_runner import SimulatedJobRunner
@@ -68,3 +70,41 @@ def test_sin_claves_termina_sin_descargar_nada() -> None:
     )
 
     assert (summary.totals.listed, summary.totals.downloaded) == (0, 0)
+
+
+def test_si_se_cancela_antes_de_empezar_no_informa_ningun_paso() -> None:
+    cancel = Event()
+    cancel.set()
+    reporter = RecordingReporter()
+
+    summary = SimulatedJobRunner(keys=5, tick_seconds=0, sleep=lambda _: None).run(
+        make_job(), reporter, cancel
+    )
+
+    assert reporter.reports == []
+    assert (summary.totals.downloaded, summary.totals.missing) == (0, 5)
+
+
+def test_un_reintento_no_inicia_sesion_y_consulta_solo_sus_claves() -> None:
+    job = make_job(JobKind.RETRY)
+    job.keys_to_query = ("a" * 49, "b" * 49)
+    reporter = RecordingReporter()
+
+    summary = SimulatedJobRunner(keys=20, tick_seconds=0, sleep=lambda _: None).run(
+        job, reporter, Event()
+    )
+
+    steps = [report.step for report in reporter.reports]
+    assert ProgressStep.LOGGING_IN not in steps
+    assert (summary.totals.listed, summary.totals.downloaded, summary.totals.missing) == (2, 2, 0)
+
+
+def test_las_claves_no_procesadas_al_cancelar_se_informan_como_faltante() -> None:
+    cancel = Event()
+    cancel.set()
+
+    summary = SimulatedJobRunner(keys=3, tick_seconds=0, sleep=lambda _: None).run(
+        make_job(), RecordingReporter(), cancel
+    )
+
+    assert [key.status for key in summary.not_downloaded] == [KeyFinalStatus.MISSING] * 3

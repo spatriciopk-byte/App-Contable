@@ -29,8 +29,8 @@ La API se construye por historias de usuario; cada endpoint aparece en este manu
 | `GET /health` | [US-001](../specs/changes/user-stories/US-001-api-local-token-errores/README.md) | Disponible |
 | `POST /v1/downloads` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Disponible |
 | `GET /v1/downloads/{job_id}` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Disponible |
-| `DELETE /v1/downloads/{job_id}` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Por implementar |
-| `POST /v1/downloads/{job_id}/retry` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Por implementar |
+| `DELETE /v1/downloads/{job_id}` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Disponible |
+| `POST /v1/downloads/{job_id}/retry` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Disponible |
 
 Al implementar cada historia se cambia su estado a `Disponible` y se agregan los ejemplos verificados.
 
@@ -321,6 +321,19 @@ Ejemplo del campo `error` de un trabajo `FAILED`:
 | `404` | El `job_id` no existe | Error `JOB_NOT_FOUND` |
 | `409` | El trabajo ya terminó (`COMPLETED`, `FAILED` o `CANCELLED`) | Error `JOB_ALREADY_FINISHED` |
 
+**Ejemplo de petición:**
+
+```bash
+curl -X DELETE http://127.0.0.1:8765/v1/downloads/3f1c9b2e-7a4d-4c1e-9b8a-2d6f0e5a1c34   -H "Authorization: Bearer mi-token"
+```
+
+La respuesta `200` tiene la misma forma que la de la sección 6.3, con `status` en `CANCELLED` y `summary` con lo
+que se alcanzó a procesar. Responde cuando el trabajo ya se detuvo. Si el trabajo ya había terminado (`409`
+`JOB_ALREADY_FINISHED`) no hay nada que cancelar: consúltelo con `GET`.
+
+También se cancela el trabajo activo cuando se detiene el servidor; queda en `CANCELLED` y se registra como
+interrumpido en la bitácora.
+
 ### 6.5 `POST /v1/downloads/{job_id}/retry` — Reintentar claves faltantes
 
 **Para qué sirve:** volver a consultar solo las claves que quedaron `FALTANTE` en un trabajo terminado. Crea un
@@ -335,6 +348,26 @@ Sin cuerpo.
 | `404` | El `job_id` no existe | Error `JOB_NOT_FOUND` |
 | `409` | Hay un trabajo activo | Error `JOB_IN_PROGRESS` con su avance |
 | `409` | El trabajo no tiene claves faltantes | Error `JOB_NOT_RETRYABLE` |
+
+**Ejemplo de petición:**
+
+```bash
+curl -X POST http://127.0.0.1:8765/v1/downloads/3f1c9b2e-7a4d-4c1e-9b8a-2d6f0e5a1c34/retry   -H "Authorization: Bearer mi-token"
+```
+
+```json
+{
+  "job_id": "9b7e4a10-2c3d-4f5e-8a6b-1c2d3e4f5a6b",
+  "status": "QUEUED",
+  "effective_date_from": "2026-01-01",
+  "effective_date_to": "2026-11-16"
+}
+```
+
+El trabajo nuevo tiene `kind = RETRY`, `retry_of` con el `job_id` original y `download_mode = FAILED_ONLY`; hereda el
+rango y los tipos del original y consulta solo sus claves `FALTANTE` (las `DESCARGADO`, `NO_AUTORIZADO` o
+`INVÁLIDA` no se vuelven a consultar). El original no cambia. Si el trabajo indicado aún no terminó, o hay otro
+trabajo activo, responde `409` `JOB_IN_PROGRESS`.
 
 ## 7. Estados y modos
 

@@ -1,5 +1,6 @@
 """Dobles de prueba compartidos: reloj fijo, ejecutor simulado y programador síncrono."""
 
+import threading
 from datetime import UTC, date, datetime, timedelta
 
 from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter
@@ -37,9 +38,17 @@ class RecordingScheduler:
     def __init__(self) -> None:
         """Empieza sin trabajos programados."""
         self.scheduled: list[DownloadJob] = []
+        self.cancelled: list[str] = []
+        self.shutdowns = 0
 
     def schedule(self, job: DownloadJob) -> None:
         self.scheduled.append(job)
+
+    def cancel(self, job_id: str) -> None:
+        self.cancelled.append(job_id)
+
+    def shutdown(self) -> None:
+        self.shutdowns += 1
 
 
 def summary(missing: int = 0) -> JobSummary:
@@ -62,4 +71,21 @@ class ScriptedRunner:
         self.calls.append((job, cancel))
         if callable(self._script):
             self._script(job, reporter)
+        return self._result
+
+
+class BlockingRunner:
+    """Ejecutor simulado que espera la señal de cancelación y entonces devuelve su resumen."""
+
+    def __init__(self, result: JobSummary | None = None) -> None:
+        """Recibe el resumen que devuelve al detenerse."""
+        self._result = result or summary()
+        self.started = threading.Event()
+        self.saw_cancel = False
+
+    def run(self, job: DownloadJob, reporter: ProgressReporter, cancel: CancelSignal) -> JobSummary:
+        self.started.set()
+        while not cancel.is_set():
+            threading.Event().wait(0.005)
+        self.saw_cancel = True
         return self._result

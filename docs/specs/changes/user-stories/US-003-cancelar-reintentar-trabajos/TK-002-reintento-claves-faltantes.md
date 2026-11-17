@@ -42,11 +42,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir el puerto `KeyStateRepository` con la consulta de claves `FALTANTE` de un trabajo.
+- [x] **IT-01** — Definir el puerto `KeyStateRepository` con la consulta de claves `FALTANTE` de un trabajo.
   La persistencia real llegará con las historias de descarga; aquí basta la implementación en memoria.
-- [ ] **IT-02** — Implementar `RetryMissingKeys` reutilizando la creación de trabajos de `CreateDownloadJob`.
+- [x] **IT-02** — Implementar `RetryMissingKeys` reutilizando la creación de trabajos de `CreateDownloadJob`.
   El trabajo nuevo lleva `kind = RETRY`, `retry_of` y las claves a consultar; no reabre el original.
-- [ ] **IT-03** — Garantizar que el reintento no pide ni almacena la clave del SRI ni abre el portal.
-- [ ] **IT-04** — Rechazar el reintento sin faltantes, con otro trabajo activo o con un trabajo desconocido.
+- [x] **IT-03** — Garantizar que el reintento no pide ni almacena la clave del SRI ni abre el portal.
+- [x] **IT-04** — Rechazar el reintento sin faltantes, con otro trabajo activo o con un trabajo desconocido.
   `JOB_NOT_RETRYABLE`, `JOB_IN_PROGRESS` (con avance) y `JOB_NOT_FOUND`.
-- [ ] **IT-05** — Escribir pruebas unitarias: solo se consultan claves `FALTANTE` (0 consultas para `DESCARGADO`, `NO_AUTORIZADO` o `INVÁLIDA`).
+- [x] **IT-05** — Escribir pruebas unitarias: solo se consultan claves `FALTANTE` (0 consultas para `DESCARGADO`, `NO_AUTORIZADO` o `INVÁLIDA`).

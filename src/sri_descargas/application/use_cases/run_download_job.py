@@ -10,6 +10,7 @@ from dataclasses import replace
 
 from sri_descargas.application.ports.clock import Clock
 from sri_descargas.application.ports.job_runner import CancelSignal, JobRunner, ProgressReporter
+from sri_descargas.application.ports.key_state_repository import KeyStateRepository
 from sri_descargas.domain.download_job import DownloadJob
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
@@ -46,13 +47,16 @@ class JobProgressReporter:
 class RunDownloadJob:
     """Ejecuta un trabajo con el ``JobRunner`` y lo deja en su estado final."""
 
-    def __init__(self, runner: JobRunner, clock: Clock) -> None:
-        """Recibe el ejecutor y el reloj."""
+    def __init__(
+        self, runner: JobRunner, clock: Clock, key_states: KeyStateRepository | None = None
+    ) -> None:
+        """Recibe el ejecutor, el reloj y, si se desea, dónde guardar las claves sin descargar."""
         self._runner = runner
         self._clock = clock
+        self._key_states = key_states
 
     def execute(self, job: DownloadJob, cancel: CancelSignal) -> None:
-        """Inicia el trabajo, lo ejecuta y lo deja ``COMPLETED`` o ``FAILED``."""
+        """Inicia el trabajo, lo ejecuta y lo deja ``COMPLETED``, ``FAILED`` o ``CANCELLED``."""
         job.start(self._clock.now())
         reporter: ProgressReporter = JobProgressReporter(job, self._clock)
         try:
@@ -63,11 +67,27 @@ class RunDownloadJob:
             _LOGGER.error("Error inesperado en el trabajo %s: %s", job.job_id, type(error).__name__)
             self._fail(job, JobError(ErrorCode.INTERNAL_ERROR, _INTERNAL_ERROR_MESSAGE))
         else:
-            self._complete(job, summary)
+            if cancel.is_set():
+                self._cancel(job, summary)
+            else:
+                self._complete(job, summary)
+            self._record_keys(job)
+
+    def _record_keys(self, job: DownloadJob) -> None:
+        """Guarda las claves sin descargar del trabajo para poder reintentarlas."""
+        if self._key_states is not None and job.summary is not None:
+            self._key_states.record(job.job_id, job.summary.not_downloaded)
 
     def _finish_progress(self, job: DownloadJob, message: str) -> None:
         """Deja el paso del trabajo en ``FINISHED`` antes de pasar a un estado final."""
         job.update_progress(replace(job.progress, step=ProgressStep.FINISHED, message=message))
+
+    def _cancel(self, job: DownloadJob, summary: JobSummary) -> None:
+        """Termina el trabajo como cancelado con lo procesado hasta detenerse."""
+        if job.status.is_final:  # ya se canceló desde fuera si el ejecutor tardó en responder
+            return
+        self._finish_progress(job, "La descarga se canceló.")
+        job.cancel(summary, self._clock.now())
 
     def _complete(self, job: DownloadJob, summary: JobSummary) -> None:
         """Termina el trabajo con el resumen del ejecutor."""
