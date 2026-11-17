@@ -37,12 +37,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Abrir Edge con un perfil persistente por identificación, sin gestor de contraseñas ni autocompletado.
+- [x] **IT-01** — Abrir Edge con un perfil persistente por identificación, sin gestor de contraseñas ni autocompletado.
   El perfil no guarda la clave del SRI.
-- [ ] **IT-02** — Reutilizar la sesión si no aparece el formulario de inicio de sesión al abrir «Comprobantes electrónicos recibidos».
-- [ ] **IT-03** — Iniciar sesión con identificación y clave en un solo intento; si el portal rechaza, lanzar `SRI_CREDENTIALS_REJECTED` con mensaje en español sin reintentar.
-- [ ] **IT-04** — Cerrar el navegador y liberar la sesión al terminar, fallar o cancelarse el trabajo.
-- [ ] **IT-05** — Aislar las decisiones (sesión vigente, rechazo) en funciones puras y probarlas con una página simulada.
+- [x] **IT-02** — Reutilizar la sesión si no aparece el formulario de inicio de sesión al abrir «Comprobantes electrónicos recibidos».
+- [x] **IT-03** — Iniciar sesión con identificación y clave en un solo intento; si el portal rechaza, lanzar `SRI_CREDENTIALS_REJECTED` con mensaje en español sin reintentar.
+- [x] **IT-04** — Cerrar el navegador y liberar la sesión al terminar, fallar o cancelarse el trabajo.
+- [x] **IT-05** — Aislar las decisiones (sesión vigente, rechazo) en funciones puras y probarlas con una página simulada.
   El adaptador con el portal real queda fuera de la cobertura por configuración del proyecto; se verifica a mano con el LAB-002.
 
 ## Observaciones

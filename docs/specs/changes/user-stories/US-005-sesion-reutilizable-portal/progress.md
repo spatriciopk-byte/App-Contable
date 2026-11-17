@@ -59,8 +59,28 @@ updated: "2026-11-17 14:20"
 
 ### TK-003: Adaptador Playwright de la sesión: Edge, sesión guardada y login de un solo intento
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 15:00
+**Finalizado:** 2026-11-17 15:30
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/infrastructure/sri_portal/portal_login.py
++ src/sri_descargas/infrastructure/sri_portal/playwright_portal_session.py
++ tests/unit/test_portal_session_logic.py
+```
+
+**Notas:**
+- La prueba contra el portal real (Edge, perfil persistente, login) queda **sin ejecutar**: es manual y usa las credenciales de desarrollo; no se tocó el `.env` ni se abrió el portal. El adaptador `launch_edge` y `playwright_portal_session.py` están fuera de la cobertura por configuración.
+- `PlaywrightPortalSession` aún no se conecta a ningún ejecutor ni a `create_app`: la carpeta de perfiles y el `step_recorder` los inyectará quien arme la descarga real.
+
+**Decisiones adicionales:**
+- Las decisiones (sesión vigente, login de un solo intento, rechazo) viven en `portal_login.py` contra un protocolo `LoginPage`, para probarlas con una página simulada; `playwright_portal_session.py` solo abre el navegador y cierra.
+- El perfil de Edge es una carpeta por identificación con nombre `sha256(identificación)[:16]`, que no revela la identificación.
+- El rechazo se detecta, como en LAB-002, porque el campo de clave sigue visible tras enviar el formulario; el mensaje al usuario lleva la identificación parcialmente oculta y nunca texto del portal.
+- Los pasos se registran con un `StepRecorder` opcional (`p01 sesion-guardada`, `p02 login`) para no atar la sesión a un `run_id` concreto.
 
 ### TK-004: Captcha: espera de 5 minutos, CAPTCHA_TIMEOUT y captura de error
 
