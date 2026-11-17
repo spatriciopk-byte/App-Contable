@@ -35,9 +35,9 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Escribir la prueba del ciclo completo hasta `COMPLETED` con `outcome` y resumen.
+- [x] **IT-01** — Escribir la prueba del ciclo completo hasta `COMPLETED` con `outcome` y resumen.
   Cubrir `COMPLETED_WITH_MISSING` con un ejecutor que deja claves faltantes.
-- [ ] **IT-02** — Escribir la prueba de un trabajo `FAILED` con `error.code` y mensaje en español.
-- [ ] **IT-03** — Escribir la prueba del `409 JOB_IN_PROGRESS` con el avance del trabajo activo.
-- [ ] **IT-04** — Escribir la prueba de que la clave del SRI no aparece en ninguna respuesta ni log.
+- [x] **IT-02** — Escribir la prueba de un trabajo `FAILED` con `error.code` y mensaje en español.
+- [x] **IT-03** — Escribir la prueba del `409 JOB_IN_PROGRESS` con el avance del trabajo activo.
+- [x] **IT-04** — Escribir la prueba de que la clave del SRI no aparece en ninguna respuesta ni log.
   Buscar la clave de prueba en las respuestas y en `caplog`.

@@ -4,7 +4,7 @@ work: US-002
 status: In Progress
 kind: user-story
 created: "2026-11-16 18:51"
-updated: "2026-11-16 18:51"
+updated: "2026-11-16 19:10"
 ---
 # Progreso
 
@@ -199,5 +199,19 @@ updated: "2026-11-16 18:51"
 
 ### TK-006: Prueba de punta a punta del ciclo de vida del trabajo
 
-<!-- unit:id=TK-006 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-006 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 19:10
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+**Finalizado:** 2026-11-16 19:10
+
+**Archivos:**
+```
++ tests/integration/api/test_ciclo_vida_trabajo.py
++ tests/integration/api/test_clave_no_se_filtra.py
+```
+
+**Notas:**
+- 11 pruebas de integración en verde; no hizo falta cambiar código de producción. Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
+- El ciclo completo se prueba con el ejecutor simulado real y una espera que se detiene a mitad (8 de 20 claves) para observar `RUNNING`, el progreso, la estimación y el `409`.
+
