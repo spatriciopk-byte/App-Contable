@@ -164,8 +164,38 @@ updated: "2026-11-16 18:51"
 
 ### TK-005: Endpoints POST y GET /v1/downloads con ejecutor simulado
 
-<!-- unit:id=TK-005 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-005 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 19:06
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+**Finalizado:** 2026-11-16 19:09
+
+**Archivos:**
+```
+~ src/sri_descargas/domain/job_models.py
+~ src/sri_descargas/interfaces/api/app.py
++ src/sri_descargas/interfaces/api/schemas/__init__.py
++ src/sri_descargas/interfaces/api/schemas/downloads.py
++ src/sri_descargas/interfaces/api/routers/downloads.py
++ src/sri_descargas/infrastructure/simulation/__init__.py
++ src/sri_descargas/infrastructure/simulation/simulated_job_runner.py
+~ docs/manual-api/README.md
++ tests/unit/test_simulated_job_runner.py
++ tests/integration/api/downloads_support.py
++ tests/integration/api/test_crear_trabajo.py
++ tests/integration/api/test_consultar_trabajo.py
+```
+
+**Notas:**
+- Pruebas de `tests/integration` y del ejecutor simulado en verde (incluidas las verificaciones api/CR-001 a CR-006 del estándar de API, que descubren los endpoints nuevos sin editarse); Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
+- El contrato técnico (API-001) ya describía ambos endpoints con estos mismos campos y ejemplos, así que no requirió cambios; el manual pasó los dos endpoints a «Disponible» y explica el ejecutor simulado.
+
+**Decisiones adicionales:**
+- Las respuestas reutilizan los dataclasses del dominio (`Progress`, `JobSummary`, `JobError`) como modelos de pydantic, en vez de duplicarlos; el chequeo de código duplicado de arquitectura (CR-003) lo exigía.
+- `create_app` recibe `job_runner`, `job_scheduler` y `clock` opcionales (por defecto: ejecutor simulado, hilos y reloj del sistema); las pruebas inyectan un programador que no ejecuta para fijar el estado `QUEUED`.
+- `NotDownloadedKey` ganó el campo `sri_message` (MD-005), que el manual ya documentaba.
+- El mensaje del `409` repite el RUC parcialmente oculto y el porcentaje del trabajo activo, como en el ejemplo del contrato.
+- El ejecutor simulado simula 20 claves con una pausa de 1 s por paso y respeta la señal de cancelación; no pide captcha.
 
 ### TK-006: Prueba de punta a punta del ciclo de vida del trabajo
 

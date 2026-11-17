@@ -58,6 +58,15 @@ class KeyTotals:
 
 
 @dataclass(frozen=True)
+class SriMessage:
+    """Mensaje que devolvió el SRI, con sus textos literales (MD-005)."""
+
+    identifier: str
+    message: str
+    additional_info: str | None
+
+
+@dataclass(frozen=True)
 class NotDownloadedKey:
     """Clave que no quedó en ``DESCARGADO``, con su estado y motivo (MD-005)."""
 
@@ -66,6 +75,7 @@ class NotDownloadedKey:
     issue_date: date | None
     status: KeyFinalStatus
     reason: str | None
+    sri_message: SriMessage | None
     attempts: int
 
 

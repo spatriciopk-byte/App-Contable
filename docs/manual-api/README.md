@@ -27,12 +27,17 @@ La API se construye por historias de usuario; cada endpoint aparece en este manu
 | Endpoint | Historia | Estado |
 |---|---|---|
 | `GET /health` | [US-001](../specs/changes/user-stories/US-001-api-local-token-errores/README.md) | Disponible |
-| `POST /v1/downloads` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Por implementar |
-| `GET /v1/downloads/{job_id}` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Por implementar |
+| `POST /v1/downloads` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Disponible |
+| `GET /v1/downloads/{job_id}` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Disponible |
 | `DELETE /v1/downloads/{job_id}` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Por implementar |
 | `POST /v1/downloads/{job_id}/retry` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Por implementar |
 
 Al implementar cada historia se cambia su estado a `Disponible` y se agregan los ejemplos verificados.
+
+> **Ejecutor simulado.** Mientras no exista la descarga real (historias posteriores del SRS-001), los trabajos los
+> ejecuta un **ejecutor simulado**: recorre los pasos y el avance con 20 claves ficticias, sin abrir el navegador ni
+> consultar al SRI, y no escribe archivos de comprobantes. Sirve para probar la API (por ejemplo desde Postman); la
+> descarga real se conecta por el mismo puerto de ejecución sin cambiar los endpoints.
 
 ## 3. Arranque y configuración
 
