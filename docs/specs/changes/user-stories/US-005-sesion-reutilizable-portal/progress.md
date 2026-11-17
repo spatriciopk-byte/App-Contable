@@ -37,8 +37,25 @@ updated: "2026-11-17 14:20"
 
 ### TK-002: URLs y selectores del portal en un único módulo
 
-<!-- unit:id=TK-002 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-002 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 14:40
+**Finalizado:** 2026-11-17 14:52
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/infrastructure/sri_portal/portal_selectors.py
++ tests/unit/test_portal_selectors.py
+```
+
+**Notas:**
+- `security/CR-004` ya estaba implementado en `scripts/arch/checks/security.py` y apuntaba a este módulo: pasó de «aún no hay código» a «centralizados» sin modificar el runner.
+- `security/CR-006` (warning) avisa del dominio `srienlinea.sri.gob.ec` dentro de `portal_selectors.py`: choca con CR-004, que exige las URLs completas en ese módulo. No bloquea (`verify.py` da OK); queda pendiente decidir en `arch-manage` si CR-006 exceptúa ese módulo.
+
+**Decisiones adicionales:**
+- Los selectores de inicio de sesión se declaran como tuplas de candidatos en orden de preferencia; los de la consulta como un selector cada uno. Los valores de LAB-002 se reescribieron, sin importar del laboratorio.
+- Los selectores del captcha no están en LAB-002 (nunca apareció un desafío visible); se añadirán en TK-004.
 
 ### TK-003: Adaptador Playwright de la sesión: Edge, sesión guardada y login de un solo intento
 
