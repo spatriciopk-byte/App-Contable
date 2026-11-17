@@ -2,18 +2,22 @@
 
 El mes lo decide la fecha del evento. Al crearse elimina las carpetas de meses con más de 12 meses
 de antigüedad, con su bitácora y sus capturas. Cada ejecución escribe un único evento de fin.
+Solo los eventos ``ERROR`` piden una captura de pantalla, que se guarda en ``capturas/`` del mes.
 """
 
 import json
 import re
 import shutil
 import threading
+import unicodedata
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from sri_descargas.application.ports.clock import Clock
+from sri_descargas.application.ports.screenshot_capturer import ScreenshotCapturer
 from sri_descargas.domain.audit_event import AuditEvent
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.enums.run_result_enum import RunResult
@@ -24,6 +28,9 @@ _SEPARATOR = " | "
 _START_DETAIL = "Inicio de la ejecución"
 _NO_STEP_DETAIL = "Ningún paso alcanzado"
 _LAST_STEP_PREFIX = "Último paso alcanzado: "
+_SCREENSHOTS_FOLDER = "capturas"
+_NOT_ALPHANUMERIC = re.compile(r"[^a-z0-9]+")
+_UNNAMED_STEP = "paso"
 
 
 def _new_run_id() -> str:
@@ -34,6 +41,20 @@ def _new_run_id() -> str:
 def _months(year: int, month: int) -> int:
     """Convierte un año y mes en un número de meses comparable."""
     return year * 12 + month
+
+
+def _slug(step_name: str) -> str:
+    """Paso en minúsculas, sin tildes y con guiones, para el nombre del archivo de captura."""
+    plain = unicodedata.normalize("NFKD", step_name).encode("ascii", "ignore").decode("ascii")
+    return _NOT_ALPHANUMERIC.sub("-", plain.lower()).strip("-") or _UNNAMED_STEP
+
+
+def _screenshot_name(event: AuditEvent) -> str:
+    """Nombre ``AAAAMMDD-HHMMSS-mmm_<ejecución>_pNN_<paso>.png`` de la captura de un evento."""
+    moment = event.timestamp
+    stamp = f"{moment:%Y%m%d-%H%M%S}-{moment.microsecond // 1000:03d}"
+    step = f"p{event.step_number:02d}_{_slug(event.step_name or '')}"
+    return f"{stamp}_{event.run_id}_{step}.png"
 
 
 def _text_timestamp(moment: datetime) -> str:
@@ -81,6 +102,7 @@ class MonthlyAuditLog:
         logs_dir: Path,
         clock: Clock,
         run_id_factory: Callable[[], str] = _new_run_id,
+        screenshot_capturer: ScreenshotCapturer | None = None,
     ) -> None:
         """Abre la bitácora y elimina los meses fuera de la retención.
 
@@ -88,10 +110,12 @@ class MonthlyAuditLog:
             logs_dir: Carpeta raíz de los logs; dentro va una carpeta por mes.
             clock: Reloj que fija la fecha de cada evento.
             run_id_factory: Genera el id de cada ejecución; se inyecta para fijarlo en pruebas.
+            screenshot_capturer: Toma la captura de los eventos ``ERROR``; sin él no se captura.
         """
         self._logs_dir = logs_dir
         self._clock = clock
         self._run_id_factory = run_id_factory
+        self._capturer = screenshot_capturer
         self._runs: dict[str, str] = {}
         self._finished: set[str] = set()
         self._lock = threading.Lock()
@@ -113,8 +137,10 @@ class MonthlyAuditLog:
         status: AuditStatus,
         detail: str,
     ) -> AuditEvent:
-        """Escribe un evento de un paso de la ejecución."""
+        """Escribe un evento de un paso; si es ``ERROR`` guarda además la captura del navegador."""
         event = self._event(run_id, step_number, step_name, status, detail)
+        if status is AuditStatus.ERROR:
+            event = self._with_screenshot(event)
         self._write(event)
         return event
 
@@ -151,6 +177,20 @@ class MonthlyAuditLog:
             detail=detail,
             result=result,
         )
+
+    def _with_screenshot(self, event: AuditEvent) -> AuditEvent:
+        """Toma la captura del evento; si falla, lo deja sin captura y anota el motivo."""
+        if self._capturer is None:
+            return event
+        name = _screenshot_name(event)
+        folder = self._logs_dir / f"{event.timestamp:%Y-%m}" / _SCREENSHOTS_FOLDER
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            self._capturer.capture(folder / name)
+        except Exception as error:  # la captura nunca debe interrumpir la ejecución
+            reason = f"{event.detail} (captura no disponible: {type(error).__name__})"
+            return replace(event, detail=reason)
+        return replace(event, screenshot_path=str(PureWindowsPath(_SCREENSHOTS_FOLDER, name)))
 
     def _write(self, event: AuditEvent) -> None:
         """Agrega el evento a los dos archivos de la carpeta de su mes."""

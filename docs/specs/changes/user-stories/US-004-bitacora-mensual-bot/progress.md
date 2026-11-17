@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-004
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-17 12:22"
-updated: "2026-11-17 13:05"
+updated: "2026-11-17 13:25"
 ---
 # Progreso
 
@@ -73,5 +73,24 @@ updated: "2026-11-17 13:05"
 
 ### TK-003: Capturas de pantalla solo en errores y verificación de salida por la bitácora
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 13:10
+**Finalizado:** 2026-11-17 13:25
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/ports/screenshot_capturer.py
+~ src/sri_descargas/infrastructure/logging/monthly_audit_log.py
++ tests/unit/test_audit_screenshots.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX.
+- `observability/CR-007` ya estaba activo en `scripts/arch/checks/observability.py` y `verify.py` lo da por PASS; no hizo falta modificarlo.
+- `create_app` no inyecta aún un capturador: el adaptador con Playwright llega con US-005.
+
+**Decisiones adicionales:**
+- El puerto es `capture(destination: Path) -> None` y lanza una excepción si falla; la bitácora la captura y añade `(captura no disponible: <Tipo>)` al detalle del evento `ERROR`.
+- La ruta de la captura en el evento es relativa a la carpeta del mes y con barra invertida (`capturas\<nombre>.png`), como en el estándar.

@@ -40,12 +40,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir el puerto `ScreenshotCapturer` y una implementación de prueba que escribe un archivo.
-- [ ] **IT-02** — Hacer que la bitácora solicite la captura únicamente en eventos `ERROR` y guarde `capturas\<AAAAMMDD-HHMMSS-mmm>_<id>_pNN_<paso>.png`.
+- [x] **IT-01** — Definir el puerto `ScreenshotCapturer` y una implementación de prueba que escribe un archivo.
+- [x] **IT-02** — Hacer que la bitácora solicite la captura únicamente en eventos `ERROR` y guarde `capturas\<AAAAMMDD-HHMMSS-mmm>_<id>_pNN_<paso>.png`.
   La ruta relativa viaja en el evento.
-- [ ] **IT-03** — Registrar el error de captura sin interrumpir la ejecución si la captura falla.
-- [ ] **IT-04** — Activar o confirmar `observability/CR-007` en `verify.py`: sin `print()` en `src/` fuera de interfaces.
-- [ ] **IT-05** — Escribir pruebas unitarias: ninguna captura en eventos distintos de `ERROR` y nombre del archivo.
+- [x] **IT-03** — Registrar el error de captura sin interrumpir la ejecución si la captura falla.
+- [x] **IT-04** — Activar o confirmar `observability/CR-007` en `verify.py`: sin `print()` en `src/` fuera de interfaces.
+- [x] **IT-05** — Escribir pruebas unitarias: ninguna captura en eventos distintos de `ERROR` y nombre del archivo.
 
 ## Observaciones
 
