@@ -41,8 +41,25 @@ updated: "2026-11-18 14:00"
 
 ### TK-002: Selección de claves por modo de descarga y reanudación
 
-<!-- unit:id=TK-002 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-002 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 14:30
+**Finalizado:** 2026-11-18 14:45
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/key_selection.py
++ tests/unit/test_key_selection.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+
+**Decisiones adicionales:**
+- `SELECTION_RULES` es una tabla modo → estados que se consultan (`None` = clave nueva): `PENDING` {nueva, `MISSING`}, `FAILED_ONLY` {`MISSING`, `NOT_AUTHORIZED`}, `ALL` {nueva, `DOWNLOADED`, `MISSING`, `NOT_AUTHORIZED`}. `INVALID` no está en ninguna regla y nunca se consulta.
+- `select_keys` conserva el orden, descarta repetidas y no necesita el modo `RETRY`: el reintento de US-003 ya trae sus claves explícitas (`keys_to_query`).
+- `ALL` selecciona también las ya `DOWNLOADED`, pero `DownloadVoucherXml` reutiliza el XML guardado si es válido sin consultar; el SRS-001 no dice si `ALL` debe forzar una nueva consulta, así que no se fuerza.
 
 ### TK-003: RealJobRunner: orquestación de sesión, listado y descarga
 
