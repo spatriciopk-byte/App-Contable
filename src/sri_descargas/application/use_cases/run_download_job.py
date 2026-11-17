@@ -108,7 +108,8 @@ class RunDownloadJob:
                 last_step = _step_label(job)
         except JobFailedError as failure:
             result = RunResult.FAILED
-            self._fail(job, JobError(failure.code, failure.message))
+            self._fail(job, JobError(failure.code, failure.message), failure.summary)
+            self._record_keys(job)
         except Exception as error:  # el trabajo debe terminar siempre en un estado final
             result = RunResult.FAILED
             _LOGGER.error("Error inesperado en el trabajo %s: %s", job.job_id, type(error).__name__)
@@ -163,7 +164,7 @@ class RunDownloadJob:
         self._finish_progress(job, "La descarga terminó.")
         job.complete(summary, self._clock.now())
 
-    def _fail(self, job: DownloadJob, error: JobError) -> None:
-        """Termina el trabajo con un error de ejecución."""
+    def _fail(self, job: DownloadJob, error: JobError, summary: JobSummary | None = None) -> None:
+        """Termina el trabajo con un error de ejecución y lo procesado hasta entonces."""
         self._finish_progress(job, "La descarga terminó con un error.")
-        job.fail(error, None, self._clock.now())
+        job.fail(error, summary, self._clock.now())

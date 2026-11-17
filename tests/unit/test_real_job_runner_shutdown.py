@@ -74,6 +74,9 @@ def test_a_storage_error_fails_the_job_keeping_the_keys_already_downloaded(tmp_p
     assert job.error.code is ErrorCode.STORAGE_ERROR
     assert job.error.message
     assert harness.key_states.state_of(_RUC, _K1) is KeyFinalStatus.DOWNLOADED
+    assert job.summary is not None
+    assert job.summary.totals.downloaded == 1
+    assert job.summary.totals.valid == 1
 
 
 def test_the_browser_is_closed_and_the_password_discarded_after_a_storage_error(

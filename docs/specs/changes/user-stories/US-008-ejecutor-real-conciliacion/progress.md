@@ -146,7 +146,7 @@ updated: "2026-11-18 19:30"
 - No hizo falta código nuevo de `src/`: el cierre del navegador (`with self._session.open(...)`), el guardado de cada clave en cuanto termina y el `STORAGE_ERROR` ya salían del diseño de TK-003 y de `XmlVoucherStore`/`RunDownloadJob`; esta tarea los fija con pruebas de cancelación, parada del servidor y errores.
 
 **Decisiones adicionales:**
-- Un login rechazado, un fallo del listado o un error de escritura terminan el trabajo en `FAILED` con su código y descartan la clave del SRI; hoy `RunDownloadJob` no adjunta el resumen parcial a un trabajo `FAILED` (el estado de las claves ya descargadas sí queda guardado y alimenta la siguiente ejecución).
+- Un login rechazado, un fallo del listado o un error de escritura terminan el trabajo en `FAILED` con su código y descartan la clave del SRI; un error durante la descarga adjunta el resumen parcial al trabajo `FAILED` (`JobFailedError.summary`, que `RunDownloadJob` conserva y registra para el reintento), como pide AC-006 y MD-004; un fallo anterior a la descarga (login rechazado, listado) no tiene qué resumir.
 - Un error inesperado al descargar termina en `INTERNAL_ERROR` con un mensaje fijo que no contiene el detalle (ni la clave del SRI).
 - La prueba de la parada del servidor usa un doble de consulta que bloquea la primera clave hasta que llega la parada; accede al descargador del ejecutor por un atributo privado, solo en la prueba.
 
@@ -166,6 +166,10 @@ updated: "2026-11-18 19:30"
 ~ src/sri_descargas/infrastructure/config/app_settings.py
 ~ src/sri_descargas/infrastructure/sri_portal/playwright_portal_session.py
 ~ src/sri_descargas/interfaces/api/app.py
+~ src/sri_descargas/domain/job_errors.py
+~ src/sri_descargas/application/use_cases/run_download_job.py
+~ src/sri_descargas/infrastructure/real_job_runner.py
+~ tests/unit/test_real_job_runner_shutdown.py
 ~ src/sri_descargas/__main__.py
 ~ .env.dev
 ~ .env.qa

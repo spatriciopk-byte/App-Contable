@@ -114,8 +114,12 @@ class RealJobRunner[PageT]:
             else select_keys(valid, states, job.download_mode)
         )
         if selected and not cancel.is_set():
-            self._download_keys(job, selected, reporter, cancel, record)
-        return self._summarize(job, valid, invalid, reporter, cancel, record)
+            try:
+                self._download_keys(job, selected, reporter, cancel, record)
+            except JobFailedError as error:
+                error.summary = self._summarize(job, valid, invalid, reporter, False, record)
+                raise
+        return self._summarize(job, valid, invalid, reporter, not cancel.is_set(), record)
 
     def _list(
         self,
@@ -210,10 +214,14 @@ class RealJobRunner[PageT]:
         valid: Sequence[str],
         invalid: Sequence[NotDownloadedKey],
         reporter: ProgressReporter,
-        cancel: CancelSignal,
+        complete: bool,
         record: StepRecorder | None,
     ) -> JobSummary:
-        """Concilia lo resuelto de las claves del trabajo y arma el resumen."""
+        """Concilia lo resuelto de las claves del trabajo y arma el resumen.
+
+        Con ``complete`` falso (trabajo cancelado o fallido) las claves a las que no se llegó no
+        se cuentan y los totales no tienen que cuadrar.
+        """
         reporter.report(
             Progress.initial().with_step(ProgressStep.GENERATING_OUTPUTS, "Conciliando los datos.")
         )
@@ -240,7 +248,7 @@ class RealJobRunner[PageT]:
             job.effective_date_from,
             job.effective_date_to,
             outputs,
-            complete=not cancel.is_set(),
+            complete=complete,
         )
         totals = summary.totals
         self._notify(
