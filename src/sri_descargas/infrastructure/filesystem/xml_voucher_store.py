@@ -47,7 +47,11 @@ def _build_authorization(response: AuthorizationResponse, voucher: str) -> bytes
     for name, value in fields:
         if value is not None:
             etree.SubElement(root, name).text = value
-    etree.SubElement(root, "comprobante").text = etree.CDATA(voucher)
+    voucher_node = etree.SubElement(root, "comprobante")
+    try:
+        voucher_node.text = etree.CDATA(voucher)
+    except ValueError:  # el comprobante trae ``]]>``: no cabe en un CDATA, se guarda escapado
+        voucher_node.text = voucher
     return etree.tostring(root, xml_declaration=True, encoding="UTF-8")
 
 

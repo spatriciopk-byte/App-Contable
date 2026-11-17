@@ -179,3 +179,19 @@ def test_an_existing_xml_of_another_access_key_is_invalid(tmp_path: Path) -> Non
 
     assert store.existing_state(_RUC, _KEY) is ExistingXmlState.INVALID
     assert store.existing_state(_RUC, _OTHER_KEY) is ExistingXmlState.VALID
+
+
+def test_a_voucher_with_its_own_cdata_section_is_still_saved_and_read_back(
+    tmp_path: Path,
+) -> None:
+    voucher = (
+        f"<factura><infoTributaria><claveAcceso>{_KEY}</claveAcceso></infoTributaria>"
+        "<infoAdicional><![CDATA[dato]]></infoAdicional></factura>"
+    )
+    response = AuthorizationResponse("AUTORIZADO", "1", "2026-10-21", "PRODUCCIÓN", voucher, ())
+    store = _store(tmp_path)
+
+    path = store.save(_RUC, _KEY, response)
+
+    assert etree.parse(str(path)).getroot().findtext("comprobante") == voucher
+    assert store.existing_state(_RUC, _KEY) is ExistingXmlState.VALID
