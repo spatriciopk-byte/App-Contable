@@ -105,8 +105,31 @@ updated: "2026-11-18 09:00"
 
 ### TK-004: Guardado del XML por mes de emisión y reutilización de XML existentes
 
-<!-- unit:id=TK-004 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-004 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 11:20
+**Finalizado:** 2026-11-18 11:55
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/ports/voucher_xml_store.py
++ src/sri_descargas/infrastructure/filesystem/xml_voucher_store.py
++ src/sri_descargas/domain/enums/existing_xml_state_enum.py
+~ src/sri_descargas/domain/authorization_errors.py
++ tests/unit/test_xml_voucher_store.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- IT-01 (mes de emisión desde los dígitos 1–8) ya estaba hecho en `domain/access_key.py` por US-006 TK-002; aquí solo se reutiliza `issue_month`, sin tocar `test_access_key.py`.
+
+**Decisiones adicionales:**
+- El XML guardado es la `<autorizacion>` del SRI (estado, número, fecha, ambiente) con el comprobante en un bloque CDATA, no el comprobante suelto (AC-002).
+- `existing_state` devuelve `ABSENT` / `VALID` / `INVALID` (nuevo enum `ExistingXmlState`). Es válido solo si es una `autorizacion` con estado `AUTORIZADO` cuyo comprobante es XML bien formado y trae la misma `claveAcceso`; si no, hay que descargarlo de nuevo (AC-005). Un error de lectura del disco cuenta como `INVALID`.
+- Un comprobante ausente o mal formado lanza `InvalidVoucherXmlError` (nuevo, en `authorization_errors.py`) antes de escribir nada; TK-005 lo convierte en `FALTANTE`/`XML_INVALIDO`.
+- Los errores de disco se convierten en `JobFailedError(STORAGE_ERROR)` con un mensaje fijo que no incluye la ruta ni la identificación. La escritura es un archivo temporal en la misma carpeta y `os.replace`; ante un fallo se borra el temporal.
+- Los XML se leen con un parser que no resuelve entidades externas ni accede a la red.
 
 ### TK-005: Caso de uso DownloadVoucherXml y prueba de integración
 

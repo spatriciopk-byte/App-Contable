@@ -40,3 +40,10 @@ class RetriesExhaustedError(Exception):
         super().__init__(f"Se agotaron los reintentos tras {attempts} intentos: {reason}")
         self.attempts = attempts
         self.reason = reason
+
+
+class InvalidVoucherXmlError(ValueError):
+    """El comprobante de la autorización falta o no es un XML bien formado.
+
+    La clave pasa a ``FALTANTE`` con motivo ``XML_INVALIDO``.
+    """

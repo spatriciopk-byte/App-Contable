@@ -42,12 +42,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Calcular el mes de emisión (`AAAA-MM`) desde los dígitos 1–8 de la clave en un módulo de dominio reutilizable.
+- [x] **IT-01** — Calcular el mes de emisión (`AAAA-MM`) desde los dígitos 1–8 de la clave en un módulo de dominio reutilizable.
   US-006 lo reutiliza para la validación de claves.
-- [ ] **IT-02** — Definir el puerto `VoucherXmlStore` e implementarlo con escritura atómica en `xml\<clave>.xml`.
-- [ ] **IT-03** — Detectar un XML ya existente de una clave no registrada, validar que sea una autorización válida y registrarlo sin consultar; si no es válido, indicar que se descargue de nuevo.
-- [ ] **IT-04** — Convertir errores de disco en `STORAGE_ERROR`.
-- [ ] **IT-05** — Escribir pruebas unitarias con `tmp_path`.
+- [x] **IT-02** — Definir el puerto `VoucherXmlStore` e implementarlo con escritura atómica en `xml\<clave>.xml`.
+- [x] **IT-03** — Detectar un XML ya existente de una clave no registrada, validar que sea una autorización válida y registrarlo sin consultar; si no es válido, indicar que se descargue de nuevo.
+- [x] **IT-04** — Convertir errores de disco en `STORAGE_ERROR`.
+- [x] **IT-05** — Escribir pruebas unitarias con `tmp_path`.
 
 ## Observaciones
 
