@@ -34,10 +34,23 @@ La API se construye por historias de usuario; cada endpoint aparece en este manu
 
 Al implementar cada historia se cambia su estado a `Disponible` y se agregan los ejemplos verificados.
 
-> **Ejecutor simulado.** Mientras no exista la descarga real (historias posteriores del SRS-001), los trabajos los
-> ejecuta un **ejecutor simulado**: recorre los pasos y el avance con 20 claves ficticias, sin abrir el navegador ni
-> consultar al SRI, y no escribe archivos de comprobantes. Sirve para probar la API (por ejemplo desde Postman); la
-> descarga real se conecta por el mismo puerto de ejecución sin cambiar los endpoints.
+> **Ejecutor real y ejecutor simulado.** Los trabajos los ejecuta el ejecutor que elige la configuración
+> (`SRI_DESCARGAS_RUNNER`, sección 3), sin cambiar los endpoints:
+>
+> - **`real`:** abre Microsoft Edge con un perfil por identificación, inicia sesión en SRI en Línea (reutiliza la
+>   sesión guardada; hace **un solo intento** de inicio de sesión) y, si aparece un captcha, el trabajo pasa a
+>   `AWAITING_CAPTCHA` hasta 5 minutos para que **una persona lo resuelva en la ventana de Edge**. Obtiene el listado
+>   de cada mes y tipo, cierra el navegador y descarga el XML autorizado de cada clave del web service público del SRI
+>   (reintentos de 1 a 32 s, hasta 5 consultas simultáneas), guardándolo en
+>   `<destino>\<identificación>\<AAAA-MM>\xml\<clave>.xml` según el mes de emisión de la clave. Hoy solo está
+>   habilitada la **factura (`01`)**; el resumen del trabajo (`summary`) trae los totales, los no descargados con su
+>   motivo y mensaje del SRI y la carpeta de cada mes. Repetir un cliente reanuda por clave según `download_mode`.
+> - **`simulado`:** recorre los pasos y el avance con 20 claves ficticias, sin abrir el navegador ni consultar al SRI, y
+>   no escribe archivos de comprobantes. Sirve para probar la API (por ejemplo desde Postman).
+>
+> Con el ejecutor real, `POST /v1/downloads` abre una ventana de Edge en el equipo que ejecuta el servidor. La clave del
+> SRI se usa solo para iniciar sesión y se descarta al terminar el trabajo; el perfil de Edge conserva la sesión del
+> portal, nunca la clave. El Excel y el PDF llegan con historias posteriores.
 
 ## 3. Arranque y configuración
 
@@ -56,8 +69,10 @@ conexiones de otros equipos).
 | Puerto | `SRI_DESCARGAS_PORT` | `--port` | Obligatorio; en `.env.<ambiente>` (hoy `8765`) |
 | Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Obligatorio; en `.env.<ambiente>` (hoy `~\Documents\AppContable`, la carpeta Documents del usuario) |
 | Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | Obligatorio; en `.env.<ambiente>` (hoy `%LOCALAPPDATA%\AppContable\logs`) |
+| Carpeta de perfiles de Edge (disponible con [US-008](../specs/changes/user-stories/US-008-ejecutor-real-conciliacion/README.md)) | `SRI_DESCARGAS_PROFILES_DIR` | `--profiles-dir` | Obligatorio; en `.env.<ambiente>` (hoy `%LOCALAPPDATA%\AppContable\perfiles-navegador`); guarda la sesión del portal, nunca la clave del SRI |
+| Ejecutor de trabajos (disponible con US-008) | `SRI_DESCARGAS_RUNNER` | (ninguno) | Obligatorio; en `.env.<ambiente>`: `real` (portal y web service del SRI) o `simulado` (hoy `real`) |
 
-**Precedencia:** el argumento (`--port`, `--output-dir` o `--logs-dir`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
+**Precedencia:** el argumento (`--port`, `--output-dir`, `--logs-dir` o `--profiles-dir`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
 `.env` local (ignorado por git, para cambios propios de su equipo) y este sobre `.env.<ambiente>`. Un ambiente
 desconocido, un archivo `.env.<ambiente>` ausente o una variable obligatoria sin definir impiden el arranque
 (código 1, mensaje en español que nombra la variable o el archivo). El puerto debe ser un entero

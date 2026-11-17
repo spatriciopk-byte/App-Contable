@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.tc("US-002/TC-048")
-@pytest.mark.parametrize("option", ["--output-dir", "--logs-dir"])
+@pytest.mark.parametrize("option", ["--output-dir", "--logs-dir", "--profiles-dir"])
 def test_el_proceso_termina_con_codigo_1_y_un_mensaje_en_espanol(
     tmp_path: Path, option: str
 ) -> None:
@@ -28,6 +28,7 @@ def test_el_proceso_termina_con_codigo_1_y_un_mensaje_en_espanol(
             **os.environ,
             "SRI_DESCARGAS_OUTPUT_DIR": str(tmp_path / "salida"),
             "SRI_DESCARGAS_LOGS_DIR": str(tmp_path / "bitacora"),
+            "SRI_DESCARGAS_PROFILES_DIR": str(tmp_path / "perfiles"),
         },
         capture_output=True,
         text=True,

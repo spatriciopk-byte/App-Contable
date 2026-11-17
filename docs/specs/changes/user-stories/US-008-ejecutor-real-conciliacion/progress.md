@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-008
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-18 14:00"
-updated: "2026-11-18 14:00"
+updated: "2026-11-18 19:30"
 ---
 # Progreso
 
@@ -153,5 +153,48 @@ updated: "2026-11-18 14:00"
 
 ### TK-006: Composición en create_app, reintento con estado real y prueba de integración
 
-<!-- unit:id=TK-006 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-006 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 18:00
+**Finalizado:** 2026-11-18 19:30
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/enums/runner_kind_enum.py
++ src/sri_descargas/infrastructure/real_runner_factory.py
+~ src/sri_descargas/infrastructure/config/app_settings.py
+~ src/sri_descargas/infrastructure/sri_portal/playwright_portal_session.py
+~ src/sri_descargas/interfaces/api/app.py
+~ src/sri_descargas/__main__.py
+~ .env.dev
+~ .env.qa
+~ .env.prod
+~ docs/manual-api/README.md
+~ docs/architecture/api-descargas/apis/API-001-trabajos-descarga.md
+~ docs/architecture/api-descargas/flows/FL-001-ciclo-vida-trabajo.md
++ tests/unit/test_job_runner_selection.py
++ tests/integration/api/test_descarga_real_con_dobles.py
+~ tests/unit/real_runner_support.py
+~ tests/unit/test_app_settings.py
+~ tests/unit/test_config_repository_rules.py
+~ tests/unit/test_main.py
+~ tests/unit/test_parada_servidor.py
+~ tests/integration/test_arranque_carpetas.py
+~ tests/integration/api/test_arranque_servidor.py
+~ tests/integration/api/test_configuracion_documentada.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- **Nunca se ejecutó con el portal ni el web service reales.** La prueba de integración de la API usa dobles de sesión, listado y consulta; la verificación de punta a punta (Edge, login, captcha, listado, descarga) es manual, con las credenciales de desarrollo.
+- Los `.env.dev`, `.env.qa` y `.env.prod` quedan con `SRI_DESCARGAS_RUNNER=real`: **al arrancar el servidor y crear un trabajo se abre Edge en ese equipo**. Para probar la API sin el SRI, poner `simulado` en un `.env` local (ignorado por git) o en la variable de entorno.
+- Quien ya tenga un `.env` local o variables de entorno propias debe añadir `SRI_DESCARGAS_PROFILES_DIR` y `SRI_DESCARGAS_RUNNER`: son obligatorias y sin valor por defecto.
+
+**Decisiones adicionales:**
+- Variables nuevas **obligatorias** en cada `.env.<ambiente>` (decisión del usuario): `SRI_DESCARGAS_RUNNER` (`real` o `simulado`) y `SRI_DESCARGAS_PROFILES_DIR` (con el argumento `--profiles-dir`). `RunnerKind` es un enum nuevo de dominio con esos valores.
+- `create_app` elige el ejecutor con `choose_job_runner` (público para poder probarlo): un `job_runner` inyectado gana; sin `settings` se usa el simulado; el real exige la lista blanca (`ValueError` si falta). La composición concreta vive en `infrastructure/real_runner_factory.py`.
+- `create_app` acepta `key_states` para que el ejecutor y el reintento compartan el estado de las claves; la bitácora mensual recibe el capturador de pantalla de Playwright solo con el ejecutor real.
+- `PlaywrightPortalSession` toma el registro de pasos del reportero del trabajo (`StepRecordingReporter`) cuando no se le inyecta uno, y crea la espera del captcha por apertura con ese registro; así los pasos de login y captcha llegan a la bitácora del trabajo.
+- Manual de la API (ADR-009) y contrato (`API-001`, `FL-001`) actualizados con el ejecutor real y simulado, las variables nuevas y el reparto de los motivos de `MISSING`.
+

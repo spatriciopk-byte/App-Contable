@@ -14,6 +14,7 @@ from sri_descargas.infrastructure.config.app_settings import (
     LOGS_DIR_ENV_VARIABLE,
     OUTPUT_DIR_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
+    PROFILES_DIR_ENV_VARIABLE,
     AppSettings,
 )
 from sri_descargas.interfaces.api.server import ServerStartError
@@ -24,6 +25,7 @@ def isolated_folders(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Dirige las carpetas de destino y de logs a ``tmp_path``: ninguna prueba toca Documentos."""
     monkeypatch.setenv(OUTPUT_DIR_ENV_VARIABLE, str(tmp_path / "salida"))
     monkeypatch.setenv(LOGS_DIR_ENV_VARIABLE, str(tmp_path / "bitacora"))
+    monkeypatch.setenv(PROFILES_DIR_ENV_VARIABLE, str(tmp_path / "perfiles"))
 
 
 def _dev_value(name: str) -> str:
@@ -290,7 +292,11 @@ def test_main_crea_las_carpetas_que_no_existen(
 @pytest.mark.tc("US-002/TC-048")
 @pytest.mark.parametrize(
     ("argument", "variable"),
-    [("--output-dir", "SRI_DESCARGAS_OUTPUT_DIR"), ("--logs-dir", "SRI_DESCARGAS_LOGS_DIR")],
+    [
+        ("--output-dir", "SRI_DESCARGAS_OUTPUT_DIR"),
+        ("--logs-dir", "SRI_DESCARGAS_LOGS_DIR"),
+        ("--profiles-dir", "SRI_DESCARGAS_PROFILES_DIR"),
+    ],
 )
 def test_main_con_carpeta_no_escribible_devuelve_1_sin_arrancar_el_servidor(
     tmp_path: Path,

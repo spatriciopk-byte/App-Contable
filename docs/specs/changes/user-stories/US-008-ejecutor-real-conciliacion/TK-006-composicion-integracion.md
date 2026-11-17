@@ -42,11 +42,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Agregar la opción de configuración para elegir el ejecutor y componerlo en `create_app`.
+- [x] **IT-01** — Agregar la opción de configuración para elegir el ejecutor y componerlo en `create_app`.
   El simulado sigue disponible para probar la API.
-- [ ] **IT-02** — Alimentar el almacén de claves con el estado real para que el reintento solo consulte `FALTANTE` sin portal ni clave del SRI.
-- [ ] **IT-03** — Escribir la prueba de integración de la API: crear, consultar, cancelar y reintentar con dobles.
-- [ ] **IT-04** — Actualizar el manual de la API sobre el ejecutor real y el modo simulado.
+- [x] **IT-02** — Alimentar el almacén de claves con el estado real para que el reintento solo consulte `FALTANTE` sin portal ni clave del SRI.
+- [x] **IT-03** — Escribir la prueba de integración de la API: crear, consultar, cancelar y reintentar con dobles.
+- [x] **IT-04** — Actualizar el manual de la API sobre el ejecutor real y el modo simulado.
   Según ADR-009, todo cambio de comportamiento de la API actualiza el manual.
 
 ## Observaciones

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from sri_descargas.domain.enums.runner_kind_enum import RunnerKind
 from sri_descargas.infrastructure.config import app_settings
 from sri_descargas.infrastructure.config.app_settings import (
     ALLOWLIST_ENV_VARIABLE,
@@ -12,6 +13,8 @@ from sri_descargas.infrastructure.config.app_settings import (
     LOGS_DIR_ENV_VARIABLE,
     OUTPUT_DIR_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
+    PROFILES_DIR_ENV_VARIABLE,
+    RUNNER_ENV_VARIABLE,
     AppSettings,
     SettingsError,
     load_app_settings,
@@ -31,6 +34,8 @@ def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Pat
         ALLOWLIST_ENV_VARIABLE,
         OUTPUT_DIR_ENV_VARIABLE,
         LOGS_DIR_ENV_VARIABLE,
+        PROFILES_DIR_ENV_VARIABLE,
+        RUNNER_ENV_VARIABLE,
     ):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.chdir(tmp_path)
@@ -47,6 +52,8 @@ def _environment_content(
     allowlist: str = ALLOWLIST_PATH,
     output_dir: str = "salida",
     logs_dir: str = "bitacora",
+    profiles_dir: str = "perfiles",
+    runner: str = "simulado",
 ) -> str:
     lines = [
         f"{HOST_ENV_VARIABLE}={host}",
@@ -54,6 +61,8 @@ def _environment_content(
         f"{ALLOWLIST_ENV_VARIABLE}={allowlist}",
         f"{OUTPUT_DIR_ENV_VARIABLE}={output_dir}",
         f"{LOGS_DIR_ENV_VARIABLE}={logs_dir}",
+        f"{PROFILES_DIR_ENV_VARIABLE}={profiles_dir}",
+        f"{RUNNER_ENV_VARIABLE}={runner}",
     ]
     return "\n".join(lines) + "\n"
 
@@ -142,6 +151,8 @@ def test_archivo_de_ambiente_ausente_nombra_el_archivo(monkeypatch: pytest.Monke
         ALLOWLIST_ENV_VARIABLE,
         OUTPUT_DIR_ENV_VARIABLE,
         LOGS_DIR_ENV_VARIABLE,
+        PROFILES_DIR_ENV_VARIABLE,
+        RUNNER_ENV_VARIABLE,
     ],
 )
 def test_variable_obligatoria_sin_definir_nombra_la_variable_y_el_archivo(
@@ -276,6 +287,8 @@ def test_la_configuracion_es_inmutable() -> None:
         allowlist_file=Path(ALLOWLIST_PATH),
         output_dir=Path("salida"),
         logs_dir=Path("bitacora"),
+        profiles_dir=Path("perfiles"),
+        runner=RunnerKind.SIMULATED,
     )
 
     with pytest.raises(ValueError, match="frozen"):
@@ -353,3 +366,42 @@ def test_una_carpeta_vacia_en_el_argumento_se_rechaza(
         load_app_settings(cli_output_dir=argument)
     with pytest.raises(SettingsError, match="--logs-dir"):
         load_app_settings(cli_logs_dir=argument)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [("real", RunnerKind.REAL), (" Simulado ", RunnerKind.SIMULATED)]
+)
+def test_el_ejecutor_se_elige_con_real_o_simulado(
+    isolated_environment: Path, value: str, expected: RunnerKind
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(runner=value))
+
+    assert load_app_settings().runner is expected
+
+
+def test_un_ejecutor_desconocido_se_rechaza_nombrando_la_variable(
+    isolated_environment: Path,
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(runner="rapido"))
+
+    with pytest.raises(SettingsError, match=RUNNER_ENV_VARIABLE):
+        load_app_settings()
+
+
+def test_la_carpeta_de_perfiles_se_lee_del_ambiente_y_del_argumento(
+    isolated_environment: Path,
+) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content(profiles_dir="C:/Perfiles"))
+
+    from_file = load_app_settings()
+    from_argument = load_app_settings(cli_profiles_dir="C:/Otros")
+
+    assert from_file.profiles_dir == Path("C:/Perfiles")
+    assert from_argument.profiles_dir == Path("C:/Otros")
+
+
+def test_una_carpeta_de_perfiles_vacia_se_rechaza(isolated_environment: Path) -> None:
+    _write(isolated_environment, ".env.dev", _environment_content())
+
+    with pytest.raises(SettingsError, match="--profiles-dir"):
+        load_app_settings(cli_profiles_dir=" ")

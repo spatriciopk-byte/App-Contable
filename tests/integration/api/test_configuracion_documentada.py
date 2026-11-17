@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from sri_descargas.domain.enums.runner_kind_enum import RunnerKind
 from sri_descargas.infrastructure.config.app_settings import (
     ALLOWLIST_ENV_VARIABLE,
     ENVIRONMENT_VARIABLE,
@@ -51,6 +52,8 @@ def test_la_descripcion_de_openapi_refleja_el_host_y_el_puerto_configurados() ->
         allowlist_file=Path("lista.toml"),
         output_dir=Path("salida"),
         logs_dir=Path("bitacora"),
+        profiles_dir=Path("perfiles"),
+        runner=RunnerKind.SIMULATED,
     )
 
     app = create_app(settings=settings)

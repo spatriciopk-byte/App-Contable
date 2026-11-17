@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from sri_descargas.application.use_cases.run_download_job import RunDownloadJob
 from sri_descargas.domain.enums.job_status_enum import JobStatus
 from sri_descargas.domain.enums.run_result_enum import RunResult
+from sri_descargas.domain.enums.runner_kind_enum import RunnerKind
 from sri_descargas.infrastructure.background_job_executor import BackgroundJobExecutor
 from sri_descargas.infrastructure.config.app_settings import AppSettings
 from sri_descargas.interfaces.api.app import create_app
@@ -71,6 +72,8 @@ def test_al_detener_la_aplicacion_la_bitacora_mensual_queda_con_el_fin_interrump
         allowlist_file=tmp_path / "allowlist.toml",
         output_dir=tmp_path / "salida",
         logs_dir=tmp_path / "logs",
+        profiles_dir=Path("perfiles"),
+        runner=RunnerKind.SIMULATED,
     )
     app = create_app(job_runner=runner, clock=FixedClock(), settings=settings)
 

@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 from threading import Event
 
+from sri_descargas.application.ports.authorization_service import CountedAuthorizationService
 from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter
 from sri_descargas.application.use_cases.download_voucher_xml import DownloadVoucherXml
 from sri_descargas.application.use_cases.fetch_voucher_listings import (
@@ -140,7 +141,7 @@ class ScriptedAuthorization:
     ) -> None:
         """Recibe las respuestas por clave, la de por defecto y cuándo activar una cancelación."""
         self._log = log
-        self._responses = responses or {}
+        self.responses: dict[str, AuthorizationResponse | Exception] = responses or {}
         self._default = default
         self._cancel_after = cancel_after
         self.calls: list[str] = []
@@ -150,7 +151,7 @@ class ScriptedAuthorization:
         self.calls.append(access_key)
         if self._cancel_after and len(self.calls) == self._cancel_after[1]:
             self._cancel_after[0].set()
-        response = self._responses.get(access_key, self._default)
+        response = self.responses.get(access_key, self._default)
         if isinstance(response, Exception):
             raise response
         return CountedAuthorization(response, 1)
@@ -215,6 +216,7 @@ class Harness:
         listing_error: Exception | None = None,
         store: MemoryStore | None = None,
         key_states: InMemoryKeyStateRepository | None = None,
+        authorization: CountedAuthorizationService | None = None,
     ) -> None:
         """Define qué listan, cómo responde el SRI y qué falla."""
         self.cancel = cancel or Event()
@@ -228,10 +230,11 @@ class Harness:
         )
         after = (self.cancel, cancel_after_authorizations) if cancel_after_authorizations else None
         self.authorization = ScriptedAuthorization(self.log, responses, cancel_after=after)
+        service = authorization or self.authorization
         self.store = store or MemoryStore()
         self.key_states = key_states or InMemoryKeyStateRepository()
         self.reporter = StepReporter()
-        download = DownloadVoucherXml(self.authorization, self.store, None, max_workers=1)
+        download = DownloadVoucherXml(service, self.store, None, max_workers=1)
         self.runner = RealJobRunner(
             self.session,
             lambda page, reporter, record: self.listings,

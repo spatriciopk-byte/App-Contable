@@ -126,3 +126,4 @@ sequenceDiagram
 - «Hoy» se fija al aceptar la petición: si el trabajo cruza la medianoche, `effective_date_to` no cambia.
 - La aplicación consumidora decide el intervalo de consulta de `GET`; la API no impone uno.
 - El límite de 12 meses por trabajo se mantiene en todos los modos: una carga inicial de más de 12 meses (típica de `ALL`) se hace encadenando trabajos, uno a la vez.
+- El ejecutor lo elige `SRI_DESCARGAS_RUNNER` (`real` o `simulado`) sin cambiar los endpoints. El ejecutor real abre el navegador solo para los listados y lo cierra antes de descargar los XML (que usan el web service público); cada clave guarda su estado final en cuanto termina, de modo que una cancelación, la parada del servidor o un `STORAGE_ERROR` dejan lo ya descargado en `DESCARGADO` y un trabajo nuevo con los mismos datos reanuda por clave. Un reintento (`RETRY`) no abre el portal ni usa la clave del SRI.

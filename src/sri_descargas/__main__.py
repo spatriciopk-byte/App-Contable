@@ -15,6 +15,8 @@ from sri_descargas.infrastructure.config.app_settings import (
     OUTPUT_DIR_ENV_VARIABLE,
     PORT_ARGUMENT,
     PORT_ENV_VARIABLE,
+    PROFILES_DIR_ARGUMENT,
+    PROFILES_DIR_ENV_VARIABLE,
     AppSettings,
     SettingsError,
     load_app_settings,
@@ -53,6 +55,9 @@ def _ensure_folders(settings: AppSettings) -> None:
         settings.output_dir, f"{OUTPUT_DIR_ARGUMENT} o {OUTPUT_DIR_ENV_VARIABLE}"
     )
     ensure_writable_directory(settings.logs_dir, f"{LOGS_DIR_ARGUMENT} o {LOGS_DIR_ENV_VARIABLE}")
+    ensure_writable_directory(
+        settings.profiles_dir, f"{PROFILES_DIR_ARGUMENT} o {PROFILES_DIR_ENV_VARIABLE}"
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -80,6 +85,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         LOGS_DIR_ARGUMENT,
         help=f"carpeta de los logs del bot (también {LOGS_DIR_ENV_VARIABLE})",
     )
+    parser.add_argument(
+        PROFILES_DIR_ARGUMENT,
+        help=f"carpeta de los perfiles del navegador (también {PROFILES_DIR_ENV_VARIABLE})",
+    )
     arguments = parser.parse_args(argv)
 
     if arguments.version:
@@ -90,6 +99,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.port,
             cli_output_dir=arguments.output_dir,
             cli_logs_dir=arguments.logs_dir,
+            cli_profiles_dir=arguments.profiles_dir,
         )
         allowlist = _load_allowlist(settings)
         _ensure_folders(settings)

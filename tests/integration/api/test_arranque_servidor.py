@@ -8,6 +8,7 @@ import pytest
 import uvicorn
 
 from sri_descargas.domain.allowlist import Allowlist
+from sri_descargas.domain.enums.runner_kind_enum import RunnerKind
 from sri_descargas.infrastructure.config.app_settings import AppSettings
 from sri_descargas.interfaces.api import server
 from sri_descargas.interfaces.api.server import ServerStartError, ensure_port_available, run_server
@@ -22,6 +23,8 @@ def _settings(port: int) -> AppSettings:
         allowlist_file=Path("config") / "allowlist.dev.toml",
         output_dir=Path("salida"),
         logs_dir=Path("bitacora"),
+        profiles_dir=Path("perfiles"),
+        runner=RunnerKind.SIMULATED,
     )
 
 
