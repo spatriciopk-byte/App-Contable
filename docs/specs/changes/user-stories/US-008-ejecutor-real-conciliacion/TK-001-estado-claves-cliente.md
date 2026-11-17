@@ -41,10 +41,10 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Agregar al dominio el estado `DOWNLOADED` y mantener los estados finales existentes.
-- [ ] **IT-02** — Ampliar el puerto con registrar y consultar el estado de una clave por cliente, sin duplicar claves (BR-02).
+- [x] **IT-01** — Agregar al dominio el estado `DOWNLOADED` y mantener los estados finales existentes.
+- [x] **IT-02** — Ampliar el puerto con registrar y consultar el estado de una clave por cliente, sin duplicar claves (BR-02).
   Mantener la compatibilidad con el reintento de US-003.
-- [ ] **IT-03** — Ajustar la implementación en memoria y sus pruebas.
+- [x] **IT-03** — Ajustar la implementación en memoria y sus pruebas.
 
 ## Observaciones
 
