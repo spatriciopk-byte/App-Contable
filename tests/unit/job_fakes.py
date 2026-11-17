@@ -24,6 +24,9 @@ class FixedClock:
     def today(self) -> date:
         return self._today
 
+    def set_today(self, today: date) -> None:
+        self._today = today
+
     def advance(self, seconds: int) -> None:
         self._now += timedelta(seconds=seconds)
 

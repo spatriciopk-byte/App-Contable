@@ -81,7 +81,7 @@ def test_un_tipo_desconocido_se_rechaza(code: str) -> None:
     assert any("desconocido" in reason for reason in reasons(voucher_types=["01", code]))
 
 
-@pytest.mark.tc("US-002/TC-057")
+@pytest.mark.tc("US-002/TC-057", "US-002/TC-061")
 def test_el_modo_ausente_es_pending() -> None:
     assert build(download_mode=None).download_mode is DownloadMode.PENDING
 

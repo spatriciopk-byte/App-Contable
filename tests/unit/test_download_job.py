@@ -297,3 +297,27 @@ def test_el_fallo_de_ejecucion_lleva_su_codigo_y_su_mensaje() -> None:
     assert failure.code is ErrorCode.STORAGE_ERROR
     assert failure.message == "No se pudo escribir en la carpeta."
     assert str(failure) == failure.message
+
+
+@pytest.mark.parametrize("final", FINAL_STATUSES)
+def test_el_estado_final_se_asigna_al_ultimo_para_no_exponer_un_trabajo_incompleto(
+    final: JobStatus,
+) -> None:
+    observed: list[tuple[JobStatus, bool]] = []
+
+    class SpyJob(DownloadJob):
+        def __setattr__(self, name: str, value: object) -> None:
+            if name == "status" and value is final:
+                complete = self.summary is not None and self.password is None
+                if final is JobStatus.COMPLETED:
+                    complete = complete and self.outcome is not None
+                if final is JobStatus.FAILED:
+                    complete = complete and self.error is not None
+                observed.append((final, complete))
+            super().__setattr__(name, value)
+
+    base = make_job()
+    job = SpyJob(**{f: getattr(base, f) for f in base.__dataclass_fields__})
+    to_status(job, final)
+
+    assert observed == [(final, True)]

@@ -2,6 +2,7 @@
 
 import threading
 from dataclasses import replace
+from typing import Any
 
 import pytest
 
@@ -39,7 +40,14 @@ def create(client) -> str:  # type: ignore[no-untyped-def]
     return str(client.post("/v1/downloads", json=VALID_BODY, headers=AUTH).json()["job_id"])
 
 
-@pytest.mark.tc("US-002/TC-026", "US-002/TC-027")
+def get(client, job_id: str) -> dict[str, Any]:  # type: ignore[no-untyped-def]
+    response = client.get(f"/v1/downloads/{job_id}", headers=AUTH)
+    assert response.status_code == 200
+    body: dict[str, Any] = response.json()
+    return body
+
+
+@pytest.mark.tc("US-002/TC-018", "US-002/TC-026", "US-002/TC-027", "US-002/TC-038")
 def test_un_trabajo_en_cola_informa_estado_rango_y_progreso_inicial() -> None:
     client, _, _ = queued_client()
     job_id = create(client)
@@ -188,3 +196,41 @@ def test_openapi_documenta_los_dos_endpoints_con_modelos_y_errores() -> None:
     assert post["summary"] and post["description"] and get["summary"] and get["description"]
     assert set(post["responses"]) >= {"202", "401", "409", "422"}
     assert set(get["responses"]) >= {"200", "401", "404"}
+
+
+@pytest.mark.tc("US-002/TC-028")
+@pytest.mark.parametrize(("downloaded", "has_estimate"), [(4, False), (5, True)])
+def test_la_estimacion_es_nula_hasta_cinco_claves_procesadas(
+    downloaded: int, has_estimate: bool
+) -> None:
+    entered, release = threading.Event(), threading.Event()
+
+    def script(job: DownloadJob, reporter: ProgressReporter) -> None:
+        base = Progress.initial().with_step(ProgressStep.DOWNLOADING_XML, "Descargando XML")
+        reporter.report(replace(base, downloaded=downloaded, total=100, remaining=100 - downloaded))
+        entered.set()
+        assert release.wait(timeout=5)
+
+    client, app, clock = running_client(script)
+    job_id = create(client)
+    assert entered.wait(timeout=5)
+    clock.advance(10)
+
+    estimate = get(client, job_id)["progress"]["estimated_remaining_seconds"]
+
+    assert (estimate is not None) is has_estimate
+    release.set()
+    wait_for_jobs(app)
+
+
+@pytest.mark.tc("US-002/TC-057", "US-002/TC-058", "US-002/TC-061")
+@pytest.mark.parametrize(
+    ("sent", "reported"),
+    [(None, "PENDING"), ("PENDING", "PENDING"), ("FAILED_ONLY", "FAILED_ONLY"), ("ALL", "ALL")],
+)
+def test_el_trabajo_informa_el_modo_de_descarga_usado(sent: str | None, reported: str) -> None:
+    client, _, _ = queued_client()
+    body = {**VALID_BODY, "download_mode": sent}
+    job_id = client.post("/v1/downloads", json=body, headers=AUTH).json()["job_id"]
+
+    assert get(client, job_id)["download_mode"] == reported

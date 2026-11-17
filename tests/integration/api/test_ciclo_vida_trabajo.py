@@ -182,3 +182,47 @@ def test_un_error_inesperado_del_ejecutor_se_informa_como_internal_error() -> No
     assert body["status"] == "FAILED"
     assert body["error"]["code"] == "INTERNAL_ERROR"  # type: ignore[index]
     assert "detalle interno" not in str(body)
+
+
+@pytest.mark.tc("US-002/TC-044")
+def test_cambiar_el_ejecutor_no_modifica_los_endpoints_ni_el_ciclo_de_vida() -> None:
+    results: list[str] = []
+    for runner in (
+        ScriptedRunner(),
+        ScriptedRunner(
+            _failing(ErrorCode.SRI_UNAVAILABLE, "El portal del SRI no está disponible.")
+        ),
+    ):
+        client, app = client_with(runner)
+        job_id = create(client)
+        wait_for_jobs(app)
+        results.append(str(get(client, job_id)["status"]))
+
+    assert results == ["COMPLETED", "FAILED"]
+
+
+@pytest.mark.tc("US-002/TC-062", "US-002/TC-063")
+@pytest.mark.parametrize(
+    ("sent", "received"),
+    [
+        ("PENDING", "PENDING"),
+        ("FAILED_ONLY", "FAILED_ONLY"),
+        ("ALL", "ALL"),
+        (None, "PENDING"),
+    ],
+)
+def test_el_puerto_de_ejecucion_recibe_el_modo_solicitado_o_pending_si_se_omite(
+    sent: str | None, received: str
+) -> None:
+    modes: list[str] = []
+
+    def script(job: DownloadJob, reporter: ProgressReporter) -> None:
+        modes.append(job.download_mode.value)
+
+    client, app = client_with(ScriptedRunner(script))
+    body = {**VALID_BODY, "download_mode": sent}
+    response = client.post("/v1/downloads", json=body, headers=AUTH)
+    wait_for_jobs(app)
+
+    assert response.status_code == 202
+    assert modes == [received]

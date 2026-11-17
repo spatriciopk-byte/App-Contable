@@ -1,5 +1,7 @@
 """Pruebas unitarias del caso de uso consultar trabajo: progreso completo y trabajo inexistente."""
 
+from datetime import date
+
 import pytest
 
 from sri_descargas.application.job_errors import JobNotFoundError
@@ -79,3 +81,23 @@ def test_un_trabajo_terminado_sigue_consultable_con_su_resumen() -> None:
 
     assert snapshot.job.status is JobStatus.COMPLETED
     assert snapshot.job.summary is not None
+
+
+@pytest.mark.tc("US-002/TC-053")
+def test_el_rango_efectivo_no_cambia_si_pasa_la_medianoche() -> None:
+    create, get, clock = build()
+    create.execute(
+        identification="1710034065",
+        password="clave-ficticia",  # pragma: allowlist secret
+        date_from="2026-11-01",
+        date_to="2026-11-30",
+        voucher_types=["01"],
+        download_mode=None,
+    )
+    clock.advance(24 * 3600)
+    clock.set_today(date(2026, 11, 17))
+
+    snapshot = get.execute("job-1")
+
+    assert snapshot.job.date_to == date(2026, 11, 30)
+    assert snapshot.job.effective_date_to == date(2026, 11, 16)

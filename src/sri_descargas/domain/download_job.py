@@ -92,42 +92,45 @@ class DownloadJob:
 
     def start(self, now: datetime) -> None:
         """Pasa de ``QUEUED`` a ``RUNNING`` y fija la hora de inicio."""
-        self._move_to(JobStatus.RUNNING)
+        self._check_transition(JobStatus.RUNNING)
         self.started_at = now
+        self.status = JobStatus.RUNNING
 
     def request_captcha(self) -> None:
         """Pasa de ``RUNNING`` a ``AWAITING_CAPTCHA``; un reintento no usa el portal."""
         if self.kind is JobKind.RETRY:
             raise InvalidJobTransitionError("Un reintento no usa el portal y no pide captcha.")
-        self._move_to(JobStatus.AWAITING_CAPTCHA)
+        self._check_transition(JobStatus.AWAITING_CAPTCHA)
+        self.status = JobStatus.AWAITING_CAPTCHA
 
     def resume_after_captcha(self) -> None:
         """Vuelve de ``AWAITING_CAPTCHA`` a ``RUNNING`` cuando el contador resuelve el captcha."""
         if self.status is not JobStatus.AWAITING_CAPTCHA:
             raise InvalidJobTransitionError("El trabajo no está esperando un captcha.")
-        self._move_to(JobStatus.RUNNING)
+        self._check_transition(JobStatus.RUNNING)
+        self.status = JobStatus.RUNNING
 
     def complete(self, summary: JobSummary, now: datetime) -> None:
         """Pasa de ``RUNNING`` a ``COMPLETED`` con el resultado según los faltantes del resumen."""
-        self._move_to(JobStatus.COMPLETED)
+        self._check_transition(JobStatus.COMPLETED)
         self.outcome = (
             JobOutcome.COMPLETED_WITH_MISSING
             if summary.totals.missing > 0
             else JobOutcome.COMPLETED
         )
-        self._finish(summary, now)
+        self._finish(JobStatus.COMPLETED, summary, now)
 
     def fail(self, error: JobError, summary: JobSummary | None, now: datetime) -> None:
         """Pasa a ``FAILED`` con un error de ejecución y lo procesado hasta ese momento."""
         self._check_failure(error.code)
-        self._move_to(JobStatus.FAILED)
+        self._check_transition(JobStatus.FAILED)
         self.error = error
-        self._finish(summary, now)
+        self._finish(JobStatus.FAILED, summary, now)
 
     def cancel(self, summary: JobSummary | None, now: datetime) -> None:
         """Pasa a ``CANCELLED`` desde cualquier estado activo."""
-        self._move_to(JobStatus.CANCELLED)
-        self._finish(summary, now)
+        self._check_transition(JobStatus.CANCELLED)
+        self._finish(JobStatus.CANCELLED, summary, now)
 
     def mark_downloading_started(self, now: datetime) -> None:
         """Marca el inicio de la descarga de XML una sola vez; es la base de la estimación."""
@@ -140,13 +143,12 @@ class DownloadJob:
             raise InvalidJobTransitionError("Un trabajo terminado no admite cambios de progreso.")
         self.progress = progress
 
-    def _move_to(self, target: JobStatus) -> None:
-        """Aplica una transición si la tabla la permite; si no, lanza el error del dominio."""
+    def _check_transition(self, target: JobStatus) -> None:
+        """Lanza el error del dominio si la tabla no permite pasar al estado indicado."""
         if target not in _TRANSITIONS[self.status]:
             raise InvalidJobTransitionError(
                 f"No se puede pasar de {self.status.value} a {target.value}."
             )
-        self.status = target
 
     def _check_failure(self, code: ErrorCode) -> None:
         """Valida que el código sea de ejecución y compatible con el tipo y el estado."""
@@ -160,8 +162,13 @@ class DownloadJob:
                 f"{code.value} no corresponde al estado {self.status.value}."
             )
 
-    def _finish(self, summary: JobSummary | None, now: datetime) -> None:
-        """Cierra el trabajo: fija la hora final y el resumen, y descarta la clave del SRI."""
+    def _finish(self, final: JobStatus, summary: JobSummary | None, now: datetime) -> None:
+        """Cierra el trabajo: fija hora, resumen y descarta la clave; el estado final va al último.
+
+        El estado final se asigna al último para que una consulta desde otro hilo nunca vea un
+        trabajo terminado sin su resumen, su resultado ni su error.
+        """
         self.finished_at = now
         self.summary = summary if summary is not None else JobSummary.empty()
         self.password = None
+        self.status = final

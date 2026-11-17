@@ -5,15 +5,18 @@ from threading import Event
 import pytest
 
 from sri_descargas.application.ports.job_runner import ProgressReporter
+from sri_descargas.application.use_cases.create_download_job import CreateDownloadJob
 from sri_descargas.application.use_cases.run_download_job import RunDownloadJob
 from sri_descargas.domain.download_job import DownloadJob
+from sri_descargas.domain.enums.download_mode_enum import DownloadMode
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.job_outcome_enum import JobOutcome
 from sri_descargas.domain.enums.job_status_enum import JobStatus
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
 from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.job_models import Progress
-from tests.unit.job_fakes import PASSWORD, FixedClock, ScriptedRunner, summary
+from sri_descargas.infrastructure.memory.in_memory_job_repository import InMemoryJobRepository
+from tests.unit.job_fakes import PASSWORD, FixedClock, RecordingScheduler, ScriptedRunner, summary
 from tests.unit.test_download_job import make_job
 
 
@@ -133,3 +136,48 @@ def test_el_runner_recibe_el_trabajo_y_una_senal_de_cancelacion_sin_activar() ->
 
     assert runner.calls[0][0] is job
     assert not runner.calls[0][1].is_set()
+
+
+@pytest.mark.tc("US-002/TC-044")
+def test_cambiar_el_ejecutor_no_modifica_el_ciclo_de_vida() -> None:
+    def failing(job: DownloadJob, reporter: ProgressReporter) -> None:
+        raise JobFailedError(ErrorCode.SRI_UNAVAILABLE, "El portal no está disponible.")
+
+    ok_job, _ = run(ScriptedRunner())
+    failed_job, _ = run(ScriptedRunner(failing))
+
+    assert (ok_job.status, failed_job.status) == (JobStatus.COMPLETED, JobStatus.FAILED)
+
+
+@pytest.mark.tc("US-002/TC-062", "US-002/TC-063")
+@pytest.mark.parametrize(
+    ("requested", "received"),
+    [
+        (None, DownloadMode.PENDING),
+        ("PENDING", DownloadMode.PENDING),
+        ("FAILED_ONLY", DownloadMode.FAILED_ONLY),
+        ("ALL", DownloadMode.ALL),
+    ],
+)
+def test_el_ejecutor_recibe_el_modo_solicitado_o_pending_si_se_omite(
+    requested: str | None, received: DownloadMode
+) -> None:
+    clock = FixedClock()
+    scheduler = RecordingScheduler()
+    create = CreateDownloadJob(InMemoryJobRepository(), scheduler, clock)
+    create.execute(
+        identification="1710034065",
+        password=PASSWORD,
+        date_from="2026-03-01",
+        date_to="2026-03-31",
+        voucher_types=["01"],
+        download_mode=requested,
+    )
+    seen: list[DownloadMode] = []
+
+    def script(job: DownloadJob, reporter: ProgressReporter) -> None:
+        seen.append(job.download_mode)
+
+    RunDownloadJob(ScriptedRunner(script), clock).execute(scheduler.scheduled[0], Event())
+
+    assert seen == [received]

@@ -52,7 +52,16 @@ def test_un_solo_dia_se_acepta() -> None:
     assert (body["effective_date_from"], body["effective_date_to"]) == ("2026-03-10", "2026-03-10")
 
 
-@pytest.mark.tc("US-002/TC-003", "US-002/TC-005", "US-002/TC-008", "US-002/TC-009", "US-002/TC-011")
+@pytest.mark.tc(
+    "US-002/TC-003",
+    "US-002/TC-005",
+    "US-002/TC-008",
+    "US-002/TC-009",
+    "US-002/TC-011",
+    "US-002/TC-013",
+    "US-002/TC-052",
+    "US-002/TC-059",
+)
 @pytest.mark.parametrize(
     "override",
     [
