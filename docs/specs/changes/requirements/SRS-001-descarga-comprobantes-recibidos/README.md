@@ -449,9 +449,21 @@ suman sus bases (0 %, gravada, no objeto y exento) y su IVA.
 | [US-001](../../user-stories/US-001-api-local-token-errores/README.md) | Servidor de API local con token Bearer y errores uniformes | FR-021 (servidor y `/health`), FR-022, FR-023, NFR-007, NFR-004 (token) |
 | [US-002](../../user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Crear y consultar trabajos de descarga | FR-001, FR-012, FR-019, FR-021 (trabajos), FR-026 (parámetro), NFR-004 (clave) |
 | [US-003](../../user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Cancelar y reintentar trabajos de descarga | FR-017, FR-024, FR-025, FR-010 (reintento) |
+| [US-004](../../user-stories/US-004-bitacora-mensual-bot/README.md) | Bitácora mensual del bot con capturas en errores | FR-013 |
+| [US-005](../../user-stories/US-005-sesion-reutilizable-portal/README.md) | Sesión reutilizable del portal SRI en Línea | FR-002, FR-018, NFR-006 |
+| [US-006](../../user-stories/US-006-listado-claves-por-tipo/README.md) | Listado de claves de acceso recibidas por tipo de comprobante | FR-003, FR-004 |
+| [US-007](../../user-stories/US-007-descarga-xml-por-clave/README.md) | Descarga y guardado del XML autorizado por clave de acceso | FR-005, FR-006, FR-014, FR-016, FR-020, NFR-003 |
+| [US-008](../../user-stories/US-008-ejecutor-real-conciliacion/README.md) | Ejecutor real de descargas: conciliación, reanudación y modos | FR-010, FR-011, FR-017, FR-019, FR-026 |
+| [US-009](../../user-stories/US-009-base-local-excel-factura/README.md) | Base local y Excel mensual con Factura (01) como primer tipo | FR-007, FR-009, FR-015 (tipo 01) |
+| [US-010](../../user-stories/US-010-ride-pdf-factura/README.md) | RIDE en PDF de la factura (01) | FR-008 (tipo 01) |
+| [US-011](../../user-stories/US-011-liquidacion-compra/README.md) | Liquidación de compra (03): descarga, Excel y RIDE | FR-007, FR-008, FR-009 (tipo 03) |
+| [US-012](../../user-stories/US-012-nota-credito/README.md) | Nota de crédito (04): descarga, Excel y RIDE | FR-007, FR-008, FR-009 (tipo 04) |
+| [US-013](../../user-stories/US-013-nota-debito/README.md) | Nota de débito (05): descarga, Excel y RIDE | FR-007, FR-008, FR-009 (tipo 05) |
+| [US-014](../../user-stories/US-014-retencion/README.md) | Comprobante de retención (07): descarga, Excel y RIDE | FR-007, FR-008, FR-009 (tipo 07) |
 
 ## Observaciones
 
+- **Pendiente (guía de remisión, 06):** el portal no ofrece ese tipo en el listado de recibidos (LAB-002), por lo que FR-007 a FR-009 para guías quedan sin historia hasta decidir cómo obtener sus claves.
 - **Pendiente (bloquea Ready):** confirmar en LAB-002, contra el portal real, el formato del listado `.txt`
   (columnas y dónde está la clave de acceso) y los filtros de «Comprobantes electrónicos recibidos» (año,
   mes, día, tipo; si el filtro es por fecha de emisión). Decisión del usuario: hacerlo antes de cerrar el SRS.
