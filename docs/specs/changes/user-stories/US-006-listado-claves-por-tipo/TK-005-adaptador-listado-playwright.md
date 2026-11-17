@@ -37,12 +37,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Abrir «Comprobantes electrónicos recibidos» con la sesión y aplicar año, mes, día y tipo.
-- [ ] **IT-02** — Pulsar «Consultar» y «Descargar reporte» y devolver el `.txt` recibido.
+- [x] **IT-01** — Abrir «Comprobantes electrónicos recibidos» con la sesión y aplicar año, mes, día y tipo.
+- [x] **IT-02** — Pulsar «Consultar» y «Descargar reporte» y devolver el `.txt` recibido.
   El selector del tipo sale del registro, sin ramas por tipo.
-- [ ] **IT-03** — Detectar «sin comprobantes» y devolverlo como listado vacío.
-- [ ] **IT-04** — Registrar cada paso en la bitácora y las capturas solo en errores.
-- [ ] **IT-05** — Aislar las decisiones en funciones puras y probarlas; la prueba con el portal real es manual.
+- [x] **IT-03** — Detectar «sin comprobantes» y devolverlo como listado vacío.
+- [x] **IT-04** — Registrar cada paso en la bitácora y las capturas solo en errores.
+- [x] **IT-05** — Aislar las decisiones en funciones puras y probarlas; la prueba con el portal real es manual.
 
 ## Observaciones
 

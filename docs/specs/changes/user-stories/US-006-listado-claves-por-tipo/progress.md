@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-006
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-17 17:00"
-updated: "2026-11-17 17:00"
+updated: "2026-11-17 19:55"
 ---
 # Progreso
 
@@ -114,5 +114,25 @@ updated: "2026-11-17 17:00"
 
 ### TK-005: Adaptador Playwright del listado de comprobantes recibidos
 
-<!-- unit:id=TK-005 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-005 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 19:25
+**Finalizado:** 2026-11-17 19:55
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/infrastructure/sri_portal/playwright_listing_fetcher.py
++ tests/unit/test_listing_fetcher_logic.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- **Sin verificar con el portal real** (manual, con las credenciales de desarrollo): el valor `0` del selector de día para «Todos», el orden de las selecciones, qué ocurre tras resolver el captcha (si hay que volver a pulsar «Consultar») y cómo se ve un mes sin comprobantes. `PlaywrightListingPage` y las constantes de tiempo están fuera de la cobertura por configuración.
+- `PlaywrightListingFetcher` es **por trabajo**: recibe la página que abre `PortalSession` y no se cablea todavía a ningún ejecutor ni a `create_app`.
+
+**Decisiones adicionales:**
+- Un mes sin comprobantes se detecta porque **no aparece el enlace «Descargar reporte»** y se devuelve `b""`; LAB-002 no documenta el texto del aviso del portal, así que no se interpretan mensajes. Si el portal falla de otra forma, el resultado sería un falso «0 comprobantes»: confirmarlo a mano.
+- Las decisiones se prueban contra el protocolo `ListingPage`; `PlaywrightListingPage` es la capa delgada que adapta la `Page` real (selección con espera de AJAX y descarga con `expect_download`).
+- El portal que no muestra el formulario o no entrega el archivo termina el trabajo con `SRI_UNAVAILABLE`, registrando antes un evento `ERROR` (que genera la captura); el captcha vencido sigue siendo `CAPTCHA_TIMEOUT` (TK-004 de US-005).
+- El selector del tipo se resuelve con `registry.portal_code_for`, que rechaza un tipo no habilitado sin tocar la página.
