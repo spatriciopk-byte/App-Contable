@@ -36,10 +36,10 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar la política de reintentos con esperas crecientes de 1 a 32 s y máximo 6 intentos, con la espera inyectable.
-- [ ] **IT-02** — Reintentar solo ante tiempo agotado, redirección, 5xx y 429; no reintentar errores definitivos.
-- [ ] **IT-03** — Aplicar un límite de consultas simultáneas configurable.
-- [ ] **IT-04** — Escribir pruebas unitarias con fallos simulados y verificación de las esperas y del agotamiento.
+- [x] **IT-01** — Implementar la política de reintentos con esperas crecientes de 1 a 32 s y máximo 6 intentos, con la espera inyectable.
+- [x] **IT-02** — Reintentar solo ante tiempo agotado, redirección, 5xx y 429; no reintentar errores definitivos.
+- [x] **IT-03** — Aplicar un límite de consultas simultáneas configurable.
+- [x] **IT-04** — Escribir pruebas unitarias con fallos simulados y verificación de las esperas y del agotamiento.
 
 ## Observaciones
 

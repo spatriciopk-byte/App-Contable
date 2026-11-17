@@ -35,11 +35,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir el resultado de clasificación (descargado o no descargado con estado, motivo, mensaje del SRI e intentos).
-- [ ] **IT-02** — Implementar las reglas en una tabla ordenada: mensaje 80 → `FALTANTE` `FUERA_DE_RANGO`; estado distinto de `AUTORIZADO` → `NO_AUTORIZADO`; `AUTORIZADO` → descargado.
+- [x] **IT-01** — Definir el resultado de clasificación (descargado o no descargado con estado, motivo, mensaje del SRI e intentos).
+- [x] **IT-02** — Implementar las reglas en una tabla ordenada: mensaje 80 → `FALTANTE` `FUERA_DE_RANGO`; estado distinto de `AUTORIZADO` → `NO_AUTORIZADO`; `AUTORIZADO` → descargado.
   Sin ramas por tipo de comprobante.
-- [ ] **IT-03** — Conservar identificador, mensaje e información adicional del SRI en toda clave no descargada.
-- [ ] **IT-04** — Escribir pruebas unitarias con respuestas grabadas del SRI de cada caso.
+- [x] **IT-03** — Conservar identificador, mensaje e información adicional del SRI en toda clave no descargada.
+- [x] **IT-04** — Escribir pruebas unitarias con respuestas grabadas del SRI de cada caso.
 
 ## Observaciones
 
