@@ -54,8 +54,28 @@ updated: "2026-11-18 09:00"
 
 ### TK-002: Clasificación de la respuesta en estados de clave, sin ramas por tipo
 
-<!-- unit:id=TK-002 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-002 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 10:00
+**Finalizado:** 2026-11-18 10:25
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/voucher_classification.py
++ src/sri_descargas/domain/enums/missing_reason_enum.py
++ tests/unit/test_voucher_classification.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+
+**Decisiones adicionales:**
+- Las reglas son la tabla `CLASSIFICATION_RULES` (la primera que aplica decide): mensaje 80 con `RECHAZADA` → `FALTANTE`/`FUERA_DE_RANGO`; sin autorización → `FALTANTE`/`NO_ENCONTRADO`; estado distinto de `AUTORIZADO` → `NO_AUTORIZADO`; `AUTORIZADO` sin comprobante → `FALTANTE`/`XML_INVALIDO`; el resto, descargado. Se añadieron las reglas de `NO_ENCONTRADO` y `XML_INVALIDO` (motivos del SRS-001) que el plan no listaba.
+- El motivo de `NO_AUTORIZADO` es el estado literal que informa el SRI (`NO AUTORIZADO`, `RECHAZADA`, `ANULADO`...), porque `AC-003` pide conservar «el estado del SRI».
+- Si el SRI devuelve varios mensajes se conserva el primero (el mensaje 80, en su caso); `NotDownloadedKey` admite un solo `SriMessage`.
+- La validez del XML del comprobante (bien formado) la comprueba el almacén (TK-004, con lxml); el dominio solo exige que el comprobante no venga vacío, porque no importa librerías de terceros.
+- Nuevo enum `MissingReason` (`NO_ENCONTRADO`, `RED_AGOTADA`, `FUERA_DE_RANGO`, `XML_INVALIDO`); `RED_AGOTADA` lo usa TK-003/TK-005 al agotar los reintentos.
 
 ### TK-003: Reintentos con espera creciente y concurrencia limitada
 
