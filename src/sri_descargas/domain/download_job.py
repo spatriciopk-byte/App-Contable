@@ -67,6 +67,7 @@ class DownloadJob:
         summary: Resumen de lo procesado, presente en los estados finales.
         error: Error de ejecución, solo en ``FAILED``.
         downloading_started_at: Momento en que entró en ``DOWNLOADING_XML``; base de la estimación.
+        keys_to_query: Claves de acceso que consulta un ``RETRY``; vacío en una descarga normal.
     """
 
     job_id: str
@@ -89,6 +90,7 @@ class DownloadJob:
     summary: JobSummary | None = None
     error: JobError | None = None
     downloading_started_at: datetime | None = None
+    keys_to_query: tuple[str, ...] = ()
 
     def start(self, now: datetime) -> None:
         """Pasa de ``QUEUED`` a ``RUNNING`` y fija la hora de inicio."""

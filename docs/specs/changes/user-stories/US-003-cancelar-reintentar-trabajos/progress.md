@@ -47,8 +47,27 @@ updated: "2026-11-17 11:18"
 
 ### TK-002: Caso de uso de reintento de claves FALTANTE
 
-<!-- unit:id=TK-002 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-002 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 11:55
+**Finalizado:** 2026-11-17 12:10
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/ports/key_state_repository.py
++ src/sri_descargas/application/use_cases/retry_missing_keys.py
++ src/sri_descargas/infrastructure/memory/in_memory_key_state_repository.py
+~ src/sri_descargas/application/job_errors.py
+~ src/sri_descargas/domain/download_job.py
++ tests/unit/test_retry_missing_keys.py
+```
+
+**Decisiones adicionales:**
+- Se añadió el campo `keys_to_query` a `DownloadJob` para llevar las claves que consulta un `RETRY`.
+- `RetryMissingKeys` construye el trabajo directamente (sin clave del SRI) en vez de invocar `CreateDownloadJob`, que exige validar una solicitud con clave; comparte el registro de turno único y el programador.
+- El reintento usa el modo `FAILED_ONLY` y se permite sobre trabajos `COMPLETED`, `FAILED` o `CANCELLED`; sobre uno no terminado responde `JobInProgressError`.
+- `KeyStateRepository` expone solo `missing_keys`; la implementación en memoria añade `record` para poblarla.
 
 ### TK-003: Endpoints DELETE y POST retry de trabajos de descarga
 

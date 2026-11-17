@@ -24,6 +24,14 @@ class JobAlreadyFinishedError(Exception):
         super().__init__("El trabajo de descarga ya terminó.")
 
 
+class JobNotRetryableError(Exception):
+    """El trabajo no tiene claves ``FALTANTE`` que reintentar (``409 JOB_NOT_RETRYABLE``)."""
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje en español."""
+        super().__init__("El trabajo no tiene claves faltantes que reintentar.")
+
+
 class JobNotFoundError(Exception):
     """El trabajo consultado no existe (``404 JOB_NOT_FOUND``)."""
 
