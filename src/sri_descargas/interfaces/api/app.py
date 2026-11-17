@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from sri_descargas import __version__
+from sri_descargas.application.ports.audit_log import AuditLog
 from sri_descargas.application.ports.clock import Clock
 from sri_descargas.application.ports.job_runner import JobRunner
 from sri_descargas.application.ports.job_scheduler import JobScheduler
@@ -20,6 +21,7 @@ from sri_descargas.domain.allowlist import Allowlist
 from sri_descargas.infrastructure.auth.any_token_validator import AnyTokenValidator
 from sri_descargas.infrastructure.background_job_executor import BackgroundJobExecutor
 from sri_descargas.infrastructure.config.app_settings import AppSettings
+from sri_descargas.infrastructure.logging.monthly_audit_log import MonthlyAuditLog
 from sri_descargas.infrastructure.memory.in_memory_job_repository import InMemoryJobRepository
 from sri_descargas.infrastructure.memory.in_memory_key_state_repository import (
     InMemoryKeyStateRepository,
@@ -38,6 +40,7 @@ def create_app(
     job_runner: JobRunner | None = None,
     job_scheduler: JobScheduler | None = None,
     clock: Clock | None = None,
+    audit_log: AuditLog | None = None,
 ) -> FastAPI:
     """Crea la aplicación de la API local.
 
@@ -51,6 +54,8 @@ def create_app(
             real. La descarga real se conecta aquí sin modificar los endpoints.
         job_scheduler: Programador de trabajos; por defecto ejecuta cada trabajo en un hilo.
         clock: Reloj; por defecto el del sistema. Se inyecta para fijar la fecha de hoy en pruebas.
+        audit_log: Bitácora de ejecuciones; por defecto la mensual en ``settings.logs_dir``. Sin
+            ``settings`` ni bitácora (solo en pruebas) las ejecuciones no se registran.
 
     Returns:
         La aplicación lista para ejecutarse con uvicorn o para probarse con ``TestClient``.
@@ -66,7 +71,10 @@ def create_app(
         ),
     )
     app.state.token_validator = token_validator or AnyTokenValidator()
-    _register_job_use_cases(app, job_runner, job_scheduler, clock or SystemClock())
+    clock = clock or SystemClock()
+    if audit_log is None and settings is not None:
+        audit_log = MonthlyAuditLog(settings.logs_dir, clock)
+    _register_job_use_cases(app, job_runner, job_scheduler, clock, audit_log)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(downloads.router)
@@ -80,12 +88,13 @@ def _register_job_use_cases(
     job_runner: JobRunner | None,
     job_scheduler: JobScheduler | None,
     clock: Clock,
+    audit_log: AuditLog | None,
 ) -> None:
     """Crea el registro de trabajos y los casos de uso que usan los endpoints de descargas."""
     repository = InMemoryJobRepository()
     key_states = InMemoryKeyStateRepository()
     scheduler = job_scheduler or BackgroundJobExecutor(
-        RunDownloadJob(job_runner or SimulatedJobRunner(), clock, key_states)
+        RunDownloadJob(job_runner or SimulatedJobRunner(), clock, key_states, audit_log)
     )
     app.state.job_scheduler = scheduler
     app.state.create_download_job = CreateDownloadJob(repository, scheduler, clock)

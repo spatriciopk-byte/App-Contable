@@ -44,14 +44,14 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar `MonthlyAuditLog`: una línea de texto y un objeto JSON por evento, en la carpeta del mes del evento.
+- [x] **IT-01** — Implementar `MonthlyAuditLog`: una línea de texto y un objeto JSON por evento, en la carpeta del mes del evento.
   Formato de línea y campos según el estándar de observabilidad.
-- [ ] **IT-02** — Eliminar al iniciar las carpetas de meses con más de 12 meses, con su bitácora y capturas.
-- [ ] **IT-03** — Registrar siempre el evento de fin con el resultado y el último paso alcanzado, incluso ante una excepción, cancelación o parada del servidor.
+- [x] **IT-02** — Eliminar al iniciar las carpetas de meses con más de 12 meses, con su bitácora y capturas.
+- [x] **IT-03** — Registrar siempre el evento de fin con el resultado y el último paso alcanzado, incluso ante una excepción, cancelación o parada del servidor.
   El resultado `INTERRUMPIDO` reemplaza el log provisional de `BackgroundJobExecutor.shutdown`.
-- [ ] **IT-04** — Conectar `RunDownloadJob` y la fábrica de la aplicación a la bitácora con la carpeta `logs_dir`.
+- [x] **IT-04** — Conectar `RunDownloadJob` y la fábrica de la aplicación a la bitácora con la carpeta `logs_dir`.
   La clave del SRI y el token no pasan por la bitácora.
-- [ ] **IT-05** — Escribir pruebas unitarias con `tmp_path` del formato, el mes, la retención y el evento de fin.
+- [x] **IT-05** — Escribir pruebas unitarias con `tmp_path` del formato, el mes, la retención y el evento de fin.
 
 ## Observaciones
 

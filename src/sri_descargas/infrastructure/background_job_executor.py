@@ -1,13 +1,11 @@
 """Ejecutor en segundo plano: corre cada trabajo en su propio hilo para no bloquear la petición."""
 
-import logging
 import threading
 from dataclasses import dataclass
 
 from sri_descargas.application.use_cases.run_download_job import RunDownloadJob
 from sri_descargas.domain.download_job import DownloadJob
 
-_LOGGER = logging.getLogger(__name__)
 _DEFAULT_STOP_TIMEOUT = 30.0
 
 
@@ -54,12 +52,14 @@ class BackgroundJobExecutor:
         running.thread.join(self._stop_timeout)
 
     def shutdown(self) -> None:
-        """Interrumpe todos los trabajos activos y espera a que se detengan."""
+        """Interrumpe todos los trabajos activos y espera a que se detengan.
+
+        Cada trabajo escribe su evento de fin ``INTERRUMPIDO`` en la bitácora al detenerse.
+        """
         with self._lock:
             running = dict(self._running)
-        for job_id, item in running.items():
+        for item in running.values():
             if item.thread.is_alive():
-                _LOGGER.info("Trabajo %s INTERRUMPIDO por la parada del servidor.", job_id)
                 item.cancel.set()
         for item in running.values():
             item.thread.join(self._stop_timeout)
