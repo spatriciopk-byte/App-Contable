@@ -43,13 +43,13 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Definir `AuthorizationResponse` (estado, número, fecha, ambiente, XML del comprobante y mensajes del SRI) y el puerto `AuthorizationService`.
-- [ ] **IT-02** — Implementar el cliente SOAP con httpx y lxml, con la URL del servicio en un único lugar de configuración.
+- [x] **IT-01** — Definir `AuthorizationResponse` (estado, número, fecha, ambiente, XML del comprobante y mensajes del SRI) y el puerto `AuthorizationService`.
+- [x] **IT-02** — Implementar el cliente SOAP con httpx y lxml, con la URL del servicio en un único lugar de configuración.
   No se siguen redirecciones: una respuesta 3xx es un fallo transitorio que se reintenta (hallazgo de LAB-001).
-- [ ] **IT-03** — Leer la respuesta: autorizaciones y mensajes con identificador, mensaje e información adicional.
+- [x] **IT-03** — Leer la respuesta: autorizaciones y mensajes con identificador, mensaje e información adicional.
   Soportar las versiones de XML 1.1.0 y 2.1.0 observadas en LAB-001.
-- [ ] **IT-04** — Usar el cliente protegido por la lista blanca para todas las consultas.
-- [ ] **IT-05** — Escribir pruebas unitarias con `respx` y fixtures anonimizados de ambas versiones.
+- [x] **IT-04** — Usar el cliente protegido por la lista blanca para todas las consultas.
+- [x] **IT-05** — Escribir pruebas unitarias con `respx` y fixtures anonimizados de ambas versiones.
 
 ## Observaciones
 

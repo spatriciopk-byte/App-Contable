@@ -1,0 +1,73 @@
+---
+type: progress
+work: US-007
+status: In Progress
+kind: user-story
+created: "2026-11-18 09:00"
+updated: "2026-11-18 09:00"
+---
+# Progreso
+
+## US-007-descarga-xml-por-clave: Descarga y guardado del XML autorizado por clave de acceso
+
+## Unidades
+
+### TK-001: Cliente SOAP del web service de autorización
+
+<!-- unit:id=TK-001 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 09:00
+**Finalizado:** 2026-11-18 09:50
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/domain/authorization_response.py
++ src/sri_descargas/domain/authorization_errors.py
++ src/sri_descargas/application/ports/authorization_service.py
++ src/sri_descargas/infrastructure/sri_web_service/soap_authorization_client.py
++ tests/unit/test_soap_authorization_client.py
++ tests/unit/soap_fixtures.py
++ tests/integration/fixtures/soap/autorizado_factura_1.1.0.xml
++ tests/integration/fixtures/soap/autorizado_factura_2.1.0.xml
++ tests/integration/fixtures/soap/no_autorizado.xml
++ tests/integration/fixtures/soap/rechazada_fecha_fuera_de_rango.xml
++ tests/integration/fixtures/soap/sin_resultados.xml
++ tests/integration/fixtures/soap/fallo_soap.xml
++ tests/integration/fixtures/soap/claves.json
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- Las respuestas SOAP de `fixtures/soap/` son **sintéticas**: reproducen la estructura observada en LAB-001 con datos ficticios (emisor `9999999999001`, claves generadas); no se copió nada de `claves_prueba.txt` ni de `salida/` de los laboratorios. No se ha consultado al SRI real.
+- `security/CR-006` (warning) suma ahora `soap_authorization_client.py` por la URL del servicio (`cel.sri.gob.ec`), igual que `portal_selectors.py`; queda pendiente la decisión sobre mover las URLs a los entornos.
+
+**Decisiones adicionales:**
+- La URL del servicio es el parámetro `service_url` de `create_authorization_client`, con la constante `DEFAULT_SERVICE_URL` como único valor por defecto (opción elegida con el usuario).
+- `AuthorizationResponse.status` es `None` cuando el SRI no devuelve ninguna autorización (`numeroComprobantes = 0`); la clasificación de TK-002 decide qué estado le corresponde.
+- Los fallos se separan en `TransientAuthorizationError` (timeout, error de red, 3xx, 5xx, 429 y cuerpo ilegible o sin la estructura esperada) y `AuthorizationServiceError` (otros 4xx y `Fault` de SOAP); TK-003 solo reintenta los primeros. Un dominio fuera de la lista blanca lanza `OutboundUrlBlockedError` y no se reintenta.
+- Si el SRI devuelve varias autorizaciones se toma la `AUTORIZADO`; si no, la primera. La respuesta se lee con un parser que no resuelve entidades externas ni accede a la red.
+- Ambiente, fecha y número de autorización se conservan como texto, tal como los informa el SRI.
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+
+### TK-002: Clasificación de la respuesta en estados de clave, sin ramas por tipo
+
+<!-- unit:id=TK-002 · status=Pending -->
+**Estado:** Pending
+
+### TK-003: Reintentos con espera creciente y concurrencia limitada
+
+<!-- unit:id=TK-003 · status=Pending -->
+**Estado:** Pending
+
+### TK-004: Guardado del XML por mes de emisión y reutilización de XML existentes
+
+<!-- unit:id=TK-004 · status=Pending -->
+**Estado:** Pending
+
+### TK-005: Caso de uso DownloadVoucherXml y prueba de integración
+
+<!-- unit:id=TK-005 · status=Pending -->
+**Estado:** Pending
