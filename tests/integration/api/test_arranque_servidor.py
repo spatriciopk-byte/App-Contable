@@ -17,7 +17,11 @@ pytestmark = pytest.mark.integration
 
 def _settings(port: int) -> AppSettings:
     return AppSettings(
-        host="127.0.0.1", port=port, allowlist_file=Path("config") / "allowlist.dev.toml"
+        host="127.0.0.1",
+        port=port,
+        allowlist_file=Path("config") / "allowlist.dev.toml",
+        output_dir=Path("salida"),
+        logs_dir=Path("bitacora"),
     )
 
 

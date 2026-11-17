@@ -45,7 +45,13 @@ def test_manual_documenta_los_ambientes_y_sus_archivos() -> None:
 
 @pytest.mark.tc("WI-002/TC-013")
 def test_la_descripcion_de_openapi_refleja_el_host_y_el_puerto_configurados() -> None:
-    settings = AppSettings(host="localhost", port=9100, allowlist_file=Path("lista.toml"))
+    settings = AppSettings(
+        host="localhost",
+        port=9100,
+        allowlist_file=Path("lista.toml"),
+        output_dir=Path("salida"),
+        logs_dir=Path("bitacora"),
+    )
 
     app = create_app(settings=settings)
 

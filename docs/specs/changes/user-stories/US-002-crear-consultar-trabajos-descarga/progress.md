@@ -84,8 +84,42 @@ updated: "2026-11-16 18:51"
 
 ### TK-003: Configuración de arranque: carpetas de destino y de logs
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 18:59
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+**Finalizado:** 2026-11-16 19:01
+
+**Archivos:**
+```
+~ .env.dev
+~ .env.qa
+~ .env.prod
+~ src/sri_descargas/__main__.py
+~ src/sri_descargas/infrastructure/config/app_settings.py
++ src/sri_descargas/infrastructure/filesystem/__init__.py
++ src/sri_descargas/infrastructure/filesystem/output_layout.py
++ src/sri_descargas/infrastructure/filesystem/writable_directory.py
+~ docs/manual-api/README.md
++ tests/unit/test_output_layout.py
++ tests/unit/test_writable_directory.py
+~ tests/unit/test_app_settings.py
+~ tests/unit/test_main.py
+~ tests/unit/test_config_repository_rules.py
++ tests/integration/test_arranque_carpetas.py
+~ tests/integration/api/test_arranque_servidor.py
+~ tests/integration/api/test_configuracion_documentada.py
+```
+
+**Notas:**
+- 195 pruebas de los archivos afectados en verde (unitarias e integración); Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
+- Tras la TK-003, `main` crea las carpetas configuradas: las pruebas de `test_main` las dirigen a `tmp_path` para no tocar Documentos del usuario.
+
+**Decisiones adicionales:**
+- La tarea se replanificó antes de implementarla (`ServerSettings` ya no existía); el plan actualizado vive en `TK-003`.
+- Los valores por defecto de las carpetas están en `.env.<ambiente>` (`~\Documents\AppContable` y `%LOCALAPPDATA%\AppContable\logs`), no en el código, por el estándar de dependencias y entorno.
+- `OutputLayout` solo acepta identificaciones numéricas y meses `AAAA-MM`: así una ruta no puede salir de la carpeta de destino.
+- La comprobación de carpetas corre en `main` después de cargar la lista blanca y antes de `run_server`.
 
 ### TK-004: Casos de uso crear y consultar trabajo de descarga
 

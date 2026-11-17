@@ -53,15 +53,15 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Agregar a `AppSettings` las carpetas de destino y de logs con sus variables de entorno y argumentos.
+- [x] **IT-01** — Agregar a `AppSettings` las carpetas de destino y de logs con sus variables de entorno y argumentos.
   Obligatorias y sin valor por defecto en el código: los valores por defecto (Documentos del usuario más `AppContable`, y `%LOCALAPPDATA%\AppContable\logs`) van en `.env.dev`, `.env.qa` y `.env.prod`. Expandir `~` y las variables de entorno de Windows al leerlas. El argumento prevalece sobre el entorno y este sobre `.env.<ambiente>`.
-- [ ] **IT-02** — Crear `OutputLayout` que construya `<destino>\<identificación>\<AAAA-MM>\` y sus subcarpetas.
+- [x] **IT-02** — Crear `OutputLayout` que construya `<destino>\<identificación>\<AAAA-MM>\` y sus subcarpetas.
   Subcarpetas registradas en una tabla extensible; sin condicionales por tipo.
-- [ ] **IT-03** — Validar al arrancar que ambas carpetas se pueden crear y escribir; si no, terminar con código 1 y un mensaje en español sin abrir el puerto.
+- [x] **IT-03** — Validar al arrancar que ambas carpetas se pueden crear y escribir; si no, terminar con código 1 y un mensaje en español sin abrir el puerto.
   El mensaje nombra la variable y la carpeta afectadas. Ver «Arranque del servidor» de FL-001. La validación corre en `main` antes de `run_server`.
-- [ ] **IT-04** — Escribir pruebas de precedencia argumento sobre entorno, valores por defecto de los `.env.<ambiente>` y rutas con `tmp_path`.
+- [x] **IT-04** — Escribir pruebas de precedencia argumento sobre entorno, valores por defecto de los `.env.<ambiente>` y rutas con `tmp_path`.
   Sin escribir fuera de `tmp_path`.
-- [ ] **IT-05** — Documentar en el manual (sección 3 y sección 9) las variables, argumentos y valores por defecto de las carpetas de destino y de logs.
+- [x] **IT-05** — Documentar en el manual (sección 3 y sección 9) las variables, argumentos y valores por defecto de las carpetas de destino y de logs.
   Mantener coherente con el contrato técnico MD-001 y con ADR-008.
 
 ## Observaciones

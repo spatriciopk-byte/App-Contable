@@ -49,10 +49,10 @@ conexiones de otros equipos).
 | Host | `SRI_DESCARGAS_HOST` | (ninguno) | Obligatorio; en `.env.<ambiente>` (hoy `127.0.0.1`) |
 | Archivo de lista blanca | `SRI_DESCARGAS_ALLOWLIST_FILE` | (ninguno) | Obligatorio; en `.env.<ambiente>` (`config/allowlist.<ambiente>.toml`) |
 | Puerto | `SRI_DESCARGAS_PORT` | `--port` | Obligatorio; en `.env.<ambiente>` (hoy `8765`) |
-| Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Carpeta Documentos del usuario + `AppContable` |
-| Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | `%LOCALAPPDATA%\AppContable\logs\` |
+| Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Obligatorio; en `.env.<ambiente>` (hoy `~\Documents\AppContable`, la carpeta Documents del usuario) |
+| Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | Obligatorio; en `.env.<ambiente>` (hoy `%LOCALAPPDATA%\AppContable\logs`) |
 
-**Precedencia:** el argumento (`--port`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
+**Precedencia:** el argumento (`--port`, `--output-dir` o `--logs-dir`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
 `.env` local (ignorado por git, para cambios propios de su equipo) y este sobre `.env.<ambiente>`. Un ambiente
 desconocido, un archivo `.env.<ambiente>` ausente o una variable obligatoria sin definir impiden el arranque
 (código 1, mensaje en español que nombra la variable o el archivo). El puerto debe ser un entero
@@ -412,6 +412,12 @@ Los archivos y los logs usan las carpetas configuradas al arrancar el servidor
 ├── pdf\<clave>.pdf                                RIDE
 └── comprobantes_<identificación>_<AAAA-MM>.xlsx   Excel del mes
 ```
+
+Las carpetas raíz de `<destino>` y de los logs se definen al arrancar con `SRI_DESCARGAS_OUTPUT_DIR` y
+`SRI_DESCARGAS_LOGS_DIR` (o `--output-dir` y `--logs-dir`; el argumento prevalece). Ambas admiten `~` y variables de
+entorno de Windows como `%LOCALAPPDATA%`. Al arrancar, el servidor las crea si no existen y comprueba que puede
+escribir en ellas; si no puede, no arranca, muestra en español la carpeta afectada y la opción para cambiarla, y
+termina con código 1. No se piden en la API: un campo `output_dir` en el cuerpo se rechaza con `422`.
 
 El mes `AAAA-MM` es el **mes de emisión** del comprobante. Las rutas que devuelve `summary.outputs` son absolutas y
 contienen la identificación completa del cliente.
