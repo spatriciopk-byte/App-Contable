@@ -79,8 +79,29 @@ updated: "2026-11-18 09:00"
 
 ### TK-003: Reintentos con espera creciente y concurrencia limitada
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 10:40
+**Finalizado:** 2026-11-18 11:10
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/infrastructure/http/retry_policy.py
+~ src/sri_descargas/domain/authorization_errors.py
+~ src/sri_descargas/domain/authorization_response.py
+~ src/sri_descargas/application/ports/authorization_service.py
++ tests/unit/test_retry_policy.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+
+**Decisiones adicionales:**
+- «Máximo 6 intentos» (TK) frente a «reintentar como máximo 6 veces con esperas de 1 a 32 s» (AC-006): se implementaron **6 reintentos tras el primer intento** (7 intentos en total), con esperas de 1, 2, 4, 8, 16 y 32 s, que son justo seis esperas. Los reintentos son configurables (`max_retries`).
+- `RetryingAuthorizationService` decora el `AuthorizationService`, aplica el límite de cupos en **cada** intento y expone `authorize_counted` (nuevo puerto `CountedAuthorizationService` y `CountedAuthorization` en el dominio) para que TK-005 registre los intentos de cada clave.
+- Al agotarse los reintentos lanza `RetriesExhaustedError` (intentos y motivo); la clave pasará a `FALTANTE`/`RED_AGOTADA` en TK-005. Los errores definitivos y el bloqueo de la lista blanca no se reintentan.
+- El límite de simultáneas es `ConcurrencyLimiter` (semáforo, 5 por defecto según LAB-001); queda por conectarlo al ejecutor real (US-008), que lanzará las consultas en paralelo. Las esperas entre reintentos no escuchan aún la señal de cancelación.
 
 ### TK-004: Guardado del XML por mes de emisión y reutilización de XML existentes
 

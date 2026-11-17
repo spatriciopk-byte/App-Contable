@@ -25,3 +25,16 @@ class AuthorizationResponse:
     environment: str | None
     voucher_xml: str | None
     messages: tuple[SriMessage, ...]
+
+
+@dataclass(frozen=True)
+class CountedAuthorization:
+    """Respuesta del SRI junto con los intentos que hicieron falta para obtenerla.
+
+    Attributes:
+        response: Autorización que devolvió el SRI.
+        attempts: Intentos hechos, el primero incluido.
+    """
+
+    response: AuthorizationResponse
+    attempts: int

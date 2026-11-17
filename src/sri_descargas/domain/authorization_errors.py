@@ -25,3 +25,18 @@ class AuthorizationServiceError(Exception):
         """Crea el error con su motivo."""
         super().__init__(reason)
         self.reason = reason
+
+
+class RetriesExhaustedError(Exception):
+    """Se agotaron los reintentos de una consulta: la clave queda ``FALTANTE`` (``RED_AGOTADA``).
+
+    Attributes:
+        attempts: Intentos hechos, el primero incluido.
+        reason: Motivo breve del último fallo, en español.
+    """
+
+    def __init__(self, attempts: int, reason: str) -> None:
+        """Crea el error con el número de intentos y el motivo del último fallo."""
+        super().__init__(f"Se agotaron los reintentos tras {attempts} intentos: {reason}")
+        self.attempts = attempts
+        self.reason = reason

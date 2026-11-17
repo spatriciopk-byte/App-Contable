@@ -6,7 +6,7 @@ comprobante (ADR-007).
 
 from typing import Protocol
 
-from sri_descargas.domain.authorization_response import AuthorizationResponse
+from sri_descargas.domain.authorization_response import AuthorizationResponse, CountedAuthorization
 
 
 class AuthorizationService(Protocol):
@@ -23,6 +23,20 @@ class AuthorizationService(Protocol):
 
         Raises:
             TransientAuthorizationError: Si el servicio falló de forma pasajera.
+            AuthorizationServiceError: Si el servicio falló de forma definitiva.
+            OutboundUrlBlockedError: Si el dominio del servicio no está en la lista blanca.
+        """
+        ...
+
+
+class CountedAuthorizationService(Protocol):
+    """Consulta con reintentos que informa cuántos intentos hicieron falta."""
+
+    def authorize_counted(self, access_key: str) -> CountedAuthorization:
+        """Pide al SRI la autorización de la clave, reintentando los fallos transitorios.
+
+        Raises:
+            RetriesExhaustedError: Si se agotaron los reintentos.
             AuthorizationServiceError: Si el servicio falló de forma definitiva.
             OutboundUrlBlockedError: Si el dominio del servicio no está en la lista blanca.
         """
