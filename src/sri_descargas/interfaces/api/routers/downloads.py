@@ -8,10 +8,18 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from sri_descargas.application.job_errors import JobInProgressError, JobNotFoundError
+from sri_descargas.application.job_errors import (
+    JobAlreadyFinishedError,
+    JobInProgressError,
+    JobNotFoundError,
+    JobNotRetryableError,
+)
+from sri_descargas.application.use_cases.cancel_download_job import CancelDownloadJob
 from sri_descargas.application.use_cases.create_download_job import CreateDownloadJob
 from sri_descargas.application.use_cases.get_download_job import GetDownloadJob
+from sri_descargas.application.use_cases.retry_missing_keys import RetryMissingKeys
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
+from sri_descargas.domain.enums.job_status_enum import JobStatus
 from sri_descargas.domain.job_errors import InvalidDownloadRequestError
 from sri_descargas.interfaces.api.auth import require_token
 from sri_descargas.interfaces.api.errors import ApiError
@@ -50,6 +58,29 @@ def _get_use_case(request: Request) -> GetDownloadJob:
     return use_case
 
 
+def _cancel_use_case(request: Request) -> CancelDownloadJob:
+    """Obtiene el caso de uso cancelar trabajo de la aplicación."""
+    use_case: CancelDownloadJob = request.app.state.cancel_download_job
+    return use_case
+
+
+def _retry_use_case(request: Request) -> RetryMissingKeys:
+    """Obtiene el caso de uso reintentar claves faltantes de la aplicación."""
+    use_case: RetryMissingKeys = request.app.state.retry_missing_keys
+    return use_case
+
+
+def _job_in_progress(error: JobInProgressError) -> ApiError:
+    """Traduce el rechazo por trabajo activo al ``409`` con el avance del trabajo activo."""
+    details = active_job_details(error.active)
+    active = details["active_job"]
+    message = (
+        f"Ya hay una descarga en curso ({active['identification']}, {active['percentage']} %). "
+        "Espere a que termine o cancélela antes de iniciar otra."
+    )
+    return ApiError(ErrorCode.JOB_IN_PROGRESS, message, details)
+
+
 @router.post(
     "",
     status_code=202,
@@ -85,13 +116,7 @@ def create_download(
     except InvalidDownloadRequestError as error:
         raise ApiError(ErrorCode.INVALID_PARAMETERS, " ".join(error.reasons)) from error
     except JobInProgressError as error:
-        details = active_job_details(error.active)
-        active = details["active_job"]
-        message = (
-            f"Ya hay una descarga en curso ({active['identification']}, {active['percentage']} %). "
-            "Espere a que termine o cancélela antes de iniciar otra."
-        )
-        raise ApiError(ErrorCode.JOB_IN_PROGRESS, message, details) from error
+        raise _job_in_progress(error) from error
     response.headers["Location"] = f"/v1/downloads/{job.job_id}"
     return CreateDownloadResponse(
         job_id=job.job_id,
@@ -125,3 +150,75 @@ def get_download(
     except JobNotFoundError as error:
         raise ApiError(ErrorCode.JOB_NOT_FOUND) from error
     return to_job_response(snapshot)
+
+
+@router.delete(
+    "/{job_id}",
+    response_model=DownloadJobResponse,
+    summary="Cancelar un trabajo de descarga",
+    description=(
+        "Detiene un trabajo en ``QUEUED``, ``RUNNING`` o ``AWAITING_CAPTCHA``, conserva el estado "
+        "de las claves ya procesadas, cierra el navegador y lo deja en ``CANCELLED``. Responde "
+        "``200`` cuando el trabajo ya se detuvo."
+    ),
+    responses={
+        **_AUTH_RESPONSES,
+        404: {"description": "No existe un trabajo con ese identificador (``JOB_NOT_FOUND``)."},
+        409: {"description": "El trabajo ya terminó (``JOB_ALREADY_FINISHED``)."},
+    },
+)
+def cancel_download(
+    job_id: str,
+    use_case: Annotated[CancelDownloadJob, Depends(_cancel_use_case)],
+) -> DownloadJobResponse:
+    """Cancela el trabajo y responde con su estado ``CANCELLED``."""
+    try:
+        snapshot = use_case.execute(job_id)
+    except JobNotFoundError as error:
+        raise ApiError(ErrorCode.JOB_NOT_FOUND) from error
+    except JobAlreadyFinishedError as error:
+        raise ApiError(ErrorCode.JOB_ALREADY_FINISHED) from error
+    return to_job_response(snapshot)
+
+
+@router.post(
+    "/{job_id}/retry",
+    status_code=202,
+    response_model=CreateDownloadResponse,
+    summary="Reintentar las claves faltantes de un trabajo",
+    description=(
+        "Crea un trabajo nuevo (``RETRY``) que consulta en el web service solo las claves "
+        "``FALTANTE`` del trabajo indicado. No pide la clave del SRI ni abre el portal. Sin cuerpo."
+    ),
+    responses={
+        **_AUTH_RESPONSES,
+        404: {"description": "No existe un trabajo con ese identificador (``JOB_NOT_FOUND``)."},
+        409: {
+            "description": (
+                "Hay un trabajo activo (``JOB_IN_PROGRESS``, con su avance) o el trabajo no tiene "
+                "claves faltantes (``JOB_NOT_RETRYABLE``)."
+            )
+        },
+    },
+)
+def retry_download(
+    job_id: str,
+    response: Response,
+    use_case: Annotated[RetryMissingKeys, Depends(_retry_use_case)],
+) -> CreateDownloadResponse:
+    """Crea el trabajo de reintento y responde ``202`` con su identificador y rango efectivo."""
+    try:
+        job = use_case.execute(job_id)
+    except JobNotFoundError as error:
+        raise ApiError(ErrorCode.JOB_NOT_FOUND) from error
+    except JobInProgressError as error:
+        raise _job_in_progress(error) from error
+    except JobNotRetryableError as error:
+        raise ApiError(ErrorCode.JOB_NOT_RETRYABLE) from error
+    response.headers["Location"] = f"/v1/downloads/{job.job_id}"
+    return CreateDownloadResponse(
+        job_id=job.job_id,
+        status=JobStatus.QUEUED,  # el trabajo se acepta en cola aunque ya arranque
+        effective_date_from=job.effective_date_from,
+        effective_date_to=job.effective_date_to,
+    )

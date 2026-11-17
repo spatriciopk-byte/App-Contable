@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-003
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-17 11:18"
-updated: "2026-11-17 11:18"
+updated: "2026-11-17 12:50"
 ---
 # Progreso
 
@@ -71,5 +71,29 @@ updated: "2026-11-17 11:18"
 
 ### TK-003: Endpoints DELETE y POST retry de trabajos de descarga
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 12:20
+**Finalizado:** 2026-11-17 12:50
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
+~ src/sri_descargas/interfaces/api/routers/downloads.py
+~ src/sri_descargas/interfaces/api/app.py
+~ src/sri_descargas/application/ports/key_state_repository.py
+~ src/sri_descargas/application/use_cases/run_download_job.py
+~ src/sri_descargas/infrastructure/simulation/simulated_job_runner.py
+~ docs/manual-api/README.md
++ tests/integration/api/test_cancelar_trabajo.py
++ tests/integration/api/test_reintentar_trabajo.py
+~ tests/unit/test_run_download_job.py
+~ tests/unit/test_simulated_job_runner.py
+```
+
+**Decisiones adicionales:**
+- `KeyStateRepository` suma `record` y `RunDownloadJob` guarda las claves sin descargar al terminar, para que un reintento tenga claves que consultar con el ejecutor simulado.
+- El ejecutor simulado informa sus claves no procesadas como `MISSING` y, en un `RETRY`, no inicia sesión y consulta solo `keys_to_query`.
+- El `202` del reintento siempre informa `status = QUEUED` (estado de aceptación), aunque el trabajo ya haya arrancado.
+- El contrato técnico `API-001` ya describía ambos endpoints; no se modificó. Se actualizó el manual (disponibilidad y ejemplos).
+- IT-04 (token Bearer) queda cubierta por las pruebas de integración de ambos endpoints y por la prueba `api/CR-001`.

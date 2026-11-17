@@ -12,10 +12,14 @@ from sri_descargas.domain.enums.download_mode_enum import DownloadMode
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.job_outcome_enum import JobOutcome
 from sri_descargas.domain.enums.job_status_enum import JobStatus
+from sri_descargas.domain.enums.key_final_status_enum import KeyFinalStatus
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
 from sri_descargas.domain.job_errors import JobFailedError
-from sri_descargas.domain.job_models import JobSummary, Progress
+from sri_descargas.domain.job_models import JobSummary, NotDownloadedKey, Progress
 from sri_descargas.infrastructure.memory.in_memory_job_repository import InMemoryJobRepository
+from sri_descargas.infrastructure.memory.in_memory_key_state_repository import (
+    InMemoryKeyStateRepository,
+)
 from tests.unit.job_fakes import PASSWORD, FixedClock, RecordingScheduler, ScriptedRunner, summary
 from tests.unit.test_download_job import make_job
 
@@ -207,3 +211,22 @@ def test_si_el_trabajo_ya_se_cancelo_desde_fuera_el_runner_no_lo_modifica() -> N
 
     assert job.status is JobStatus.CANCELLED
     assert job.summary == JobSummary.empty()
+
+
+def test_al_terminar_se_guardan_las_claves_sin_descargar_para_reintentarlas() -> None:
+    keys = InMemoryKeyStateRepository()
+    job = make_job()
+    missing = NotDownloadedKey(
+        access_key="1" * 49,
+        voucher_type="01",
+        issue_date=None,
+        status=KeyFinalStatus.MISSING,
+        reason=None,
+        sri_message=None,
+        attempts=1,
+    )
+    result = JobSummary(totals=summary(missing=1).totals, not_downloaded=(missing,), outputs=())
+
+    RunDownloadJob(ScriptedRunner(result=result), FixedClock(), keys).execute(job, Event())
+
+    assert keys.missing_keys(job.job_id) == (missing,)

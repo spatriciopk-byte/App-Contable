@@ -38,10 +38,10 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar `DELETE /v1/downloads/{job_id}` con `200` cuando el trabajo ya se detuvo, `409 JOB_ALREADY_FINISHED` y `404 JOB_NOT_FOUND`.
-- [ ] **IT-02** — Implementar `POST /v1/downloads/{job_id}/retry` con `202`, `Location` y rango efectivo, y los `409` y `404` del contrato.
+- [x] **IT-01** — Implementar `DELETE /v1/downloads/{job_id}` con `200` cuando el trabajo ya se detuvo, `409 JOB_ALREADY_FINISHED` y `404 JOB_NOT_FOUND`.
+- [x] **IT-02** — Implementar `POST /v1/downloads/{job_id}/retry` con `202`, `Location` y rango efectivo, y los `409` y `404` del contrato.
   El `409 JOB_IN_PROGRESS` incluye `details.active_job`.
-- [ ] **IT-03** — Escribir pruebas de integración con `TestClient` y un ejecutor simulado que deja claves faltantes.
-- [ ] **IT-04** — Comprobar que ambos endpoints exigen token Bearer (cubierto por la prueba de `api/CR-001`).
-- [ ] **IT-05** — Documentar `DELETE` y `POST .../retry` en OpenAPI y en el manual (secciones 6.4 y 6.5); marcarlos como `Disponible`.
+- [x] **IT-03** — Escribir pruebas de integración con `TestClient` y un ejecutor simulado que deja claves faltantes.
+- [x] **IT-04** — Comprobar que ambos endpoints exigen token Bearer (cubierto por la prueba de `api/CR-001`).
+- [x] **IT-05** — Documentar `DELETE` y `POST .../retry` en OpenAPI y en el manual (secciones 6.4 y 6.5); marcarlos como `Disponible`.
   Incluir los errores `JOB_ALREADY_FINISHED`, `JOB_NOT_RETRYABLE` y `JOB_IN_PROGRESS` con su explicación.
