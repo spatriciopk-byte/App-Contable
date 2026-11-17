@@ -39,12 +39,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar la espera del captcha con límite de 5 minutos y reloj inyectable.
+- [x] **IT-01** — Implementar la espera del captcha con límite de 5 minutos y reloj inyectable.
   Nunca se usa un servicio de resolución de captcha.
-- [ ] **IT-02** — Avisar `awaiting_captcha` al empezar a esperar y `captcha_resolved` al resolverse.
-- [ ] **IT-03** — Al vencer, lanzar `CAPTCHA_TIMEOUT` y registrar el evento `ERROR` con su captura mediante la bitácora.
-- [ ] **IT-04** — Implementar el adaptador de `ScreenshotCapturer` con Playwright.
-- [ ] **IT-05** — Escribir pruebas unitarias con reloj simulado: resuelto antes del límite y vencimiento.
+- [x] **IT-02** — Avisar `awaiting_captcha` al empezar a esperar y `captcha_resolved` al resolverse.
+- [x] **IT-03** — Al vencer, lanzar `CAPTCHA_TIMEOUT` y registrar el evento `ERROR` con su captura mediante la bitácora.
+- [x] **IT-04** — Implementar el adaptador de `ScreenshotCapturer` con Playwright.
+- [x] **IT-05** — Escribir pruebas unitarias con reloj simulado: resuelto antes del límite y vencimiento.
 
 ## Observaciones
 

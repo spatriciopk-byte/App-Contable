@@ -25,3 +25,10 @@ DOWNLOAD_LINK_SELECTOR = "[id='frmPrincipal:lnkTxtlistado']"
 
 # Contenedores habituales de mensajes en páginas PrimeFaces/JSF
 MESSAGES_SELECTOR = ".ui-messages, .ui-message, .ui-growl-message, [id*='mensaje'], [id*='Mensaje']"
+
+# Desafío visible del captcha (reCAPTCHA). LAB-002 no llegó a ver uno: estos candidatos son los
+# marcos habituales del desafío y se confirman a mano contra el portal real.
+CAPTCHA_SELECTORS = (
+    "iframe[src*='recaptcha/api2/bframe']",
+    "iframe[title*='recaptcha challenge']",
+)

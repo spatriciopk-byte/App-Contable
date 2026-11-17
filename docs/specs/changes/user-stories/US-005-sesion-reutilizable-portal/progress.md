@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-005
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-17 14:20"
-updated: "2026-11-17 14:20"
+updated: "2026-11-17 16:05"
 ---
 # Progreso
 
@@ -84,5 +84,27 @@ updated: "2026-11-17 14:20"
 
 ### TK-004: Captcha: espera de 5 minutos, CAPTCHA_TIMEOUT y captura de error
 
-<!-- unit:id=TK-004 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-004 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 15:40
+**Finalizado:** 2026-11-17 16:05
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/infrastructure/sri_portal/captcha_waiter.py
++ src/sri_descargas/infrastructure/sri_portal/playwright_screenshot_capturer.py
+~ src/sri_descargas/infrastructure/sri_portal/playwright_portal_session.py
+~ src/sri_descargas/infrastructure/sri_portal/portal_selectors.py
++ tests/unit/test_captcha_waiter.py
+```
+
+**Notas:**
+- Los selectores del desafío del captcha (`CAPTCHA_SELECTORS`) **no están verificados**: LAB-002 nunca vio un desafío visible. Son los marcos habituales de reCAPTCHA y hay que confirmarlos a mano contra el portal real.
+- Falta conectar en el arranque (cuando exista el ejecutor real de la descarga): `MonthlyAuditLog(..., screenshot_capturer=capturer)` y `PlaywrightPortalSession(..., page_hook=capturer.attached, step_recorder=...)` con el mismo `PlaywrightScreenshotCapturer`; hoy `create_app` no lo cablea.
+
+**Decisiones adicionales:**
+- El capturador de pantalla no recibe la página al construirse (la bitácora nace antes que el navegador): la sesión se la adjunta con `page_hook=capturer.attached` mientras el navegador está abierto; fuera de eso `capture` lanza `RuntimeError`, que la bitácora ya registra como motivo.
+- La espera usa el `Clock` del sistema y un `sleep` inyectables; sondea cada segundo y el límite (300 s) se mide con el reloj, no con el número de sondeos.
+- El captcha se espera tras iniciar sesión dentro de la sesión; `CaptchaWaiter` queda reutilizable para que el listado (US-006) lo use tras pulsar «Consultar», donde LAB-002 vio dispararse el reCAPTCHA.
+- El vencimiento registra primero el evento `ERROR` (que dispara la captura con la página aún abierta) y después lanza `CAPTCHA_TIMEOUT`.
