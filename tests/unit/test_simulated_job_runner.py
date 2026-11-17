@@ -68,3 +68,16 @@ def test_sin_claves_termina_sin_descargar_nada() -> None:
     )
 
     assert (summary.totals.listed, summary.totals.downloaded) == (0, 0)
+
+
+def test_si_se_cancela_antes_de_empezar_no_informa_ningun_paso() -> None:
+    cancel = Event()
+    cancel.set()
+    reporter = RecordingReporter()
+
+    summary = SimulatedJobRunner(keys=5, tick_seconds=0, sleep=lambda _: None).run(
+        make_job(), reporter, cancel
+    )
+
+    assert reporter.reports == []
+    assert (summary.totals.downloaded, summary.totals.missing) == (0, 5)

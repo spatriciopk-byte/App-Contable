@@ -36,6 +36,8 @@ class SimulatedJobRunner:
     def run(self, job: DownloadJob, reporter: ProgressReporter, cancel: CancelSignal) -> JobSummary:
         """Recorre los pasos informando el avance; se detiene si se pide cancelar."""
         for step, message in _PREPARATION_STEPS:
+            if cancel.is_set():
+                return self._summary(0)
             reporter.report(Progress.initial().with_step(step, message))
             self._sleep(self._tick_seconds)
         month = job.effective_date_from.strftime("%Y-%m")

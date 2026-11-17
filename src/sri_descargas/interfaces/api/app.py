@@ -1,5 +1,8 @@
 """Fábrica de la aplicación FastAPI: errores, rutas, validador de tokens y lista blanca."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -8,6 +11,7 @@ from sri_descargas.application.ports.clock import Clock
 from sri_descargas.application.ports.job_runner import JobRunner
 from sri_descargas.application.ports.job_scheduler import JobScheduler
 from sri_descargas.application.ports.token_validator import TokenValidator
+from sri_descargas.application.use_cases.cancel_download_job import CancelDownloadJob
 from sri_descargas.application.use_cases.create_download_job import CreateDownloadJob
 from sri_descargas.application.use_cases.get_download_job import GetDownloadJob
 from sri_descargas.application.use_cases.run_download_job import RunDownloadJob
@@ -48,6 +52,7 @@ def create_app(
         La aplicación lista para ejecutarse con uvicorn o para probarse con ``TestClient``.
     """
     app = FastAPI(
+        lifespan=_interrupt_jobs_on_shutdown,
         title="Motor de descargas SRI",
         version=__version__,
         description=(
@@ -80,6 +85,15 @@ def _register_job_use_cases(
     app.state.job_scheduler = scheduler
     app.state.create_download_job = CreateDownloadJob(repository, scheduler, clock)
     app.state.get_download_job = GetDownloadJob(repository, clock)
+    app.state.cancel_download_job = CancelDownloadJob(repository, scheduler, clock)
+
+
+@asynccontextmanager
+async def _interrupt_jobs_on_shutdown(app: FastAPI) -> AsyncIterator[None]:
+    """Al detener el servidor interrumpe el trabajo activo, conservando lo ya procesado."""
+    yield
+    scheduler: JobScheduler = app.state.job_scheduler
+    scheduler.shutdown()
 
 
 def _listening_text(settings: AppSettings | None) -> str:

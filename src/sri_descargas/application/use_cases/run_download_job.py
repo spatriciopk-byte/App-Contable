@@ -52,7 +52,7 @@ class RunDownloadJob:
         self._clock = clock
 
     def execute(self, job: DownloadJob, cancel: CancelSignal) -> None:
-        """Inicia el trabajo, lo ejecuta y lo deja ``COMPLETED`` o ``FAILED``."""
+        """Inicia el trabajo, lo ejecuta y lo deja ``COMPLETED``, ``FAILED`` o ``CANCELLED``."""
         job.start(self._clock.now())
         reporter: ProgressReporter = JobProgressReporter(job, self._clock)
         try:
@@ -63,11 +63,21 @@ class RunDownloadJob:
             _LOGGER.error("Error inesperado en el trabajo %s: %s", job.job_id, type(error).__name__)
             self._fail(job, JobError(ErrorCode.INTERNAL_ERROR, _INTERNAL_ERROR_MESSAGE))
         else:
-            self._complete(job, summary)
+            if cancel.is_set():
+                self._cancel(job, summary)
+            else:
+                self._complete(job, summary)
 
     def _finish_progress(self, job: DownloadJob, message: str) -> None:
         """Deja el paso del trabajo en ``FINISHED`` antes de pasar a un estado final."""
         job.update_progress(replace(job.progress, step=ProgressStep.FINISHED, message=message))
+
+    def _cancel(self, job: DownloadJob, summary: JobSummary) -> None:
+        """Termina el trabajo como cancelado con lo procesado hasta detenerse."""
+        if job.status.is_final:  # ya se canceló desde fuera si el ejecutor tardó en responder
+            return
+        self._finish_progress(job, "La descarga se canceló.")
+        job.cancel(summary, self._clock.now())
 
     def _complete(self, job: DownloadJob, summary: JobSummary) -> None:
         """Termina el trabajo con el resumen del ejecutor."""

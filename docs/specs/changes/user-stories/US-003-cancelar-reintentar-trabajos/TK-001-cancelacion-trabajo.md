@@ -48,11 +48,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Agregar la señal de cancelación al contrato del puerto `JobRunner`.
+- [x] **IT-01** — Agregar la señal de cancelación al contrato del puerto `JobRunner`.
   Los runners existentes y futuros la consultan entre unidades de trabajo.
-- [ ] **IT-02** — Implementar `CancelDownloadJob`: trabajo activo → `CANCELLED`; terminado → `JOB_ALREADY_FINISHED`; desconocido → `JOB_NOT_FOUND`.
+- [x] **IT-02** — Implementar `CancelDownloadJob`: trabajo activo → `CANCELLED`; terminado → `JOB_ALREADY_FINISHED`; desconocido → `JOB_NOT_FOUND`.
   Conservar el estado de las claves ya procesadas y liberar recursos como el navegador.
-- [ ] **IT-03** — Hacer que el ejecutor en segundo plano espere a que el runner se detenga antes de dar el trabajo por cancelado.
-- [ ] **IT-04** — Interrumpir el trabajo activo al detener el servidor, registrando el fin como interrumpido.
+- [x] **IT-03** — Hacer que el ejecutor en segundo plano espere a que el runner se detenga antes de dar el trabajo por cancelado.
+- [x] **IT-04** — Interrumpir el trabajo activo al detener el servidor, registrando el fin como interrumpido.
   Se mapea a `CANCELLED` en la API y a `INTERRUMPIDO` en la bitácora.
-- [ ] **IT-05** — Escribir pruebas unitarias con un runner simulado que respeta la señal.
+- [x] **IT-05** — Escribir pruebas unitarias con un runner simulado que respeta la señal.

@@ -16,6 +16,14 @@ class JobInProgressError(Exception):
         self.active = active
 
 
+class JobAlreadyFinishedError(Exception):
+    """El trabajo ya terminó y no admite cancelación (``409 JOB_ALREADY_FINISHED``)."""
+
+    def __init__(self) -> None:
+        """Crea el error con su mensaje en español."""
+        super().__init__("El trabajo de descarga ya terminó.")
+
+
 class JobNotFoundError(Exception):
     """El trabajo consultado no existe (``404 JOB_NOT_FOUND``)."""
 

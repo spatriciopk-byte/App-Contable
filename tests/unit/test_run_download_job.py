@@ -14,7 +14,7 @@ from sri_descargas.domain.enums.job_outcome_enum import JobOutcome
 from sri_descargas.domain.enums.job_status_enum import JobStatus
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
 from sri_descargas.domain.job_errors import JobFailedError
-from sri_descargas.domain.job_models import Progress
+from sri_descargas.domain.job_models import JobSummary, Progress
 from sri_descargas.infrastructure.memory.in_memory_job_repository import InMemoryJobRepository
 from tests.unit.job_fakes import PASSWORD, FixedClock, RecordingScheduler, ScriptedRunner, summary
 from tests.unit.test_download_job import make_job
@@ -181,3 +181,29 @@ def test_el_ejecutor_recibe_el_modo_solicitado_o_pending_si_se_omite(
     RunDownloadJob(ScriptedRunner(script), clock).execute(scheduler.scheduled[0], Event())
 
     assert seen == [received]
+
+
+def test_si_se_pide_cancelar_el_trabajo_queda_cancelled_con_lo_procesado() -> None:
+    cancel = Event()
+    cancel.set()
+    job = make_job()
+
+    RunDownloadJob(ScriptedRunner(result=summary(missing=4)), FixedClock()).execute(job, cancel)
+
+    assert job.status is JobStatus.CANCELLED
+    assert job.summary == summary(missing=4)
+    assert job.password is None
+
+
+def test_si_el_trabajo_ya_se_cancelo_desde_fuera_el_runner_no_lo_modifica() -> None:
+    cancel = Event()
+    job = make_job()
+
+    def script(running: DownloadJob, reporter: ProgressReporter) -> None:
+        running.cancel(None, FixedClock().now())
+        cancel.set()
+
+    RunDownloadJob(ScriptedRunner(script), FixedClock()).execute(job, cancel)
+
+    assert job.status is JobStatus.CANCELLED
+    assert job.summary == JobSummary.empty()

@@ -1,0 +1,56 @@
+---
+type: progress
+work: US-003
+status: In Progress
+kind: user-story
+created: "2026-11-17 11:18"
+updated: "2026-11-17 11:18"
+---
+# Progreso
+
+## US-003-cancelar-reintentar-trabajos: Cancelar y reintentar trabajos de descarga
+
+## Unidades
+
+### TK-001: Cancelación cooperativa de trabajos y parada del servidor
+
+<!-- unit:id=TK-001 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-17 11:18
+**Finalizado:** 2026-11-17 11:45
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/use_cases/cancel_download_job.py
+~ src/sri_descargas/application/job_errors.py
+~ src/sri_descargas/application/ports/job_scheduler.py
+~ src/sri_descargas/application/use_cases/run_download_job.py
+~ src/sri_descargas/infrastructure/background_job_executor.py
+~ src/sri_descargas/infrastructure/simulation/simulated_job_runner.py
+~ src/sri_descargas/interfaces/api/app.py
++ tests/unit/test_cancel_download_job.py
++ tests/unit/test_parada_servidor.py
+~ tests/unit/job_fakes.py
+~ tests/unit/test_run_download_job.py
+~ tests/unit/test_simulated_job_runner.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX.
+- La señal `CancelSignal` ya existía en el puerto `JobRunner` (US-002), por lo que IT-01 se resolvió extendiendo el puerto `JobScheduler` con `cancel` y `shutdown`.
+
+**Decisiones adicionales:**
+- La cancelación se pide por el puerto `JobScheduler` (`cancel(job_id)`, `shutdown()`), no por el runner, para cumplir AC-008.
+- Si el ejecutor no atiende el trabajo (p. ej. nunca arrancó o excede `stop_timeout`), `CancelDownloadJob` lo deja `CANCELLED` directamente y `RunDownloadJob` no lo sobrescribe después.
+- El fin por parada del servidor se registra con el log `INTERRUMPIDO` (la bitácora mensual aún no existe) y el trabajo queda `CANCELLED`; la parada se engancha con `lifespan` de FastAPI.
+
+### TK-002: Caso de uso de reintento de claves FALTANTE
+
+<!-- unit:id=TK-002 · status=Pending -->
+**Estado:** Pending
+
+### TK-003: Endpoints DELETE y POST retry de trabajos de descarga
+
+<!-- unit:id=TK-003 · status=Pending -->
+**Estado:** Pending
