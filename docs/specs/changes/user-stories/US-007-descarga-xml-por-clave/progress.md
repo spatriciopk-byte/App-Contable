@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-007
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-18 09:00"
-updated: "2026-11-18 09:00"
+updated: "2026-11-18 12:40"
 ---
 # Progreso
 
@@ -133,5 +133,27 @@ updated: "2026-11-18 09:00"
 
 ### TK-005: Caso de uso DownloadVoucherXml y prueba de integración
 
-<!-- unit:id=TK-005 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-005 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 12:05
+**Finalizado:** 2026-11-18 12:40
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/use_cases/download_voucher_xml.py
++ tests/unit/test_download_voucher_xml.py
++ tests/integration/test_descarga_xml_sri.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- **Sin verificar con el web service real** (manual, con LAB-001): las respuestas de `fixtures/soap/` son sintéticas. Sigue pendiente la pregunta de LAB-001 sobre comprobantes antiguos.
+- Nada de esto se conecta todavía a `create_app` ni al ejecutor real: lo orquesta US-008 (TK-003).
+
+**Decisiones adicionales:**
+- `execute(identification, access_key)` devuelve un `KeyResult` (descargada, reutilizada, intentos y la `NotDownloadedKey` si no se descargó). El registro en `KeyStateRepository` no se hace por clave porque `record` reemplaza todo el conjunto del trabajo: lo hace `execute_all(job_id, identificación, claves, cancel)`, que procesa varias claves a la vez (5 por defecto) y registra al final las no descargadas, también cuando hay un error grave.
+- Un `AuthorizationServiceError` (fallo definitivo del web service) detiene el trabajo con `SRI_UNAVAILABLE`; un `STORAGE_ERROR` también se propaga, sin ocultarlo. `RetriesExhaustedError` deja la clave `FALTANTE`/`RED_AGOTADA` con los intentos hechos, y un comprobante mal formado `FALTANTE`/`XML_INVALIDO`.
+- Una clave con XML existente válido devuelve `reused=True` y `attempts=0`, sin consultar (AC-005); uno corrupto se descarga de nuevo.
+- La concurrencia queda en dos niveles: `execute_all` limita cuántas claves se procesan a la vez y `ConcurrencyLimiter` (TK-003) cuántas consultas al SRI están en curso.
+

@@ -37,11 +37,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar `DownloadVoucherXml` con las piezas inyectadas por puerto, sin ramas por tipo.
-- [ ] **IT-02** — Reutilizar el XML existente válido antes de consultar al web service.
-- [ ] **IT-03** — Devolver el resultado de la clave y registrar el estado en `KeyStateRepository`.
-- [ ] **IT-04** — Escribir la prueba de integración con respuestas grabadas: autorizada, no autorizada, mensaje 80, 302 transitorio y agotamiento de reintentos.
-- [ ] **IT-05** — Verificar 0 consultas para una clave con XML ya existente válido.
+- [x] **IT-01** — Implementar `DownloadVoucherXml` con las piezas inyectadas por puerto, sin ramas por tipo.
+- [x] **IT-02** — Reutilizar el XML existente válido antes de consultar al web service.
+- [x] **IT-03** — Devolver el resultado de la clave y registrar el estado en `KeyStateRepository`.
+- [x] **IT-04** — Escribir la prueba de integración con respuestas grabadas: autorizada, no autorizada, mensaje 80, 302 transitorio y agotamiento de reintentos.
+- [x] **IT-05** — Verificar 0 consultas para una clave con XML ya existente válido.
 
 ## Observaciones
 
