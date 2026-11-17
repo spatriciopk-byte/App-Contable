@@ -102,6 +102,7 @@ class RecordingAuditLog:
         self.fail_on_start = fail_on_start
         self.started: list[str] = []
         self.finished: list[tuple[str, RunResult, str | None]] = []
+        self.recorded: list[tuple[str, int, str, AuditStatus, str]] = []
 
     def start_run(self, identification: str) -> str:
         if self.fail_on_start:
@@ -112,7 +113,16 @@ class RecordingAuditLog:
     def record(
         self, run_id: str, step_number: int, step_name: str, status: AuditStatus, detail: str
     ) -> AuditEvent:
-        raise NotImplementedError
+        self.recorded.append((run_id, step_number, step_name, status, detail))
+        return AuditEvent(
+            timestamp=START,
+            run_id=run_id,
+            identification="x",
+            step_number=step_number,
+            step_name=step_name,
+            status=status,
+            detail=detail,
+        )
 
     def finish_run(self, run_id: str, result: RunResult, last_step: str | None) -> AuditEvent:
         self.finished.append((run_id, result, last_step))

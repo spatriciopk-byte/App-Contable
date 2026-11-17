@@ -14,12 +14,25 @@ class InMemoryKeyStateRepository:
         """Crea un registro vacío."""
         self._keys: dict[str, tuple[NotDownloadedKey, ...]] = {}
         self._client_states: dict[str, dict[str, KeyFinalStatus]] = {}
+        self._client_details: dict[str, dict[str, NotDownloadedKey]] = {}
         self._lock = Lock()
 
     def record_state(self, identification: str, access_key: str, status: KeyFinalStatus) -> None:
         """Registra el estado final de una clave de un cliente, reemplazando el anterior."""
         with self._lock:
             self._client_states.setdefault(identification, {})[access_key] = status
+            if status is KeyFinalStatus.DOWNLOADED:
+                self._client_details.get(identification, {}).pop(access_key, None)
+
+    def record_detail(self, identification: str, key: NotDownloadedKey) -> None:
+        """Guarda el detalle de una clave no descargada del cliente."""
+        with self._lock:
+            self._client_details.setdefault(identification, {})[key.access_key] = key
+
+    def details_for(self, identification: str) -> Mapping[str, NotDownloadedKey]:
+        """Devuelve una copia del detalle de las claves no descargadas de un cliente."""
+        with self._lock:
+            return dict(self._client_details.get(identification, {}))
 
     def state_of(self, identification: str, access_key: str) -> KeyFinalStatus | None:
         """Devuelve el estado de una clave de un cliente, o ``None`` si nunca se registró."""

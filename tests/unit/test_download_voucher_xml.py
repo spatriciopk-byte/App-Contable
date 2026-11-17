@@ -260,3 +260,25 @@ def test_execute_all_still_records_what_was_missing_when_a_key_fails_hard() -> N
         _use_case(FakeAuthorization(), store, key_states).execute_all("job-1", _RUC, keys)
 
     assert "job-1" in key_states.recorded
+
+
+def test_execute_all_reports_each_result_as_soon_as_it_is_ready() -> None:
+    keys = [_key(day=10 + n, sequence=n) for n in range(1, 4)]
+    seen: list[str] = []
+
+    results = _use_case(FakeAuthorization()).execute_all(
+        "job-1", _RUC, keys, on_result=lambda result: seen.append(result.access_key)
+    )
+
+    assert sorted(seen) == sorted(keys)
+    assert len(results) == 3
+
+
+def test_a_failure_in_the_result_callback_stops_the_work_as_a_hard_error() -> None:
+    keys = [_key(sequence=1)]
+
+    def failing(result: object) -> None:
+        raise RuntimeError("falla al guardar el estado")
+
+    with pytest.raises(RuntimeError):
+        _use_case(FakeAuthorization()).execute_all("job-1", _RUC, keys, on_result=failing)

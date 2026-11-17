@@ -7,7 +7,7 @@ tipo (ADR-007). Un error de disco no se oculta: detiene el trabajo con ``STORAGE
 """
 
 import threading
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -121,6 +121,7 @@ class DownloadVoucherXml:
         identification: str,
         access_keys: Sequence[str],
         cancel: CancelSignal | None = None,
+        on_result: Callable[[KeyResult], None] | None = None,
     ) -> tuple[KeyResult, ...]:
         """Descarga varias claves a la vez y registra las que no quedaron descargadas.
 
@@ -132,6 +133,9 @@ class DownloadVoucherXml:
             identification: Identificación del cliente.
             access_keys: Claves a descargar.
             cancel: Señal de cancelación; al activarse no se toman más claves.
+            on_result: Se llama con el resultado de cada clave en cuanto termina, desde el hilo que
+                la procesó (debe ser seguro entre hilos); permite guardar el estado y el avance
+                sin esperar al final.
 
         Returns:
             Un resultado por clave procesada, en el orden recibido.
@@ -145,7 +149,10 @@ class DownloadVoucherXml:
             if stop.is_set() or (cancel is not None and cancel.is_set()):
                 return None
             try:
-                return self.execute(identification, access_key)
+                result = self.execute(identification, access_key)
+                if on_result is not None:
+                    on_result(result)
+                return result
             except Exception:
                 stop.set()
                 raise

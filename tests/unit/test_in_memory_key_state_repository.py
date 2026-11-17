@@ -113,3 +113,44 @@ def test_the_job_level_record_used_by_the_retry_still_returns_only_missing_keys(
 
     assert repository.missing_keys("job-1") == (missing,)
     assert repository.missing_keys("otro") == ()
+
+
+def test_the_detail_of_a_not_downloaded_key_is_kept_per_client() -> None:
+    repository = InMemoryKeyStateRepository()
+    detail = _not_downloaded(1, KeyFinalStatus.NOT_AUTHORIZED)
+
+    repository.record_detail(_RUC, detail)
+
+    assert repository.details_for(_RUC) == {detail.access_key: detail}
+    assert repository.details_for(_OTHER_RUC) == {}
+
+
+def test_a_newer_detail_replaces_the_older_one_of_the_same_key() -> None:
+    repository = InMemoryKeyStateRepository()
+    first = _not_downloaded(1, KeyFinalStatus.MISSING)
+    second = _not_downloaded(1, KeyFinalStatus.NOT_AUTHORIZED)
+
+    repository.record_detail(_RUC, first)
+    repository.record_detail(_RUC, second)
+
+    assert repository.details_for(_RUC) == {first.access_key: second}
+
+
+def test_downloading_a_key_removes_its_detail() -> None:
+    repository = InMemoryKeyStateRepository()
+    detail = _not_downloaded(1, KeyFinalStatus.MISSING)
+    repository.record_detail(_RUC, detail)
+
+    repository.record_state(_RUC, detail.access_key, KeyFinalStatus.DOWNLOADED)
+
+    assert repository.details_for(_RUC) == {}
+
+
+def test_the_returned_details_are_a_copy() -> None:
+    repository = InMemoryKeyStateRepository()
+    repository.record_detail(_RUC, _not_downloaded(1, KeyFinalStatus.MISSING))
+
+    snapshot = repository.details_for(_RUC)
+    snapshot.clear()  # type: ignore[attr-defined]
+
+    assert len(repository.details_for(_RUC)) == 1

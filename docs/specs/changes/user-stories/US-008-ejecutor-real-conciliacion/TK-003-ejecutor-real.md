@@ -37,11 +37,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar `RealJobRunner` con las piezas inyectadas por puerto, sin ramas por tipo de comprobante.
-- [ ] **IT-02** — Informar el paso en curso, mes y día, descargados, total y faltantes por el reportero.
-- [ ] **IT-03** — Consultar la señal de cancelación entre claves y detenerse conservando lo procesado.
-- [ ] **IT-04** — Descartar la clave del SRI al terminar y registrar cada paso en la bitácora.
-- [ ] **IT-05** — Escribir pruebas unitarias con dobles de sesión, listado y descargador.
+- [x] **IT-01** — Implementar `RealJobRunner` con las piezas inyectadas por puerto, sin ramas por tipo de comprobante.
+- [x] **IT-02** — Informar el paso en curso, mes y día, descargados, total y faltantes por el reportero.
+- [x] **IT-03** — Consultar la señal de cancelación entre claves y detenerse conservando lo procesado.
+- [x] **IT-04** — Descartar la clave del SRI al terminar y registrar cada paso en la bitácora.
+- [x] **IT-05** — Escribir pruebas unitarias con dobles de sesión, listado y descargador.
 
 ## Observaciones
 

@@ -63,8 +63,41 @@ updated: "2026-11-18 14:00"
 
 ### TK-003: RealJobRunner: orquestación de sesión, listado y descarga
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-18 15:45
+**Finalizado:** 2026-11-18 17:10
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/infrastructure/real_job_runner.py
+~ src/sri_descargas/application/ports/job_runner.py
+~ src/sri_descargas/application/ports/key_state_repository.py
+~ src/sri_descargas/application/use_cases/download_voucher_xml.py
+~ src/sri_descargas/application/use_cases/run_download_job.py
+~ src/sri_descargas/infrastructure/memory/in_memory_key_state_repository.py
++ tests/unit/real_runner_support.py
++ tests/unit/test_real_job_runner.py
+~ tests/unit/job_fakes.py
+~ tests/unit/test_download_voucher_xml.py
+~ tests/unit/test_in_memory_key_state_repository.py
+~ tests/unit/test_run_download_job_audit.py
+```
+
+**Notas:**
+- La US no tiene test cases (`test-cases/`); las pruebas se derivan de los AC-XXX y las BR-XX.
+- **Nada se probó contra el portal ni el SRI reales**: el ejecutor solo se ejercitó con dobles de sesión, listado, consulta y almacén. El adaptador real (`PlaywrightPortalSession` + `PlaywrightListingFetcher` + `DownloadVoucherXml`) se compone en TK-006.
+
+**Decisiones adicionales:**
+- Para registrar los pasos en la bitácora (AC-009) sin cambiar la firma de `JobRunner.run`, se añadió el protocolo `StepRecordingReporter` (con `record_step`) y `JobProgressReporter` lo implementa reenviando a `AuditLog.record` con el `run_id` de la ejecución; el ejecutor lo usa solo si el reportero lo soporta. Pasos propios: `p05 descarga-xml` y `p06 conciliacion`.
+- `DownloadVoucherXml.execute_all` gana `on_result`: el ejecutor guarda el estado de cada clave y el avance en cuanto termina, así que una cancelación o un error de escritura dejan lo ya bajado en `DESCARGADO` (AC-007).
+- El puerto de estado gana `record_detail` y `details_for` (el detalle de las no descargadas por cliente, que el resumen necesita al reanudar y que `record_state` borra al pasar a `DOWNLOADED`).
+- El navegador se abre solo para los listados y se cierra **antes** de descargar los XML, que usan el web service público.
+- Una clave nueva que el modo `FAILED_ONLY` no consulta queda sin estado y **no se cuenta** en el resumen (ni en `listed` ni en `valid`), para que el cuadre de totales se cumpla; el SRS-001 no dice cómo contarla.
+- Un reintento (`RETRY`) no abre el portal ni usa la clave del SRI: consulta las `keys_to_query` y su resumen es sobre esas claves (MD-004).
+- Los progresos informan mes y día de la última clave procesada, `downloaded` con las descargadas, `total` con las seleccionadas y `remaining` con las pendientes.
+- La clave del SRI solo se usa en variables locales (`PortalCredentials`) y se descarta con `del` al terminar el listado.
 
 ### TK-004: Conciliación y resumen final del trabajo
 

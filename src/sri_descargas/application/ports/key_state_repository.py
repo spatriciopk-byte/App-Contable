@@ -17,6 +17,17 @@ class KeyStateRepository(Protocol):
         """
         ...
 
+    def record_detail(self, identification: str, key: NotDownloadedKey) -> None:
+        """Guarda el detalle (motivo y mensaje del SRI) de una clave no descargada del cliente.
+
+        Registrar el estado ``DOWNLOADED`` de esa clave borra su detalle.
+        """
+        ...
+
+    def details_for(self, identification: str) -> Mapping[str, NotDownloadedKey]:
+        """Devuelve una copia del detalle de las claves no descargadas de un cliente."""
+        ...
+
     def state_of(self, identification: str, access_key: str) -> KeyFinalStatus | None:
         """Devuelve el estado de una clave de un cliente, o ``None`` si nunca se registró."""
         ...

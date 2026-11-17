@@ -5,9 +5,10 @@ casos de uso (ADR-007). El ejecutor informa su avance con un ``ProgressReporter`
 señal de cancelación y, si falla, lanza ``JobFailedError``.
 """
 
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from sri_descargas.domain.download_job import DownloadJob
+from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.job_models import JobSummary, Progress
 
 
@@ -32,6 +33,17 @@ class ProgressReporter(Protocol):
 
     def captcha_resolved(self) -> None:
         """Informa que el captcha se resolvió y el trabajo continúa."""
+        ...
+
+
+@runtime_checkable
+class StepRecordingReporter(ProgressReporter, Protocol):
+    """Reportero que además registra cada paso del ejecutor en la bitácora del trabajo."""
+
+    def record_step(
+        self, step_number: int, step_name: str, status: AuditStatus, detail: str
+    ) -> None:
+        """Registra un paso del ejecutor (número ``pNN``, nombre, estado y detalle)."""
         ...
 
 
