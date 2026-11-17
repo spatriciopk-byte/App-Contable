@@ -66,6 +66,7 @@ class DownloadJob:
         progress: Paso en curso y avance.
         summary: Resumen de lo procesado, presente en los estados finales.
         error: Error de ejecución, solo en ``FAILED``.
+        downloading_started_at: Momento en que entró en ``DOWNLOADING_XML``; base de la estimación.
     """
 
     job_id: str
@@ -87,6 +88,7 @@ class DownloadJob:
     progress: Progress = field(default_factory=Progress.initial)
     summary: JobSummary | None = None
     error: JobError | None = None
+    downloading_started_at: datetime | None = None
 
     def start(self, now: datetime) -> None:
         """Pasa de ``QUEUED`` a ``RUNNING`` y fija la hora de inicio."""
@@ -126,6 +128,11 @@ class DownloadJob:
         """Pasa a ``CANCELLED`` desde cualquier estado activo."""
         self._move_to(JobStatus.CANCELLED)
         self._finish(summary, now)
+
+    def mark_downloading_started(self, now: datetime) -> None:
+        """Marca el inicio de la descarga de XML una sola vez; es la base de la estimación."""
+        if self.downloading_started_at is None:
+            self.downloading_started_at = now
 
     def update_progress(self, progress: Progress) -> None:
         """Reemplaza el progreso mientras el trabajo sigue activo."""

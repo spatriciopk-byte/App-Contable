@@ -2,7 +2,7 @@
 
 import pytest
 
-from sri_descargas.domain.identification import is_valid_identification
+from sri_descargas.domain.identification import is_valid_identification, mask_identification
 
 # Identificaciones sintéticas con dígito verificador calculado; nunca son de contribuyentes reales
 CEDULA = "1710034065"
@@ -74,3 +74,19 @@ def test_un_residuo_que_deja_digito_verificador_de_diez_nunca_es_valido() -> Non
     )
 
     assert not any(is_valid_identification(f"{base}{digit}001") for digit in range(10))
+
+
+@pytest.mark.tc("US-002/TC-023")
+@pytest.mark.parametrize(
+    ("value", "masked"),
+    [
+        ("1710034065001", "17xxxxxxxx001"),
+        ("1710034065", "17xxxxx065"),
+        ("12345", "12345"),
+        ("", ""),
+    ],
+)
+def test_la_identificacion_se_oculta_conservando_dos_primeros_y_tres_ultimos(
+    value: str, masked: str
+) -> None:
+    assert mask_identification(value) == masked

@@ -12,6 +12,8 @@ _RUC_SUFFIX = "001"
 _CEDULA_COEFFICIENTS = (2, 1, 2, 1, 2, 1, 2, 1, 2)
 _PRIVATE_COEFFICIENTS = (4, 3, 2, 7, 6, 5, 4, 3, 2)
 _PUBLIC_COEFFICIENTS = (3, 2, 7, 6, 5, 4, 3, 2)
+_VISIBLE_START = 2
+_VISIBLE_END = 3
 
 
 def _matches_modulus_10(digits: str) -> bool:
@@ -72,3 +74,22 @@ def is_valid_identification(value: str) -> bool:
         return False
     rule = _RULES_BY_THIRD_DIGIT.get(value[2])
     return rule is not None and rule(value)
+
+
+def mask_identification(value: str) -> str:
+    """Oculta una identificación conservando los 2 primeros y los 3 últimos dígitos.
+
+    El resto se reemplaza por ``x`` (``17xxxxxxxx001``); es la forma en que la identificación
+    aparece en respuestas de error y en la bitácora. Una identificación de 5 dígitos o menos no
+    tiene nada que ocultar.
+
+    Args:
+        value: Identificación completa.
+
+    Returns:
+        La identificación con los dígitos centrales ocultos.
+    """
+    if len(value) <= _VISIBLE_START + _VISIBLE_END:
+        return value
+    hidden = "x" * (len(value) - _VISIBLE_START - _VISIBLE_END)
+    return f"{value[:_VISIBLE_START]}{hidden}{value[-_VISIBLE_END:]}"

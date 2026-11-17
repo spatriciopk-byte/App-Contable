@@ -45,14 +45,14 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Implementar el cálculo de `remaining`, `percentage`, `elapsed_seconds` y `estimated_remaining_seconds`.
+- [x] **IT-01** — Implementar el cálculo de `remaining`, `percentage`, `elapsed_seconds` y `estimated_remaining_seconds`.
   La estimación es `null` hasta tener 5 claves procesadas o fuera de `DOWNLOADING_XML`; 0 en `FINISHED`. Ver MD-003.
-- [ ] **IT-02** — Implementar `CreateDownloadJob`: validar, comprobar el trabajo activo y registrar el trabajo en `QUEUED`.
+- [x] **IT-02** — Implementar `CreateDownloadJob`: validar, comprobar el trabajo activo y registrar el trabajo en `QUEUED`.
   Si hay uno activo, devolver su avance para el `409` (`details.active_job`) con la identificación parcialmente oculta.
-- [ ] **IT-03** — Implementar el ejecutor en segundo plano que pasa el trabajo a `RUNNING` y lo entrega al `JobRunner`.
+- [x] **IT-03** — Implementar el ejecutor en segundo plano que pasa el trabajo a `RUNNING` y lo entrega al `JobRunner`.
   Un error inesperado del runner deja el trabajo en `FAILED` con `INTERNAL_ERROR`.
-- [ ] **IT-04** — Implementar `GetDownloadJob` con el progreso completo y `JOB_NOT_FOUND` para un identificador desconocido.
-- [ ] **IT-05** — Al llegar a un estado final, calcular el resultado (`COMPLETED` con `outcome`, `FAILED` con `error`) y descartar la clave del SRI.
+- [x] **IT-04** — Implementar `GetDownloadJob` con el progreso completo y `JOB_NOT_FOUND` para un identificador desconocido.
+- [x] **IT-05** — Al llegar a un estado final, calcular el resultado (`COMPLETED` con `outcome`, `FAILED` con `error`) y descartar la clave del SRI.
   La clave nunca sale en respuestas, logs ni bitácora.
-- [ ] **IT-06** — Escribir pruebas unitarias con un `JobRunner` y un `Clock` simulados.
+- [x] **IT-06** — Escribir pruebas unitarias con un `JobRunner` y un `Clock` simulados.
   Cubrir un solo trabajo activo, el `409` informativo y la estimación.

@@ -123,8 +123,44 @@ updated: "2026-11-16 18:51"
 
 ### TK-004: Casos de uso crear y consultar trabajo de descarga
 
-<!-- unit:id=TK-004 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-004 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-16 19:02
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+**Finalizado:** 2026-11-16 19:05
+
+**Archivos:**
+```
+~ src/sri_descargas/domain/download_job.py
+~ src/sri_descargas/domain/identification.py
++ src/sri_descargas/domain/progress_estimator.py
++ src/sri_descargas/application/job_snapshot.py
++ src/sri_descargas/application/job_errors.py
++ src/sri_descargas/application/ports/job_scheduler.py
++ src/sri_descargas/application/use_cases/create_download_job.py
++ src/sri_descargas/application/use_cases/get_download_job.py
++ src/sri_descargas/application/use_cases/run_download_job.py
++ src/sri_descargas/infrastructure/background_job_executor.py
++ tests/unit/job_fakes.py
++ tests/unit/test_progress_estimator.py
++ tests/unit/test_create_download_job.py
++ tests/unit/test_get_download_job.py
++ tests/unit/test_run_download_job.py
++ tests/unit/test_background_job_executor.py
+~ tests/unit/test_identification.py
+```
+
+**Notas:**
+- 124 pruebas de los archivos afectados en verde; cobertura 100 % en lo nuevo; Ruff, mypy, import-linter y `scripts/arch/verify.py` en verde.
+- El `409` y el `404` los lanzan los casos de uso como `JobInProgressError` y `JobNotFoundError`; su traducción a HTTP es de TK-005.
+
+**Decisiones adicionales:**
+- Se agregó el puerto `JobScheduler` (no estaba en el plan) para que `CreateDownloadJob` entregue el trabajo sin conocer hilos; `BackgroundJobExecutor` lo implementa en infraestructura.
+- La ejecución vive en el caso de uso `RunDownloadJob` (aplicación), que el ejecutor en segundo plano solo lanza en un hilo; así la lógica de estados finales se prueba sin hilos.
+- `DownloadJob` guarda `downloading_started_at` (campo interno de MD-002) para la estimación.
+- Un error inesperado del ejecutor deja `FAILED` con `INTERNAL_ERROR` y un mensaje fijo; el log solo registra el tipo del error, nunca su texto, que podría contener la clave.
+- `mask_identification` (2 primeros y 3 últimos dígitos) se agregó a `domain/identification.py` para el `409`; la bitácora la reutilizará.
+- Pruebas comparten dobles en `tests/unit/job_fakes.py` (reloj fijo, ejecutor simulado y programador).
 
 ### TK-005: Endpoints POST y GET /v1/downloads con ejecutor simulado
 
