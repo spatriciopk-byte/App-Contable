@@ -26,9 +26,9 @@ story_points: 8
 
 | Criterio DoR | Estado | Notas |
 | ------------ | ------ | ----- |
-| Dependencias listas | Partial | US-005 y US-006 siguen en `Draft`. |
+| Dependencias listas | Met | US-005, US-006 y US-007 definidas y `Ready`. |
 | Inputs/outputs claros | Met | Entradas, estados y resultados definidos. |
 | Repositorios definidos | Met | App-Contable, existente. |
 | Sin decisiones técnicas pendientes | Met | ADR-002, ADR-006 y ADR-007 aceptados. |
 | Referencias de UI | N/A | Sin interfaz propia. |
-| Sin aclaraciones pendientes | Partial | Depende de lo que cierre LAB-002 en US-005 y US-006. |
+| Sin aclaraciones pendientes | Met | Ninguna. |

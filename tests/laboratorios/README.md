@@ -24,5 +24,5 @@ Un **laboratorio** es un experimento corto para responder una pregunta técnica 
 | ID | Pregunta | Estado | Conclusión |
 |---|---|---|---|
 | [LAB-001](LAB-001-web-service-autorizacion/README.md) | ¿Con solo la clave de acceso, el web service público del SRI devuelve el XML autorizado? | En curso | — |
-| [LAB-002](LAB-002-portal-comprobantes-recibidos/README.md) | ¿Qué filtros tiene la consulta de comprobantes recibidos del portal y qué formato tiene el listado .txt? | En curso | — |
-| [LAB-003](LAB-003-prueba-integral/README.md) | ¿El flujo completo portal → claves → web service → XML funciona de punta a punta para un período real? | En curso | — |
+| [LAB-002](LAB-002-portal-comprobantes-recibidos/README.md) | ¿Qué filtros tiene la consulta de comprobantes recibidos del portal y qué formato tiene el listado .txt? | Viable → pasa a código | Listado por tabulaciones (Latin-1, 12 columnas), filtro por fecha de emisión, reCAPTCHA invisible y códigos de tipo propios del portal. |
+| [LAB-003](LAB-003-prueba-integral/README.md) | ¿El flujo completo portal → claves → web service → XML funciona de punta a punta para un período real? | Viable → pasa a código | 87 de 87 claves `AUTORIZADO` con importes coincidentes en la corrida completa. |

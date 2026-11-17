@@ -1,6 +1,6 @@
 # LAB-002: Portal SRI en Línea — comprobantes electrónicos recibidos
 
-- **Estado:** En curso
+- **Estado:** Viable → pasa a código
 - **Fecha:** 2026-11-13
 - **Autor:** —
 - **Pasa a:** [SRS-001](../../../docs/specs/changes/requirements/SRS-001-descarga-comprobantes-recibidos/README.md) (cierra su último pendiente)
@@ -49,8 +49,34 @@ primera línea con 12 columnas (`RUC_EMISOR`, `RAZON_SOCIAL_EMISOR`, `TIPO_COMPR
 
 ## Resultado
 
-_Pendiente de ejecutar._
+**Corridas del 2026-11-14** (facturas; octubre y noviembre de 2026; capturas y HTML en `salida\`, ignorada por git):
+
+- **Filtros de la consulta** («Comprobantes electrónicos recibidos»): año, mes, día (`Todos` = mes completo) y tipo
+  de comprobante. El filtro es **por fecha de emisión**: las 87 claves del listado de octubre de 2026 tienen
+  emisión en octubre.
+- **Tipos que ofrece el portal** (valor del selector → tipo): `1` factura, `2` liquidación de compra, `3` nota de
+  crédito, `4` nota de débito y `6` retención. **La guía de remisión no está.** Son códigos propios del portal, distintos
+  de los del SRI (`01`, `03`, `04`, `05`, `07`).
+- **Listado `.txt`:** se descarga con «Descargar reporte»; separado por tabulaciones, codificación Latin-1, con
+  encabezado en la primera línea y 12 columnas (`RUC_EMISOR`, `RAZON_SOCIAL_EMISOR`, `TIPO_COMPROBANTE`,
+  `SERIE_COMPROBANTE`, `CLAVE_ACCESO`, `FECHA_AUTORIZACION`, `FECHA_EMISION`, `IDENTIFICACION_RECEPTOR`,
+  `VALOR_SIN_IMPUESTOS`, `IVA`, `IMPORTE_TOTAL`, `NUMERO_DOCUMENTO_MODIFICADO`). La clave de acceso está en
+  `CLAVE_ACCESO`. Octubre: 88 líneas (87 claves).
+- **Captcha:** es un reCAPTCHA invisible que se dispara al pulsar «Consultar». En las corridas no apareció un
+  desafío visible; si el SRI lo exige, se resuelve a mano en la ventana.
+- **Sesión:** con el perfil persistente de Edge la sesión se reutilizó sin volver a mostrar el formulario de inicio de
+  sesión (`#usuario`, `#password`, `#kc-login`).
 
 ## Conclusión
 
-_Pendiente._
+**Viable.** El portal permite obtener, con sesión y sin intervención salvo un captcha visible eventual, el listado
+de claves por mes y tipo en un formato estable. Es la entrada del web service (LAB-001) y se confirmó de punta a punta
+en el [LAB-003](../LAB-003-prueba-integral/README.md).
+
+Para implementar (US-005 y US-006):
+
+- El registro de tipos debe mapear el **código del portal** (`1`, `2`, `3`, `4`, `6`) al código del SRI (`01`, `03`,
+  `04`, `05`, `07`); la guía de remisión (`06`) no se obtiene por esta vía.
+- El período se filtra por **fecha de emisión**, por lo que el mes del listado coincide con el mes de emisión.
+- Las URLs y los selectores observados (`frmPrincipal:ano`, `:mes`, `:dia`, `:cmbTipoComprobante`, `:btnBuscar`,
+  `:lnkTxtlistado`) deben vivir en un único módulo (`security/CR-004`).

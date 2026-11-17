@@ -1,12 +1,12 @@
 ---
 id: US-005
 type: user-story
-status: Draft
+status: Ready
 created: 2026-11-17
 updated: 2026-11-17
 repositories: [App-Contable]
-invest: { met: 4, partial: 2, not_met: 0, total: 6 }
-dor: { met: 3, partial: 1, not_met: 1, total: 5 }
+invest: { met: 5, partial: 1, not_met: 0, total: 6 }
+dor: { met: 5, partial: 0, not_met: 0, total: 5 }
 requirement: ../../requirements/SRS-001-descarga-comprobantes-recibidos/README.md
 ---
 # US-005: Sesión reutilizable del portal SRI en Línea
@@ -48,6 +48,6 @@ Materializa FR-002 y FR-018. La sesión se ofrece como una capacidad **reutiliza
 
 ## Observaciones
 
-- **Pendiente (bloquea Ready):** LAB-002 está en curso. Falta confirmar contra el portal real cuándo aparece el captcha y el comportamiento de la sesión guardada.
+- **Resuelto:** [LAB-002](../../../../../tests/laboratorios/LAB-002-portal-comprobantes-recibidos/README.md) confirmó que el captcha es un reCAPTCHA invisible que se dispara al consultar y que el perfil persistente reutiliza la sesión sin volver a mostrar el formulario de inicio de sesión.
 - Dependencia: [US-004](../US-004-bitacora-mensual-bot/README.md) (bitácora y capturas de error).
 - Las pruebas usan un doble del puerto; la prueba contra el portal real es manual y con credenciales de `%USERPROFILE%\.app-contable\.env`.

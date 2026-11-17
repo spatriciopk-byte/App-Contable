@@ -464,9 +464,11 @@ suman sus bases (0 %, gravada, no objeto y exento) y su IVA.
 ## Observaciones
 
 - **Pendiente (guía de remisión, 06):** el portal no ofrece ese tipo en el listado de recibidos (LAB-002), por lo que FR-007 a FR-009 para guías quedan sin historia hasta decidir cómo obtener sus claves.
-- **Pendiente (bloquea Ready):** confirmar en LAB-002, contra el portal real, el formato del listado `.txt`
-  (columnas y dónde está la clave de acceso) y los filtros de «Comprobantes electrónicos recibidos» (año,
-  mes, día, tipo; si el filtro es por fecha de emisión). Decisión del usuario: hacerlo antes de cerrar el SRS.
+- **Resuelto (2026-11-17):** [LAB-002](../../../../../tests/laboratorios/LAB-002-portal-comprobantes-recibidos/README.md) y
+  [LAB-003](../../../../../tests/laboratorios/LAB-003-prueba-integral/README.md) confirmaron contra el portal real el formato
+  del listado `.txt` (tabuladores, Latin-1, 12 columnas, clave en `CLAVE_ACCESO`) y los filtros (año, mes, día y tipo; por
+  fecha de emisión). El selector del portal usa códigos propios (`1` factura, `2` liquidación de compra, `3` nota de crédito,
+  `4` nota de débito, `6` retención), distintos de los del SRI.
 - Comprobantes que el web service no entrega por su fecha (posible límite de antigüedad, R-02): **decidido**,
   se reportan como `FALTANTE` con motivo `FUERA_DE_RANGO` y el mensaje del SRI (FR-014, FR-020). Queda por
   confirmar en [LAB-001](../../../../../tests/laboratorios/LAB-001-web-service-autorizacion/README.md), con claves
@@ -498,5 +500,5 @@ suman sus bases (0 %, gravada, no objeto y exento) y su IVA.
 | Método de verificación asignado | Met | Todos los AC con método. |
 | Riesgos identificados | Met | R-01 a R-10. |
 | Alcance y fuera de alcance claros | Met | Sección 1.2. |
-| Sin aclaraciones pendientes | Not Met | Falta LAB-002 (portal): formato del listado `.txt` y filtros de la consulta de comprobantes recibidos. |
+| Sin aclaraciones pendientes | Met | LAB-002 y LAB-003 concluidos. |
 | Validación final (Ola 3) superada | Partial | Dos validaciones externas sin hallazgos graves; la segunda dejó 10 puntos medios/bajos, ya resueltos. Pendiente una validación final tras cerrar los comprobantes antiguos y la actualización a API (FR-021 a FR-025, NFR-007). |

@@ -1,12 +1,12 @@
 ---
 id: US-008
 type: user-story
-status: Draft
+status: Ready
 created: 2026-11-17
 updated: 2026-11-17
 repositories: [App-Contable]
 invest: { met: 4, partial: 2, not_met: 0, total: 6 }
-dor: { met: 3, partial: 2, not_met: 0, total: 5 }
+dor: { met: 5, partial: 0, not_met: 0, total: 5 }
 requirement: ../../requirements/SRS-001-descarga-comprobantes-recibidos/README.md
 ---
 # US-008: Ejecutor real de descargas: conciliación, reanudación y modos
@@ -51,5 +51,5 @@ Conecta la sesión ([US-005](../US-005-sesion-reutilizable-portal/README.md)), e
 
 ## Observaciones
 
-- Dependencias: [US-005](../US-005-sesion-reutilizable-portal/README.md) y [US-006](../US-006-listado-claves-por-tipo/README.md) (aún `Draft` por LAB-002), [US-007](../US-007-descarga-xml-por-clave/README.md).
+- Dependencias: [US-005](../US-005-sesion-reutilizable-portal/README.md) y [US-006](../US-006-listado-claves-por-tipo/README.md) (ya `Ready`), [US-007](../US-007-descarga-xml-por-clave/README.md).
 - El estado de las claves vive en memoria hasta que la base local ([US-009](../US-009-base-local-excel-factura/README.md)) lo persista.

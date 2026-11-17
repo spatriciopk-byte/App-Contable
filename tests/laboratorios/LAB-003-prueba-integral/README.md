@@ -1,6 +1,6 @@
 # LAB-003: Prueba integral portal → claves → web service → XML
 
-- **Estado:** En curso
+- **Estado:** Viable → pasa a código
 - **Fecha:** 2026-11-13
 - **Autor:** —
 - **Pasa a:** [SRS-001](../../../docs/specs/changes/requirements/SRS-001-descarga-comprobantes-recibidos/README.md)
@@ -68,8 +68,15 @@ para noviembre de 2026 (mes en curso, facturas):
   final. Importes: 22 de 22 coinciden. Tiempo del web service: 22,7 s.
 - La pasada final y el aviso de faltantes se verificaron simulando fallas del SRI (sin red).
 
-Pendiente: corrida completa, con la etapa del portal en la misma ejecución.
+**Ejecución 4 (2026-11-14), corrida completa con la etapa del portal, octubre de 2026, facturas:**
+
+- Portal: 87 claves en 17,0 s. Web service: **87 de 87 `AUTORIZADO`**, sin reintentos, **0 importes distintos** y
+  27,7 s en total (~0,32 s por clave).
 
 ## Conclusión
 
-_Pendiente._
+**Viable.** El flujo portal → claves → web service → XML funciona de punta a punta con datos reales y los importes del
+listado coinciden con los del XML. El 302 intermitente del SRI se absorbe con 5 intentos y esperas crecientes; una
+redirección nunca se sigue. Insumo de [US-005](../../../docs/specs/changes/user-stories/US-005-sesion-reutilizable-portal/README.md),
+[US-006](../../../docs/specs/changes/user-stories/US-006-listado-claves-por-tipo/README.md) y
+[US-007](../../../docs/specs/changes/user-stories/US-007-descarga-xml-por-clave/README.md).

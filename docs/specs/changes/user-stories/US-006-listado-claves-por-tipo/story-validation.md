@@ -18,7 +18,7 @@ story_points: 5
 | **I** | Independiente | Met | Depende solo de la sesión del portal (US-005). |
 | **N** | Negociable | Met | El diseño del registro de tipos es negociable. |
 | **V** | Valiosa | Met | Sin listado no se conocen las claves a descargar. |
-| **E** | Estimable | Partial | El formato real del listado se confirma en LAB-002. |
+| **E** | Estimable | Met | Formato del listado confirmado en LAB-002. |
 | **S** | Pequeña | Met | Un solo puerto con su registro. |
 | **T** | Testeable | Met | Se prueba con listados grabados. |
 
@@ -27,8 +27,8 @@ story_points: 5
 | Criterio DoR | Estado | Notas |
 | ------------ | ------ | ----- |
 | Dependencias listas | Met | [US-005](../US-005-sesion-reutilizable-portal/README.md) definida. |
-| Inputs/outputs claros | Partial | Entradas y salidas definidas; el formato del listado está por confirmar. |
+| Inputs/outputs claros | Met | Entradas y salidas definidas; formato del listado confirmado en LAB-002. |
 | Repositorios definidos | Met | App-Contable, existente. |
 | Sin decisiones técnicas pendientes | Met | ADR-007 define el patrón de registro. |
 | Referencias de UI | N/A | Sin interfaz propia. |
-| Sin aclaraciones pendientes | Not Met | LAB-002 sin concluir. |
+| Sin aclaraciones pendientes | Met | Ninguna. |
