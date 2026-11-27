@@ -30,6 +30,20 @@ class CaptchaRejectedError(JobFailedError):
     """El portal respondió «Captcha incorrecta»: puede reintentarse con una sesión nueva."""
 
 
+class InvalidListingFileError(ValueError):
+    """El listado subido no sirve (formato, sin claves o receptores); la interfaz lo hace ``422``.
+
+    El mensaje explica el motivo sin repetir el contenido del archivo ni las identificaciones.
+    """
+
+
+class ListingIdentificationMismatchError(ValueError):
+    """La identificación enviada no coincide con la del receptor del listado (``422``).
+
+    El mensaje trae la identificación del receptor parcialmente oculta.
+    """
+
+
 class InvalidDownloadRequestError(ValueError):
     """La solicitud de descarga no cumple las reglas; la interfaz la traduce a ``422``.
 

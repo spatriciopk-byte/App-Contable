@@ -44,11 +44,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Añadir en `voucher_listing.py` una función que devuelve el conjunto de `IDENTIFICACION_RECEPTOR` de las filas con clave, validando el encabezado con la misma lógica de `parse_listing`.
-- [ ] **IT-02** — Definir los errores de la petición y sus `ErrorCode` para formato inválido, listado sin claves, varios clientes e `identification` que no coincide.
-- [ ] **IT-03** — Crear `CreateDownloadFromListing`, que lee el listado, valida el cliente y arma el trabajo con las claves válidas e inválidas, el modo y el rango de fechas derivado de las fechas de emisión de las claves.
-- [ ] **IT-04** — Registrar el trabajo con la regla de un solo activo (`JobInProgressError` con su avance) y programarlo; sin guardar la clave del SRI.
-- [ ] **IT-05** — Escribir pruebas unitarias con listados ficticios: válido con varios meses y tipos, claves repetidas e inválidas, sin claves, encabezado distinto, varios receptores, `identification` que no coincide y trabajo ya activo.
+- [x] **IT-01** — Añadir en `voucher_listing.py` una función que devuelve el conjunto de `IDENTIFICACION_RECEPTOR` de las filas con clave, validando el encabezado con la misma lógica de `parse_listing`.
+- [x] **IT-02** — Definir los errores de la petición y sus `ErrorCode` para formato inválido, listado sin claves, varios clientes e `identification` que no coincide.
+- [x] **IT-03** — Crear `CreateDownloadFromListing`, que lee el listado, valida el cliente y arma el trabajo con las claves válidas e inválidas, el modo y el rango de fechas derivado de las fechas de emisión de las claves.
+- [x] **IT-04** — Registrar el trabajo con la regla de un solo activo (`JobInProgressError` con su avance) y programarlo; sin guardar la clave del SRI.
+- [x] **IT-05** — Escribir pruebas unitarias con listados ficticios: válido con varios meses y tipos, claves repetidas e inválidas, sin claves, encabezado distinto, varios receptores, `identification` que no coincide y trabajo ya activo.
 
 ## Observaciones
 

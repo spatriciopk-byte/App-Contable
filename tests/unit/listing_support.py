@@ -18,8 +18,10 @@ COLUMNS = (
 )
 
 
-def build_row(access_key: str, issuer_name: str = "COMERCIAL EJEMPLO S.A.") -> str:
-    """Arma una fila ficticia de 12 columnas con la clave de acceso indicada."""
+def build_row(
+    access_key: str, issuer_name: str = "COMERCIAL EJEMPLO S.A.", recipient: str = "0999999999"
+) -> str:
+    """Arma una fila ficticia de 12 columnas con la clave de acceso y el receptor indicados."""
     values = (
         "9999999999001",
         issuer_name,
@@ -28,7 +30,7 @@ def build_row(access_key: str, issuer_name: str = "COMERCIAL EJEMPLO S.A.") -> s
         access_key,
         "2026-10-15 10:00:00",
         "15/10/2026",
-        "0999999999",
+        recipient,
         "10.00",
         "1.20",
         "11.20",

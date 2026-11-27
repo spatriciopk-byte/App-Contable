@@ -439,6 +439,8 @@ Toda respuesta de error tiene esta forma, con el mensaje en español y sin datos
 | 409 | `JOB_ALREADY_FINISHED` | Se intentó cancelar un trabajo ya terminado | Nada que cancelar |
 | 409 | `JOB_NOT_RETRYABLE` | El trabajo no tiene claves faltantes | Nada que reintentar |
 | 422 | `INVALID_PARAMETERS` | Datos faltantes, desconocidos o inválidos | Corregir según el mensaje |
+| 422 | `INVALID_LISTING_FILE` | El listado subido está vacío, no trae las 12 columnas del SRI, no tiene claves válidas o trae más de un receptor | Subir el listado tal como lo descarga el SRI, de un solo cliente |
+| 422 | `LISTING_IDENTIFICATION_MISMATCH` | La `identification` enviada no coincide con el receptor del listado | Enviar la identificación del receptor o no enviarla |
 | 500 | `INTERNAL_ERROR` | Error inesperado | Revisar la bitácora y reportar |
 
 **Errores de ejecución** (aparecen en el campo `error` de un trabajo `FAILED`; la consulta responde `200`):

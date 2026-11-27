@@ -65,8 +65,31 @@ updated: "2026-11-27 12:30"
 
 ### TK-003: Caso de uso CreateDownloadFromListing
 
-<!-- unit:id=TK-003 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-003 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-27 13:50
+**Finalizado:** 2026-11-27 14:20
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/application/use_cases/create_download_from_listing.py
+~ src/sri_descargas/domain/voucher_listing.py
+~ src/sri_descargas/domain/job_errors.py
+~ src/sri_descargas/domain/download_request.py
+~ src/sri_descargas/domain/enums/error_code_enum.py
+~ src/sri_descargas/interfaces/api/errors.py
+~ docs/manual-api/README.md
++ tests/unit/test_create_download_from_listing.py
++ tests/unit/test_listing_recipients.py
+~ tests/unit/listing_support.py
+~ tests/unit/test_api_errors.py
+```
+
+**Decisiones adicionales:**
+- Los códigos `INVALID_LISTING_FILE` y `LISTING_IDENTIFICATION_MISMATCH` se añadieron al catálogo, al registro de errores de la API y a la tabla de errores del manual porque las pruebas de catálogo (api/CR-005) exigen que todo código figure en el manual; `LISTING_TOO_LARGE` queda para TK-004.
+- La validación de `download_mode` se expuso como `resolve_download_mode` en `download_request.py` para no duplicarla.
+- Un archivo sin ninguna clave válida o vacío se rechaza con `INVALID_LISTING_FILE` (propuesta 4 de `API-003`).
 
 ### TK-004: Endpoint POST /v1/downloads/from-listing
 
