@@ -43,12 +43,12 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Añadir `LISTING` a `JobKind` y actualizar su docstring.
-- [ ] **IT-02** — Agregar a `DownloadJob` las claves válidas e inválidas del listado, vacías en los demás tipos.
-- [ ] **IT-03** — Reemplazar las comprobaciones `kind is RETRY` de captcha y errores de portal por un conjunto de tipos que no usan el portal (`RETRY` y `LISTING`), sin cadenas de `if` por tipo.
-- [ ] **IT-04** — Hacer que `RealJobRunner` atienda `LISTING` llamando a `DownloadFromListing` sin abrir la sesión y sin exigir la clave del SRI.
-- [ ] **IT-05** — Hacer que `SimulatedJobRunner` trate `LISTING` como un trabajo sin pasos de portal.
-- [ ] **IT-06** — Escribir pruebas unitarias de la entidad y del ejecutor con dobles; comprobar que la sesión del portal nunca se abre.
+- [x] **IT-01** — Añadir `LISTING` a `JobKind` y actualizar su docstring.
+- [x] **IT-02** — Agregar a `DownloadJob` las claves válidas e inválidas del listado, vacías en los demás tipos.
+- [x] **IT-03** — Reemplazar las comprobaciones `kind is RETRY` de captcha y errores de portal por un conjunto de tipos que no usan el portal (`RETRY` y `LISTING`), sin cadenas de `if` por tipo.
+- [x] **IT-04** — Hacer que `RealJobRunner` atienda `LISTING` llamando a `DownloadFromListing` sin abrir la sesión y sin exigir la clave del SRI.
+- [x] **IT-05** — Hacer que `SimulatedJobRunner` trate `LISTING` como un trabajo sin pasos de portal.
+- [x] **IT-06** — Escribir pruebas unitarias de la entidad y del ejecutor con dobles; comprobar que la sesión del portal nunca se abre.
 
 ## Observaciones
 

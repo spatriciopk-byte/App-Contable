@@ -3,8 +3,8 @@
 Implementa el puerto ``JobRunner`` en lugar del ejecutor simulado, sin tocar los endpoints. El
 navegador solo se abre para los listados y se cierra antes de descargar los XML, que usan el web
 service público a través de ``DownloadFromListing``, el mismo servicio que usa el trabajo que parte
-de un listado subido. La clave del SRI vive solo en variables locales. Un reintento no abre el
-portal: consulta únicamente las claves que se le indican.
+de un listado subido. La clave del SRI vive solo en variables locales. Un reintento o un trabajo
+desde un listado no abren el portal: usan únicamente las claves que traen.
 """
 
 from collections.abc import Callable
@@ -22,7 +22,6 @@ from sri_descargas.application.use_cases.download_from_listing import DownloadFr
 from sri_descargas.application.use_cases.fetch_voucher_listings import FetchedListings
 from sri_descargas.domain.download_job import DownloadJob
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
-from sri_descargas.domain.enums.job_kind_enum import JobKind
 from sri_descargas.domain.enums.voucher_type_enum import VoucherType
 from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.job_models import JobSummary, NotDownloadedKey
@@ -84,8 +83,8 @@ class RealJobRunner[PageT]:
         record = reporter.record_step if isinstance(reporter, StepRecordingReporter) else None
         valid: list[str]
         invalid: tuple[NotDownloadedKey, ...]
-        if job.kind is JobKind.RETRY:
-            valid, invalid = list(job.keys_to_query), ()
+        if not job.uses_portal:
+            valid, invalid = list(job.keys_to_query), job.invalid_keys
         else:
             fetched = self._list(job, reporter, cancel, record)
             valid = [key.access_key for key in fetched.valid_keys]

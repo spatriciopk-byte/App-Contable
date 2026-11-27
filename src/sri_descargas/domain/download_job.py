@@ -14,7 +14,7 @@ from sri_descargas.domain.enums.job_kind_enum import JobKind
 from sri_descargas.domain.enums.job_outcome_enum import JobOutcome
 from sri_descargas.domain.enums.job_status_enum import JobStatus
 from sri_descargas.domain.job_errors import InvalidJobTransitionError
-from sri_descargas.domain.job_models import JobError, JobSummary, Progress
+from sri_descargas.domain.job_models import JobError, JobSummary, NotDownloadedKey, Progress
 
 _TRANSITIONS: dict[JobStatus, frozenset[JobStatus]] = {
     JobStatus.QUEUED: frozenset({JobStatus.RUNNING, JobStatus.CANCELLED}),
@@ -38,8 +38,10 @@ _EXECUTION_ERRORS = frozenset(
         ErrorCode.INTERNAL_ERROR,
     }
 )
-# Errores que solo pueden ocurrir al usar el portal; un reintento no lo usa
+# Errores que solo pueden ocurrir al usar el portal; los trabajos sin portal no los tienen
 _PORTAL_ERRORS = frozenset({ErrorCode.SRI_CREDENTIALS_REJECTED, ErrorCode.CAPTCHA_TIMEOUT})
+# Tipos de trabajo que traen sus claves y por eso nunca abren el portal ni piden captcha
+_NO_PORTAL_KINDS = frozenset({JobKind.RETRY, JobKind.LISTING})
 
 
 @dataclass(eq=False)
@@ -48,7 +50,7 @@ class DownloadJob:
 
     Attributes:
         job_id: Identificador UUID v4 del trabajo.
-        kind: ``DOWNLOAD`` o ``RETRY``.
+        kind: ``DOWNLOAD``, ``RETRY`` o ``LISTING`` (listado subido).
         identification: Cédula o RUC del cliente; interna, nunca se devuelve completa.
         password: Clave del SRI; solo en memoria y ``None`` desde que el trabajo termina.
         date_from: Primer día solicitado.
@@ -67,7 +69,9 @@ class DownloadJob:
         summary: Resumen de lo procesado, presente en los estados finales.
         error: Error de ejecución, solo en ``FAILED``.
         downloading_started_at: Momento en que entró en ``DOWNLOADING_XML``; base de la estimación.
-        keys_to_query: Claves de acceso que consulta un ``RETRY``; vacío en una descarga normal.
+        keys_to_query: Claves de acceso válidas que trae un ``RETRY`` o un ``LISTING``; vacío en
+            una descarga normal, que las obtiene del portal.
+        invalid_keys: Claves inválidas del listado de un ``LISTING``; vacío en los demás.
     """
 
     job_id: str
@@ -91,6 +95,12 @@ class DownloadJob:
     error: JobError | None = None
     downloading_started_at: datetime | None = None
     keys_to_query: tuple[str, ...] = ()
+    invalid_keys: tuple[NotDownloadedKey, ...] = ()
+
+    @property
+    def uses_portal(self) -> bool:
+        """Indica si el trabajo abre el portal; ``RETRY`` y ``LISTING`` traen sus claves."""
+        return self.kind not in _NO_PORTAL_KINDS
 
     def start(self, now: datetime) -> None:
         """Pasa de ``QUEUED`` a ``RUNNING`` y fija la hora de inicio."""
@@ -99,9 +109,9 @@ class DownloadJob:
         self.status = JobStatus.RUNNING
 
     def request_captcha(self) -> None:
-        """Pasa de ``RUNNING`` a ``AWAITING_CAPTCHA``; un reintento no usa el portal."""
-        if self.kind is JobKind.RETRY:
-            raise InvalidJobTransitionError("Un reintento no usa el portal y no pide captcha.")
+        """Pasa de ``RUNNING`` a ``AWAITING_CAPTCHA``; un trabajo sin portal no pide captcha."""
+        if not self.uses_portal:
+            raise InvalidJobTransitionError("Este trabajo no usa el portal y no pide captcha.")
         self._check_transition(JobStatus.AWAITING_CAPTCHA)
         self.status = JobStatus.AWAITING_CAPTCHA
 
@@ -156,8 +166,10 @@ class DownloadJob:
         """Valida que el código sea de ejecución y compatible con el tipo y el estado."""
         if code not in _EXECUTION_ERRORS:
             raise InvalidJobTransitionError(f"{code.value} no es un error de ejecución.")
-        if self.kind is JobKind.RETRY and code in _PORTAL_ERRORS:
-            raise InvalidJobTransitionError(f"Un reintento no puede fallar con {code.value}.")
+        if not self.uses_portal and code in _PORTAL_ERRORS:
+            raise InvalidJobTransitionError(
+                f"Un trabajo {self.kind.value} no puede fallar con {code.value}."
+            )
         waiting = self.status is JobStatus.AWAITING_CAPTCHA
         if self.status.is_active and (code is ErrorCode.CAPTCHA_TIMEOUT) != waiting:
             raise InvalidJobTransitionError(

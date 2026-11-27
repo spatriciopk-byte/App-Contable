@@ -261,6 +261,38 @@ def test_un_reintento_no_usa_el_portal() -> None:
             job.fail(JobError(code, "x"), None, LATER)
 
 
+@pytest.mark.parametrize(
+    ("kind", "uses_portal"),
+    [(JobKind.DOWNLOAD, True), (JobKind.RETRY, False), (JobKind.LISTING, False)],
+)
+def test_only_a_download_job_uses_the_portal(kind: JobKind, uses_portal: bool) -> None:
+    assert make_job(kind).uses_portal is uses_portal
+
+
+def test_a_listing_job_never_asks_for_a_captcha_nor_fails_with_portal_errors() -> None:
+    job = to_status(make_job(JobKind.LISTING), JobStatus.RUNNING)
+
+    with pytest.raises(InvalidJobTransitionError):
+        job.request_captcha()
+    for code in (ErrorCode.SRI_CREDENTIALS_REJECTED, ErrorCode.CAPTCHA_TIMEOUT):
+        with pytest.raises(InvalidJobTransitionError):
+            job.fail(JobError(code, "x"), None, LATER)
+
+
+def test_a_listing_job_can_fail_with_a_storage_error() -> None:
+    job = to_status(make_job(JobKind.LISTING), JobStatus.RUNNING)
+
+    job.fail(JobError(ErrorCode.STORAGE_ERROR, "Disco lleno."), None, LATER)
+
+    assert job.status is JobStatus.FAILED
+
+
+def test_a_job_carries_no_keys_unless_it_is_given_them() -> None:
+    job = make_job()
+
+    assert (job.keys_to_query, job.invalid_keys) == ((), ())
+
+
 def test_el_progreso_inicial_es_cero_y_se_puede_reemplazar() -> None:
     job = make_job()
     assert job.progress == Progress.initial()

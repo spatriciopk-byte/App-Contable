@@ -256,3 +256,14 @@ def retry_job(keys: Sequence[str]) -> DownloadJob:
         password=None,
         keys_to_query=tuple(keys),
     )
+
+
+def listing_job(keys: Sequence[str], invalid: Sequence[NotDownloadedKey] = ()) -> DownloadJob:
+    """Trabajo desde un listado subido: sin clave del SRI, con las claves ya leídas."""
+    return replace(
+        make_job(),
+        kind=JobKind.LISTING,
+        password=None,
+        keys_to_query=tuple(keys),
+        invalid_keys=tuple(invalid),
+    )

@@ -40,8 +40,28 @@ updated: "2026-11-27 12:30"
 
 ### TK-002: Trabajo LISTING sin portal
 
-<!-- unit:id=TK-002 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-002 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-27 13:20
+**Finalizado:** 2026-11-27 13:45
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
+~ src/sri_descargas/domain/enums/job_kind_enum.py
+~ src/sri_descargas/domain/download_job.py
+~ src/sri_descargas/infrastructure/real_job_runner.py
+~ src/sri_descargas/infrastructure/simulation/simulated_job_runner.py
+~ tests/unit/test_download_job.py
+~ tests/unit/test_real_job_runner.py
+~ tests/unit/test_simulated_job_runner.py
+~ tests/unit/real_runner_support.py
+```
+
+**Decisiones adicionales:**
+- `DownloadJob` expone `uses_portal` (falso para `RETRY` y `LISTING`) y los ejecutores lo consultan en lugar de comparar el tipo, sin cadenas de `if` por tipo.
+- El trabajo `LISTING` reutiliza `keys_to_query` para sus claves válidas y suma `invalid_keys` para las inválidas.
+- Un trabajo `LISTING` pasa por `select_keys` con su `download_mode`; el `RETRY` sigue consultando exactamente sus claves.
 
 ### TK-003: Caso de uso CreateDownloadFromListing
 
