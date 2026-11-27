@@ -11,6 +11,7 @@ from sri_descargas.application.ports.clock import Clock
 from sri_descargas.application.ports.job_runner import ProgressReporter
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
 from sri_descargas.application.ports.listing_fetcher import ListingFetcher
+from sri_descargas.application.use_cases.download_from_listing import DownloadFromListing
 from sri_descargas.application.use_cases.download_voucher_xml import DownloadVoucherXml
 from sri_descargas.application.use_cases.fetch_voucher_listings import FetchVoucherListings
 from sri_descargas.domain.allowlist import Allowlist
@@ -87,4 +88,5 @@ def build_real_job_runner(
     def listings_factory(fetcher: ListingFetcher) -> ListingsUseCase:
         return FetchVoucherListings(fetcher, listing_store, clock)
 
-    return RealJobRunner(session, fetcher_factory, listings_factory, download, key_states, layout)
+    download_from_listing = DownloadFromListing(download, key_states, layout.month_directory)
+    return RealJobRunner(session, fetcher_factory, listings_factory, download_from_listing)

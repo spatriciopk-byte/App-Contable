@@ -42,13 +42,13 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Crear `DownloadFromListing` en `application/use_cases/` con las piezas inyectadas por puerto.
+- [x] **IT-01** — Crear `DownloadFromListing` en `application/use_cases/` con las piezas inyectadas por puerto.
   Recibe trabajo, claves válidas, claves inválidas, reportero, señal de cancelación y registro de pasos, y devuelve el `JobSummary`. Sin ramas por tipo de comprobante.
-- [ ] **IT-02** — Mover al servicio la selección con `select_keys`, la descarga con avance por clave y el guardado del estado y detalle de cada clave.
-- [ ] **IT-03** — Mover al servicio la conciliación y el resumen, incluido el caso de trabajo cancelado o fallido (`complete` falso) y los pasos de bitácora.
-- [ ] **IT-04** — Hacer que `RealJobRunner` conserve solo la sesión del portal y los listados, y llame al servicio con las claves obtenidas; el reintento (`RETRY`) usa la misma llamada.
-- [ ] **IT-05** — Componer el servicio en `real_runner_factory.py` y revisar que la capa de aplicación no importe de `infrastructure` (import-linter).
-- [ ] **IT-06** — Escribir pruebas unitarias del servicio y comprobar que las de `RealJobRunner` pasan sin cambios.
+- [x] **IT-02** — Mover al servicio la selección con `select_keys`, la descarga con avance por clave y el guardado del estado y detalle de cada clave.
+- [x] **IT-03** — Mover al servicio la conciliación y el resumen, incluido el caso de trabajo cancelado o fallido (`complete` falso) y los pasos de bitácora.
+- [x] **IT-04** — Hacer que `RealJobRunner` conserve solo la sesión del portal y los listados, y llame al servicio con las claves obtenidas; el reintento (`RETRY`) usa la misma llamada.
+- [x] **IT-05** — Componer el servicio en `real_runner_factory.py` y revisar que la capa de aplicación no importe de `infrastructure` (import-linter).
+- [x] **IT-06** — Escribir pruebas unitarias del servicio y comprobar que las de `RealJobRunner` pasan sin cambios.
 
 ## Observaciones
 
