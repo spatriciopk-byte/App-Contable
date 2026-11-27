@@ -7,7 +7,7 @@ import pytest
 
 from sri_descargas.domain.access_key import voucher_type_code
 from sri_descargas.domain.enums.key_final_status_enum import KeyFinalStatus
-from sri_descargas.domain.voucher_listing import ListingFormatError, parse_listing
+from sri_descargas.domain.voucher_listing import ListingFormatError, merge_listings, parse_listing
 from tests.unit.access_key_support import make_access_key
 from tests.unit.listing_support import COLUMNS, build_listing, build_row
 
@@ -138,3 +138,29 @@ def test_the_anonymized_fixture_is_read_end_to_end() -> None:
     assert len(listing.invalid_keys) == 2
     assert listing.duplicates == 1
     assert {key.issue_month for key in listing.valid_keys} == {"2026-09", "2026-10"}
+
+
+def test_merging_listings_keeps_one_header_and_all_the_rows() -> None:
+    first = build_listing([build_row(_OCTOBER)])
+    second = build_listing([build_row(_OCTOBER_2)])
+
+    merged = merge_listings([first, b"", second])
+
+    assert merged == build_listing([build_row(_OCTOBER), build_row(_OCTOBER_2)])
+
+
+def test_merging_a_single_listing_returns_it_untouched() -> None:
+    only = build_listing([build_row(_OCTOBER)], eol="\r\n")
+
+    assert merge_listings([b"", only]) == only
+
+
+def test_merging_only_empty_listings_gives_an_empty_listing() -> None:
+    assert merge_listings([b"", b""]) == b""
+
+
+def test_merging_listings_with_different_headers_is_a_format_error() -> None:
+    other = build_listing([build_row(_OCTOBER)], columns=(*COLUMNS[:-1], "OTRA"))
+
+    with pytest.raises(ListingFormatError):
+        merge_listings([build_listing([build_row(_OCTOBER)]), other])

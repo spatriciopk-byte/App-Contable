@@ -6,6 +6,7 @@ válida se registra una sola vez con su tipo y su mes de emisión, el que indica
 (BR-04), sin importar en qué listado mensual apareció. Un listado vacío no es un error.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sri_descargas.domain.access_key import (
@@ -107,6 +108,36 @@ def _key_index(header: str) -> int:
             + "."
         )
     return columns.index(KEY_COLUMN)
+
+
+def merge_listings(contents: Sequence[bytes]) -> bytes:
+    """Une varios listados en uno solo, con un único encabezado y las filas de todos.
+
+    Los listados vacíos se ignoran; si solo queda uno, se devuelve tal como llegó.
+
+    Args:
+        contents: Bytes de cada listado, en el orden en que se pidieron.
+
+    Returns:
+        El listado unido; vacío si ninguno trae contenido.
+
+    Raises:
+        ListingFormatError: Si los encabezados de los listados no coinciden.
+    """
+    present = [content for content in contents if content.strip()]
+    if len(present) <= 1:
+        return present[0] if present else b""
+    first_lines = present[0].decode(LISTING_ENCODING).splitlines()
+    header = first_lines[0]
+    rows = [line for line in first_lines[1:] if line.strip()]
+    for content in present[1:]:
+        lines = content.decode(LISTING_ENCODING).splitlines()
+        if lines[0].strip() != header.strip():
+            raise ListingFormatError(
+                "Los listados diarios del portal tienen encabezados distintos."
+            )
+        rows.extend(line for line in lines[1:] if line.strip())
+    return "\n".join([header, *rows]).encode(LISTING_ENCODING)
 
 
 def parse_listing(content: bytes) -> ParsedListing:

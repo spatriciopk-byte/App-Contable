@@ -1,12 +1,14 @@
 """Caso de uso FetchVoucherListings: obtiene los listados del período y extrae sus claves.
 
 Recorre el período mes a mes (nunca más allá de hoy) y, para cada tipo habilitado, pide el listado
-del mes completo al puerto ``ListingFetcher``, lo conserva tal como llegó y lee sus claves. Cada
-clave se cuenta en el mes de emisión que indica ella misma y se registra una sola vez por cliente
-(BR-02, BR-04); la emitida fuera del rango pedido se conserva y se informa aparte. Un mes o tipo sin
-comprobantes se registra con 0 y no es un error.
+al puerto ``ListingFetcher``: el mes completo («Todos») si el rango lo cubre entero o termina hoy, y
+día por día si el rango del mes es parcial (``days_to_query``). Une las respuestas del mes en un
+solo listado, lo conserva y lee sus claves. Cada clave se cuenta en el mes de emisión que indica
+ella misma y se registra una sola vez por cliente (BR-02, BR-04); la emitida fuera del rango pedido
+se conserva y se informa aparte. Un mes o tipo sin comprobantes se registra con 0 y no es un error.
 """
 
+import calendar
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -18,7 +20,7 @@ from sri_descargas.application.ports.listing_store import ListingStore
 from sri_descargas.domain.access_key import issue_date
 from sri_descargas.domain.enums.voucher_type_enum import VoucherType
 from sri_descargas.domain.job_models import NotDownloadedKey
-from sri_descargas.domain.voucher_listing import ListedKey, parse_listing
+from sri_descargas.domain.voucher_listing import ListedKey, merge_listings, parse_listing
 
 
 @dataclass(frozen=True)
@@ -73,6 +75,35 @@ def _months_to_fetch(date_from: date, date_to: date, today: date) -> list[date]:
     return months
 
 
+def days_to_query(
+    first_day: date, date_from: date, date_to: date, today: date
+) -> tuple[int | None, ...]:
+    """Días a consultar en un mes: ``(None,)`` para «Todos» o cada día del rango parcial.
+
+    Se pide «Todos» si el rango cubre el mes entero o si termina hoy o después (el SRI aún no
+    genera los días posteriores a hoy); en cualquier otro caso,
+    cada día entre el inicial y el final.
+
+    Args:
+        first_day: Primer día del mes a consultar.
+        date_from: Primer día del período.
+        date_to: Último día del período.
+        today: Fecha actual.
+
+    Returns:
+        ``(None,)`` para el mes completo, o los números de día a consultar en orden.
+    """
+    last_day = calendar.monthrange(first_day.year, first_day.month)[1]
+    month_end = first_day.replace(day=last_day)
+    start = max(date_from, first_day)
+    end = min(date_to, month_end)
+    covers_month = start == first_day and end == month_end
+    ends_today = date_to >= today and (first_day.year, first_day.month) == (today.year, today.month)
+    if covers_month or ends_today:
+        return (None,)
+    return tuple(range(start.day, end.day + 1))
+
+
 class FetchVoucherListings:
     """Pide al portal los listados del período y devuelve las claves registradas."""
 
@@ -119,7 +150,7 @@ class FetchVoucherListings:
             for first_day in months:
                 if cancel is not None and cancel.is_set():
                     return self._result(valid, invalid, outcomes, duplicates, date_from, date_to)
-                content = self._fetcher.fetch(voucher_type, first_day.year, first_day.month, None)
+                content = self._fetch_month(voucher_type, first_day, date_from, date_to, cancel)
                 month = f"{first_day:%Y-%m}"
                 stored = (
                     self._store.save(identification, month, voucher_type, content)
@@ -142,6 +173,24 @@ class FetchVoucherListings:
                         seen.add(bad.access_key)
                         invalid.append(bad)
         return self._result(valid, invalid, outcomes, duplicates, date_from, date_to)
+
+    def _fetch_month(
+        self,
+        voucher_type: VoucherType,
+        first_day: date,
+        date_from: date,
+        date_to: date,
+        cancel: CancelSignal | None,
+    ) -> bytes:
+        """Pide los días que corresponden al mes y devuelve sus respuestas unidas en un listado."""
+        responses: list[bytes] = []
+        for day in days_to_query(first_day, date_from, date_to, self._clock.today()):
+            if cancel is not None and cancel.is_set():
+                break
+            responses.append(
+                self._fetcher.fetch(voucher_type, first_day.year, first_day.month, day)
+            )
+        return merge_listings(responses)
 
     @staticmethod
     def _result(

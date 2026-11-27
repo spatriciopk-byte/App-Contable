@@ -83,7 +83,7 @@ def _run(
 def test_the_period_is_walked_month_by_month_asking_for_the_whole_month() -> None:
     fetcher = FakeFetcher()
 
-    _run(fetcher, FakeStore(), date(2026, 9, 10), date(2026, 11, 5))
+    _run(fetcher, FakeStore(), date(2026, 9, 1), date(2026, 11, 17))
 
     assert fetcher.calls == [
         (_INVOICE, 2026, 9, None),
@@ -92,12 +92,92 @@ def test_the_period_is_walked_month_by_month_asking_for_the_whole_month() -> Non
     ]
 
 
-def test_a_period_inside_one_month_asks_for_that_month_once() -> None:
+def test_a_partial_range_inside_one_month_is_asked_day_by_day() -> None:
     fetcher = FakeFetcher()
 
-    _run(fetcher, FakeStore(), date(2026, 10, 3), date(2026, 10, 20))
+    _run(fetcher, FakeStore(), date(2026, 10, 1), date(2026, 10, 14))
 
-    assert fetcher.calls == [(_INVOICE, 2026, 10, None)]
+    assert fetcher.calls == [(_INVOICE, 2026, 10, day) for day in range(1, 15)]
+
+
+def test_a_range_not_starting_on_day_one_is_asked_from_its_first_day() -> None:
+    fetcher = FakeFetcher()
+
+    _run(fetcher, FakeStore(), date(2026, 10, 5), date(2026, 10, 14))
+
+    assert [call[3] for call in fetcher.calls] == list(range(5, 15))
+
+
+def test_a_range_ending_today_asks_for_the_whole_month_even_if_the_month_is_not_over() -> None:
+    fetcher = FakeFetcher()
+
+    _run(fetcher, FakeStore(), date(2026, 11, 1), date(2026, 11, 17))
+
+    assert fetcher.calls == [(_INVOICE, 2026, 11, None)]
+
+
+def test_a_range_ending_the_day_before_today_is_asked_day_by_day() -> None:
+    fetcher = FakeFetcher()
+
+    _run(fetcher, FakeStore(), date(2026, 11, 1), date(2026, 11, 16))
+
+    assert [call[3] for call in fetcher.calls] == list(range(1, 17))
+
+
+def test_a_multi_month_period_asks_whole_for_middle_months_and_days_at_the_edges() -> None:
+    fetcher = FakeFetcher()
+
+    _run(fetcher, FakeStore(), date(2026, 8, 30), date(2026, 11, 3))
+
+    assert [call[2:] for call in fetcher.calls] == [
+        (8, 30),
+        (8, 31),
+        (9, None),
+        (10, None),
+        (11, 1),
+        (11, 2),
+        (11, 3),
+    ]
+
+
+def test_the_daily_responses_of_a_month_are_stored_as_a_single_listing() -> None:
+    class PerDay(FakeFetcher):
+        def fetch(self, voucher_type: VoucherType, year: int, month: int, day: int | None) -> bytes:
+            self.calls.append((voucher_type, year, month, day))
+            return {
+                1: build_listing([build_row(_OCT)]),
+                2: b"",
+                3: build_listing([build_row(_OCT_B)]),
+            }[day or 0]
+
+    store = FakeStore()
+
+    result = _run(PerDay(), store, date(2026, 10, 1), date(2026, 10, 3))
+
+    assert store.saved == [
+        (_RUC, "2026-10", _INVOICE, build_listing([build_row(_OCT), build_row(_OCT_B)]))
+    ]
+    assert [key.access_key for key in result.valid_keys] == [_OCT, _OCT_B]
+    assert result.outcomes[0].row_count == 2
+
+
+def test_a_partial_month_with_every_day_empty_is_zero_and_stores_nothing() -> None:
+    store = FakeStore()
+
+    result = _run(FakeFetcher(), store, date(2026, 10, 1), date(2026, 10, 3))
+
+    assert store.saved == []
+    assert [(o.month, o.row_count, o.stored_at) for o in result.outcomes] == [("2026-10", 0, None)]
+
+
+def test_a_cancellation_between_daily_queries_keeps_what_was_listed() -> None:
+    cancel = Event()
+    fetcher = FakeFetcher(cancel_after=(cancel, 2))
+    store = FakeStore()
+
+    _run(fetcher, store, date(2026, 10, 1), date(2026, 10, 10), cancel=cancel)
+
+    assert len(fetcher.calls) == 2
 
 
 def test_months_after_today_are_never_requested() -> None:
@@ -113,7 +193,7 @@ def test_the_first_day_of_the_current_month_has_nothing_before_today_and_is_skip
 
     _run(fetcher, FakeStore(), date(2026, 10, 20), date(2026, 11, 1), today=date(2026, 11, 1))
 
-    assert [(call[1], call[2]) for call in fetcher.calls] == [(2026, 10)]
+    assert {(call[1], call[2]) for call in fetcher.calls} == {(2026, 10)}
 
 
 def test_every_enabled_type_is_listed_for_every_month() -> None:
@@ -123,7 +203,7 @@ def test_every_enabled_type_is_listed_for_every_month() -> None:
         fetcher,
         FakeStore(),
         date(2026, 10, 1),
-        date(2026, 11, 5),
+        date(2026, 11, 17),
         voucher_types=(_INVOICE, VoucherType.CREDIT_NOTE),
     )
 
@@ -209,7 +289,7 @@ def test_the_same_key_in_two_monthly_listings_is_registered_once() -> None:
         }
     )
 
-    result = _run(fetcher, FakeStore(), date(2026, 10, 1), date(2026, 11, 5))
+    result = _run(fetcher, FakeStore(), date(2026, 10, 1), date(2026, 11, 17))
 
     assert [key.access_key for key in result.valid_keys] == [_OCT, _NOV]
     assert result.duplicates == 1
