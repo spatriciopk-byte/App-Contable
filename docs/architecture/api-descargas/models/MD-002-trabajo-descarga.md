@@ -11,8 +11,8 @@ reiniciar el servidor; el estado por clave sí persiste en la base local y permi
 | Campo | Tipo | Requerido | Descripción | Validaciones / restricciones |
 | ----- | ---- | --------- | ----------- | ---------------------------- |
 | job_id | string (UUID v4) | Sí | Identificador del trabajo | Generado por el servidor al crearlo; inmutable |
-| kind | enum | Sí | Origen del trabajo | `DOWNLOAD` (creado por `POST /v1/downloads`) \| `RETRY` (creado por `POST /v1/downloads/{job_id}/retry`) |
-| retry_of | string (UUID v4) \| null | Sí | Trabajo cuyas claves `FALTANTE` reintenta | `null` si `kind = DOWNLOAD`; requerido si `kind = RETRY` |
+| kind | enum | Sí | Origen del trabajo | `DOWNLOAD` (creado por `POST /v1/downloads`) \| `RETRY` (creado por `POST /v1/downloads/{job_id}/retry`) \| `LISTING` (creado por [`POST /v1/downloads/from-listing`](../apis/API-003-descarga-desde-listado.md#post-downloads-from-listing); propuesto por US-015, pendiente de confirmar) |
+| retry_of | string (UUID v4) \| null | Sí | Trabajo cuyas claves `FALTANTE` reintenta | `null` si `kind` ∈ `DOWNLOAD`, `LISTING`; requerido si `kind = RETRY` |
 | status | enum | Sí | Estado del trabajo | `QUEUED` \| `RUNNING` \| `AWAITING_CAPTCHA` \| `COMPLETED` \| `FAILED` \| `CANCELLED`. Transiciones en [DG-001](../diagrams/DG-001-estados-trabajo.md) |
 | outcome | enum \| null | Sí | Resultado de un trabajo completado | `COMPLETED` (todas las claves válidas en `DESCARGADO` o `NO_AUTORIZADO`) \| `COMPLETED_WITH_MISSING` (quedan claves `FALTANTE`). Solo si `status = COMPLETED`; `null` en cualquier otro estado |
 | date_from | string (date, `YYYY-MM-DD`) | Sí | Primer día solicitado | Copiado de [MD-001](MD-001-solicitud-descarga.md); en un `RETRY`, el del trabajo original |
@@ -94,3 +94,10 @@ erDiagram
 - Correspondencia con el resultado de la ejecución que registra la bitácora (sección 1.3 del SRS-001): `COMPLETED` + `outcome = COMPLETED` → `COMPLETADO`; `COMPLETED` + `outcome = COMPLETED_WITH_MISSING` → `COMPLETADO_CON_FALTANTES`; `FAILED` → `FALLIDO`; `CANCELLED` → `INTERRUMPIDO`.
 - Un trabajo `RETRY` nunca pasa por `AWAITING_CAPTCHA`: no inicia sesión en el portal ni requiere la clave del SRI (FR-025).
 - La representación del trabajo no expone la identificación del cliente: la aplicación consumidora ya la conoce. Las rutas de salida del resumen sí la contienen completa, por decisión del usuario (excepción del estándar [`api/sin-secretos-en-logs`](../../../standards/api.md): la respuesta va solo al llamador local). En el `409` `JOB_IN_PROGRESS` la identificación del trabajo activo se devuelve parcialmente oculta ([MD-006](MD-006-error-api.md)).
+- Un trabajo `LISTING` (propuesto, [API-003](../apis/API-003-descarga-desde-listado.md)) no nace de [MD-001](MD-001-solicitud-descarga.md): `date_from`/`effective_date_from` y `date_to`/`effective_date_to` son la fecha de emisión más antigua y la más reciente de las claves válidas del listado subido (sin recorte), `voucher_types` son los tipos presentes, la identificación interna es la `IDENTIFICACION_RECEPTOR` del archivo y no hay `sri_password`. Como el `RETRY`, nunca pasa por `AWAITING_CAPTCHA`.
+
+## Historial de cambios
+
+| Fecha | Cambio | Origen |
+| ----- | ------ | ------ |
+| 2026-11-27 | Añadido el valor propuesto `LISTING` de `kind` y su origen de período, tipos e identificación | [US-015](../../../specs/changes/user-stories/US-015-descarga-desde-listado-subido/README.md) |

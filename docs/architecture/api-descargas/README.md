@@ -1,12 +1,13 @@
 # Capability: API de descargas
 
 **Fecha de creación:** 2026-11-16
-**Última actualización:** 2026-11-16
+**Última actualización:** 2026-11-27
 
 ## Propósito
 
 Contrato de la API HTTP local (`http://127.0.0.1:8765` por defecto) con la que una aplicación consumidora o Postman
-crea, consulta, cancela y reintenta trabajos de descarga de comprobantes recibidos del SRI, y configuración de arranque
+crea, consulta, cancela y reintenta trabajos de descarga de comprobantes recibidos del SRI (también a partir de un listado `.txt` del SRI
+ya descargado, según [US-015](../../specs/changes/user-stories/US-015-descarga-desde-listado-subido/README.md)), y configuración de arranque
 del servidor (puerto, carpeta de destino y carpeta de logs), según
 [SRS-001](../../specs/changes/requirements/SRS-001-descarga-comprobantes-recibidos/README.md),
 [US-002](../../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md),
@@ -48,12 +49,13 @@ y un mensaje en español que nombra la sección y la clave. La ruta se cambia co
 | -- | ----- | ----------- | ----------- |
 | [API-001](apis/API-001-trabajos-descarga.md) | Trabajos de descarga | `POST /v1/downloads`, `GET /v1/downloads/{job_id}`, `DELETE /v1/downloads/{job_id}`, `POST /v1/downloads/{job_id}/retry` | Ciclo de vida del trabajo, con token Bearer |
 | [API-002](apis/API-002-salud-servicio.md) | Salud del servicio | `GET /health` | Servicio vivo y versión, sin token |
+| [API-003](apis/API-003-descarga-desde-listado.md) | Descarga desde listado subido | `POST /v1/downloads/from-listing` | Crea un trabajo `LISTING` a partir del listado `.txt` del SRI subido por `multipart/form-data`, sin portal ni clave del SRI, con token Bearer; se consulta y cancela con API-001 |
 
 ## Flujos / Procesos
 
 | Id | Flujo | Descripción |
 | -- | ----- | ----------- |
-| [FL-001](flows/FL-001-ciclo-vida-trabajo.md) | Ciclo de vida del trabajo de descarga | Arranque del servidor con sus carpetas, creación con recorte al día actual, un trabajo a la vez con `409` informativo, recorrido mes a mes y día a día, modos de descarga, captcha, cancelación, reintento de `FALTANTE` y errores de ejecución |
+| [FL-001](flows/FL-001-ciclo-vida-trabajo.md) | Ciclo de vida del trabajo de descarga | Arranque del servidor con sus carpetas, creación con recorte al día actual, un trabajo a la vez con `409` informativo, recorrido mes a mes y día a día, modos de descarga, captcha, cancelación, reintento de `FALTANTE`, descarga desde un listado subido (caso de uso compartido `DownloadFromListing`) y errores de ejecución |
 
 ## Diagramas
 
@@ -88,4 +90,15 @@ como error de ejecución; rutas de salida del resumen absolutas con la identific
 - **[API-001](apis/API-001-trabajos-descarga.md):** `DELETE` responde `200` solo cuando el trabajo ya se detuvo (puede tardar unos segundos en cerrar el navegador); orden de comprobación token → `404` → `422` → `409`; el reintento se permite sobre cualquier trabajo terminado (`COMPLETED`, `FAILED` o `CANCELLED`) con `summary.totals.missing > 0` y consulta las claves `FALTANTE` de ese trabajo (propuestas por confirmar al planificar, según US-003).
 - **[API-002](apis/API-002-salud-servicio.md):** cuerpo `{ "status": "ok", "version" }` con la versión de `sri_descargas.__version__`.
 - **[DG-002](diagrams/DG-002-componentes-api.md):** la capa del «Registro de trabajos» y de la «Configuración de arranque», y los nombres de los casos de uso, se deciden al planificar las tareas.
+- **[API-003](apis/API-003-descarga-desde-listado.md) — propuestas de design-define para US-015 (2026-11-27), por confirmar al planificar:**
+  - **Códigos de error nuevos** (no existen aún en `ErrorCode`): `413` `LISTING_TOO_LARGE`; `422` `INVALID_LISTING_FILE` (archivo vacío o sin las 12 columnas, sin claves válidas, más de una `IDENTIFICACION_RECEPTOR`, receptor vacío o inválido); `422` `LISTING_IDENTIFICATION_MISMATCH` (`identification` ≠ receptor). Los errores de los campos del formulario siguen en `INVALID_PARAMETERS`. Alternativa: un único `INVALID_LISTING_FILE` también para la discrepancia de `identification`. Registrados en [MD-006](models/MD-006-error-api.md) como propuestos.
+  - **Valor nuevo de `kind`:** `LISTING` ([MD-002](models/MD-002-trabajo-descarga.md)), para distinguir el trabajo creado desde un listado; alternativa: reutilizar `DOWNLOAD`.
+  - **Período y tipos del trabajo:** `date_from`/`effective_date_from` = fecha de emisión más antigua de las claves válidas y `date_to`/`effective_date_to` = la más reciente, sin recorte al día actual; `voucher_types` = tipos presentes en las claves. No se aplica el límite de 12 meses de [MD-001](models/MD-001-solicitud-descarga.md) (la historia no lo exige).
+  - **«Sin ninguna clave»:** se interpreta como «sin ninguna clave válida» (un archivo solo con claves inválidas → `422`, porque no habría período ni nada que descargar). Alternativa: aceptarlo y terminar `COMPLETED` con todas `INVÁLIDA`.
+  - **Receptor:** se exige cédula o RUC válido (mismo dígito verificador que [MD-001](models/MD-001-solicitud-descarga.md)) y ninguna fila con clave y receptor vacío; la comparación con `identification` es exacta tras recortar espacios. `parse_listing` hoy no devuelve `IDENTIFICACION_RECEPTOR`: hay que extender la lectura sin cambiar su resultado para el listado del portal.
+  - **Legibilidad:** Latin-1 decodifica cualquier secuencia de bytes, así que «no legible» se reduce a archivo vacío o sin el encabezado esperado; no se distingue un archivo binario.
+  - **Límite de tamaño:** 5 MB = 5 242 880 bytes (MiB), configurable por entorno ([ADR-010](../../adr/ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md)); falta el nombre de la variable. También falta decidir si el `413` se evalúa por `Content-Length` del cuerpo, por el tamaño de la parte `file` o ambos.
+  - **Orden de comprobación:** token → `413` → `INVALID_PARAMETERS` → `INVALID_LISTING_FILE` → `LISTING_IDENTIFICATION_MISMATCH` → `409`. Un `Content-Type` distinto de `multipart/form-data` se responde `422` `INVALID_PARAMETERS` (no `415`), para no ampliar el catálogo HTTP.
+  - **Bitácora:** el inicio de un trabajo `LISTING` registra la identificación parcialmente oculta y los conteos del listado (filas, válidas, inválidas, repetidas), nunca su contenido; el texto exacto se fija al implementar según el estándar de [observabilidad](../../standards/observability.md).
+  - **`error.details` en `INVALID_LISTING_FILE`:** no se usa (el motivo va en `message`, como en el resto de códigos distintos de `JOB_IN_PROGRESS`); si el consumidor necesita un motivo estructurado, se propondría `details.reason` (`MISSING_COLUMNS`, `NO_VALID_KEYS`, `MULTIPLE_RECIPIENTS`, `INVALID_RECIPIENT`).
 - El SRS-001 está en `Draft` (pendiente LAB-002); un cambio en sus FR-001, FR-003, FR-012, FR-021 a FR-026 o BR-03 obliga a revisar esta capability.

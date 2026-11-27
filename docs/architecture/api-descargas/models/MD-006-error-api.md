@@ -53,10 +53,13 @@ catálogo cerrado de códigos y el detalle del trabajo activo que acompaña a `J
 | 404 | `JOB_NOT_FOUND` | No existe un trabajo con ese `job_id` en memoria (inexistente, con formato no UUID, o perdido al reiniciar el servidor) |
 | 404 | `ROUTE_NOT_FOUND` | La ruta pedida no existe en la API |
 | 405 | `METHOD_NOT_ALLOWED` | La ruta existe pero no admite el método HTTP usado |
-| 409 | `JOB_IN_PROGRESS` | Ya hay un trabajo en `QUEUED`, `RUNNING` o `AWAITING_CAPTCHA` al crear una descarga o un reintento (BR-01). Lleva `details.active_job` |
+| 409 | `JOB_IN_PROGRESS` | Ya hay un trabajo en `QUEUED`, `RUNNING` o `AWAITING_CAPTCHA` al crear una descarga, una descarga desde listado o un reintento (BR-01). Lleva `details.active_job` |
 | 409 | `JOB_ALREADY_FINISHED` | Se intenta cancelar un trabajo en `COMPLETED`, `FAILED` o `CANCELLED` |
 | 409 | `JOB_NOT_RETRYABLE` | Se pide reintentar un trabajo terminado que no tiene claves `FALTANTE` |
 | 422 | `INVALID_PARAMETERS` | Cuerpo que no es JSON válido, campo faltante, de tipo incorrecto, desconocido o que incumple una validación de [MD-001](MD-001-solicitud-descarga.md) |
+| 413 | `LISTING_TOO_LARGE` | *(Propuesto por US-015, pendiente de confirmar.)* El listado subido a [`POST /v1/downloads/from-listing`](../apis/API-003-descarga-desde-listado.md#post-downloads-from-listing) supera el tamaño máximo configurado (5 MB por defecto) |
+| 422 | `INVALID_LISTING_FILE` | *(Propuesto por US-015, pendiente de confirmar.)* El listado subido está vacío o sin el encabezado de 12 columnas del SRI, no trae ninguna clave válida, trae más de una `IDENTIFICACION_RECEPTOR` o un receptor vacío o inválido; el mensaje da el motivo sin repetir el contenido |
+| 422 | `LISTING_IDENTIFICATION_MISMATCH` | *(Propuesto por US-015, pendiente de confirmar.)* La `identification` enviada con el listado no coincide con su `IDENTIFICACION_RECEPTOR` |
 | 500 | `INTERNAL_ERROR` | Error inesperado al atender la petición |
 
 **Catálogo de errores de ejecución** (en el campo `error` de un trabajo `FAILED`; la petición HTTP que lo consulta responde `200`)
@@ -128,3 +131,10 @@ Valor del campo `error` de un trabajo `FAILED`:
 - `details` es opcional en el formato ([ADR-006](../../../adr/ADR-006-api-http-local-fastapi.md)); un consumidor DEBE tolerar su ausencia en cualquier código y no depender de él fuera de `JOB_IN_PROGRESS`. El campo `error` de un trabajo `FAILED` no lleva `details`.
 - El `409` `JOB_IN_PROGRESS` es **informativo**: no crea ningún trabajo ni altera el activo; el consumidor puede mostrar el avance de `details.active_job` y seguir consultándolo con `GET /v1/downloads/{job_id}`.
 - Los textos de `message` de los ejemplos son orientativos; los mensajes definitivos se fijan al implementar, en español y sin datos sensibles.
+- `LISTING_TOO_LARGE`, `INVALID_LISTING_FILE` y `LISTING_IDENTIFICATION_MISMATCH` son propuestos por US-015 y aún no existen en `ErrorCode`; se confirman al planificar ([API-003](../apis/API-003-descarga-desde-listado.md)).
+
+## Historial de cambios
+
+| Fecha | Cambio | Origen |
+| ----- | ------ | ------ |
+| 2026-11-27 | Añadidos los códigos propuestos `413` `LISTING_TOO_LARGE`, `422` `INVALID_LISTING_FILE` y `422` `LISTING_IDENTIFICATION_MISMATCH`, y `POST /v1/downloads/from-listing` en `JOB_IN_PROGRESS` | [US-015](../../../specs/changes/user-stories/US-015-descarga-desde-listado-subido/README.md) |
