@@ -27,6 +27,7 @@ OUTPUT_DIR_ENV_VARIABLE = f"{ENV_PREFIX}OUTPUT_DIR"
 LOGS_DIR_ENV_VARIABLE = f"{ENV_PREFIX}LOGS_DIR"
 PROFILES_DIR_ENV_VARIABLE = f"{ENV_PREFIX}PROFILES_DIR"
 RUNNER_ENV_VARIABLE = f"{ENV_PREFIX}RUNNER"
+LISTING_MAX_BYTES_ENV_VARIABLE = f"{ENV_PREFIX}LISTING_MAX_BYTES"
 PORT_ARGUMENT = "--port"
 OUTPUT_DIR_ARGUMENT = "--output-dir"
 LOGS_DIR_ARGUMENT = "--logs-dir"
@@ -35,6 +36,8 @@ PROFILES_DIR_ARGUMENT = "--profiles-dir"
 ENVIRONMENTS = ("dev", "qa", "prod")
 LOCAL_ENV_FILE = ".env"
 ENVIRONMENT_FILE = "ambiente.env"
+# Tamaño máximo del listado que se sube a POST /v1/downloads/from-listing (5 MB)
+DEFAULT_LISTING_MAX_BYTES = 5 * 1024 * 1024
 _MIN_PORT = 1
 _MAX_PORT = 65535
 _VALUE_ERROR_PREFIX = "Value error, "
@@ -82,6 +85,8 @@ class AppSettings(BaseSettings):
         profiles_dir: Carpeta donde se crea el perfil de Edge de cada trabajo; es nuevo en cada
             trabajo (se borra al empezar y al terminar) y nunca guarda la clave del SRI.
         runner: Ejecutor de los trabajos: ``real`` (portal y web service del SRI) o ``simulado``.
+        listing_max_bytes: Tamaño máximo en bytes del listado subido a
+            ``POST /v1/downloads/from-listing``; el valor de referencia es de 5 MB.
     """
 
     model_config = SettingsConfigDict(
@@ -98,6 +103,7 @@ class AppSettings(BaseSettings):
     logs_dir: Path
     profiles_dir: Path
     runner: RunnerKind
+    listing_max_bytes: int
 
     @field_validator("host", mode="before")
     @classmethod
@@ -136,6 +142,18 @@ class AppSettings(BaseSettings):
         except ValueError:
             valid = ", ".join(kind.value for kind in RunnerKind)
             raise ValueError(f"{RUNNER_ENV_VARIABLE} debe ser uno de: {valid}.") from None
+
+    @field_validator("listing_max_bytes", mode="before")
+    @classmethod
+    def _validate_listing_max_bytes(cls, value: object) -> int:
+        """Rechaza un tamaño máximo que no sea un entero positivo de bytes."""
+        try:
+            size = int(str(value).strip())
+        except ValueError:
+            size = 0
+        if size <= 0:
+            raise ValueError(f"{LISTING_MAX_BYTES_ENV_VARIABLE} debe ser un entero positivo.")
+        return size
 
     @field_validator("port", mode="before")
     @classmethod

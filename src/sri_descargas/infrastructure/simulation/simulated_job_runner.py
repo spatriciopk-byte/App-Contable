@@ -10,7 +10,6 @@ from dataclasses import replace
 
 from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter
 from sri_descargas.domain.download_job import DownloadJob
-from sri_descargas.domain.enums.job_kind_enum import JobKind
 from sri_descargas.domain.enums.key_final_status_enum import KeyFinalStatus
 from sri_descargas.domain.enums.progress_step_enum import ProgressStep
 from sri_descargas.domain.job_models import JobSummary, KeyTotals, NotDownloadedKey, Progress
@@ -38,10 +37,11 @@ class SimulatedJobRunner:
     def run(self, job: DownloadJob, reporter: ProgressReporter, cancel: CancelSignal) -> JobSummary:
         """Recorre los pasos informando el avance; se detiene si se pide cancelar.
 
-        Un reintento no inicia sesión en el portal: consulta solo las claves que se le indican.
+        Un reintento o un trabajo desde un listado no inician sesión en el portal: consultan solo
+        las claves que traen.
         """
         keys = self._keys_of(job)
-        steps = () if job.kind is JobKind.RETRY else _PREPARATION_STEPS
+        steps = _PREPARATION_STEPS if job.uses_portal else ()
         for step, message in steps:
             if cancel.is_set():
                 return self._summary(keys, 0)
@@ -63,8 +63,8 @@ class SimulatedJobRunner:
         return self._summary(keys, done)
 
     def _keys_of(self, job: DownloadJob) -> tuple[str, ...]:
-        """Claves que procesa el trabajo: las del reintento o ``keys`` claves ficticias."""
-        if job.kind is JobKind.RETRY:
+        """Claves que procesa el trabajo: las que trae o ``keys`` claves ficticias."""
+        if not job.uses_portal:
             return job.keys_to_query
         return tuple(f"{number:049d}" for number in range(1, self._keys + 1))
 

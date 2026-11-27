@@ -43,6 +43,18 @@ def _parse_mode(mode: str | None) -> tuple[DownloadMode, list[str]]:
         return DownloadMode.PENDING, [f"El modo de descarga debe ser {_MODES}."]
 
 
+def resolve_download_mode(mode: str | None) -> DownloadMode:
+    """Resuelve el modo de descarga de una petición (``PENDING`` si falta).
+
+    Raises:
+        InvalidDownloadRequestError: Si el modo no es ``PENDING``, ``FAILED_ONLY`` ni ``ALL``.
+    """
+    resolved, reasons = _parse_mode(mode)
+    if reasons:
+        raise InvalidDownloadRequestError(tuple(reasons))
+    return resolved
+
+
 def _parse_period(
     date_from: str, date_to: str, today: date
 ) -> tuple[DownloadPeriod | None, list[str]]:

@@ -47,13 +47,13 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Declarar `python-multipart` en `pyproject.toml` y congelarlo en `requirements.txt` y `requirements-dev.txt`.
-- [ ] **IT-02** — Añadir a `AppSettings` el límite de tamaño del listado (5 MB por defecto) configurable por entorno.
-- [ ] **IT-03** — Implementar la ruta con `UploadFile` y `Form`, protegida por `require_token`; leer el archivo con tope de tamaño y responder `413` si lo supera, sin conservarlo.
-- [ ] **IT-04** — Traducir los errores de TK-003 y `JobInProgressError` al formato único de error con sus códigos HTTP (`422` y `409`), y responder `202` con `Location` y `CreateDownloadResponse`.
-- [ ] **IT-05** — Documentar la ruta en OpenAPI con su resumen, entradas, respuestas y errores en español.
-- [ ] **IT-06** — Registrar en la bitácora que se recibió un listado sin su contenido y con el RUC parcialmente oculto.
-- [ ] **IT-07** — Escribir pruebas de integración con `TestClient`: éxito, token ausente o inválido, trabajo activo, archivo grande, formato inválido, sin claves, varios clientes e `identification` que no coincide.
+- [x] **IT-01** — Declarar `python-multipart` en `pyproject.toml` y congelarlo en `requirements.txt` y `requirements-dev.txt`.
+- [x] **IT-02** — Añadir a `AppSettings` el límite de tamaño del listado (5 MB por defecto) configurable por entorno.
+- [x] **IT-03** — Implementar la ruta con `UploadFile` y `Form`, protegida por `require_token`; leer el archivo con tope de tamaño y responder `413` si lo supera, sin conservarlo.
+- [x] **IT-04** — Traducir los errores de TK-003 y `JobInProgressError` al formato único de error con sus códigos HTTP (`422` y `409`), y responder `202` con `Location` y `CreateDownloadResponse`.
+- [x] **IT-05** — Documentar la ruta en OpenAPI con su resumen, entradas, respuestas y errores en español.
+- [x] **IT-06** — Registrar en la bitácora que se recibió un listado sin su contenido y con el RUC parcialmente oculto.
+- [x] **IT-07** — Escribir pruebas de integración con `TestClient`: éxito, token ausente o inválido, trabajo activo, archivo grande, formato inválido, sin claves, varios clientes e `identification` que no coincide.
 
 ## Observaciones
 

@@ -99,6 +99,19 @@ def test_un_reintento_no_inicia_sesion_y_consulta_solo_sus_claves() -> None:
     assert (summary.totals.listed, summary.totals.downloaded, summary.totals.missing) == (2, 2, 0)
 
 
+def test_a_listing_job_does_not_log_in_and_processes_only_its_keys() -> None:
+    job = make_job(JobKind.LISTING)
+    job.keys_to_query = ("a" * 49, "b" * 49, "c" * 49)
+    reporter = RecordingReporter()
+
+    summary = SimulatedJobRunner(keys=20, tick_seconds=0, sleep=lambda _: None).run(
+        job, reporter, Event()
+    )
+
+    assert ProgressStep.LOGGING_IN not in [report.step for report in reporter.reports]
+    assert summary.totals.listed == 3
+
+
 def test_las_claves_no_procesadas_al_cancelar_se_informan_como_faltante() -> None:
     cancel = Event()
     cancel.set()

@@ -17,6 +17,7 @@ from tests.unit.real_runner_support import (
     NOT_AUTHORIZED,
     Harness,
     invalid_key,
+    listing_job,
     march_key,
     retry_job,
 )
@@ -272,3 +273,32 @@ def test_a_completed_run_is_not_marked_as_cancelled(tmp_path: Path) -> None:
     harness.run()
 
     assert not cancel.is_set()
+
+
+def test_a_listing_job_downloads_its_keys_without_opening_the_portal(tmp_path: Path) -> None:
+    harness = Harness(tmp_path, [])
+
+    summary = harness.run(listing_job([_K1, _K2, _K3], [invalid_key()]))
+
+    assert harness.log.events == ["authorize", "authorize", "authorize"]
+    assert harness.session.credentials == []
+    assert (summary.totals.listed, summary.totals.downloaded, summary.totals.invalid) == (4, 3, 1)
+
+
+def test_a_listing_job_applies_its_download_mode(tmp_path: Path) -> None:
+    first = Harness(tmp_path, [_K1, _K2], responses={_K2: NOT_AUTHORIZED})
+    first.run()
+    second = Harness(tmp_path, [], key_states=first.key_states)
+    job = replace(listing_job([_K1, _K2, _K3]), download_mode=DownloadMode.FAILED_ONLY)
+
+    second.run(job)
+
+    assert second.authorization.calls == [_K2]
+
+
+def test_a_listing_job_saves_the_state_of_its_invalid_keys(tmp_path: Path) -> None:
+    harness = Harness(tmp_path, [])
+
+    harness.run(listing_job([_K1], [invalid_key()]))
+
+    assert harness.key_states.states_for(_RUC)["12345"] is KeyFinalStatus.INVALID

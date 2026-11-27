@@ -12,6 +12,7 @@ from sri_descargas.infrastructure.config.app_settings import (
     ENVIRONMENT_VARIABLE,
     ENVIRONMENTS,
     HOST_ENV_VARIABLE,
+    LISTING_MAX_BYTES_ENV_VARIABLE,
     LOGS_DIR_ENV_VARIABLE,
     OUTPUT_DIR_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
@@ -30,6 +31,7 @@ DEPLOYMENT_VARIABLES = (
     OUTPUT_DIR_ENV_VARIABLE,
     LOGS_DIR_ENV_VARIABLE,
     PROFILES_DIR_ENV_VARIABLE,
+    LISTING_MAX_BYTES_ENV_VARIABLE,
     RUNNER_ENV_VARIABLE,
 )
 # Documentos que explican cómo se elige el ambiente (WI-004, AC-006)
@@ -88,6 +90,7 @@ def test_los_campos_de_la_configuracion_no_tienen_valor_por_defecto() -> None:
         "logs_dir",
         "profiles_dir",
         "runner",
+        "listing_max_bytes",
     }
     assert all(field.is_required() for field in fields.values())
 

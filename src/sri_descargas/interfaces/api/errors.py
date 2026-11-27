@@ -63,8 +63,13 @@ ERROR_REGISTRY: dict[ErrorCode, ErrorSpec] = {
     ErrorCode.JOB_NOT_RETRYABLE: ErrorSpec(
         409, "El trabajo no tiene claves faltantes para reintentar."
     ),
+    ErrorCode.LISTING_TOO_LARGE: ErrorSpec(413, "El listado supera el tamaño máximo permitido."),
     ErrorCode.HOST_NOT_ALLOWED: ErrorSpec(400, "El host de la petición no está permitido."),
     ErrorCode.INVALID_PARAMETERS: ErrorSpec(422, "Los datos enviados no son válidos."),
+    ErrorCode.INVALID_LISTING_FILE: ErrorSpec(422, "El listado subido no es válido."),
+    ErrorCode.LISTING_IDENTIFICATION_MISMATCH: ErrorSpec(
+        422, "La identificación enviada no coincide con la del receptor del listado."
+    ),
     ErrorCode.INTERNAL_ERROR: ErrorSpec(500, "Ocurrió un error inesperado al atender la petición."),
     ErrorCode.SRI_CREDENTIALS_REJECTED: ErrorSpec(
         None, "El portal del SRI rechazó la identificación o la clave."

@@ -19,6 +19,7 @@ dependencies = [
     "fastapi>=0.115,<1",     # API HTTP local del motor (ADR-006)
     "uvicorn>=0.30,<1",      # Servidor ASGI que ejecuta la API local (ADR-006)
     "pydantic-settings>=2,<3", # Carga tipada de la configuración desde el entorno y .env (ADR-010)
+    "python-multipart>=0.0.20,<1", # Lectura de archivos subidos por multipart/form-data en la API (US-015)
 ]
 
 [project.optional-dependencies]

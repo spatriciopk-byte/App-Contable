@@ -14,6 +14,9 @@ from sri_descargas.application.ports.job_scheduler import JobScheduler
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
 from sri_descargas.application.ports.token_validator import TokenValidator
 from sri_descargas.application.use_cases.cancel_download_job import CancelDownloadJob
+from sri_descargas.application.use_cases.create_download_from_listing import (
+    CreateDownloadFromListing,
+)
 from sri_descargas.application.use_cases.create_download_job import CreateDownloadJob
 from sri_descargas.application.use_cases.get_download_job import GetDownloadJob
 from sri_descargas.application.use_cases.retry_missing_keys import RetryMissingKeys
@@ -22,7 +25,10 @@ from sri_descargas.domain.allowlist import Allowlist
 from sri_descargas.domain.enums.runner_kind_enum import RunnerKind
 from sri_descargas.infrastructure.auth.any_token_validator import AnyTokenValidator
 from sri_descargas.infrastructure.background_job_executor import BackgroundJobExecutor
-from sri_descargas.infrastructure.config.app_settings import AppSettings
+from sri_descargas.infrastructure.config.app_settings import (
+    DEFAULT_LISTING_MAX_BYTES,
+    AppSettings,
+)
 from sri_descargas.infrastructure.logging.monthly_audit_log import MonthlyAuditLog
 from sri_descargas.infrastructure.memory.in_memory_job_repository import InMemoryJobRepository
 from sri_descargas.infrastructure.memory.in_memory_key_state_repository import (
@@ -36,6 +42,7 @@ from sri_descargas.infrastructure.sri_portal.playwright_screenshot_capturer impo
 from sri_descargas.infrastructure.system_clock import SystemClock
 from sri_descargas.interfaces.api.allowed_hosts import AllowedHostsMiddleware
 from sri_descargas.interfaces.api.errors import register_error_handlers
+from sri_descargas.interfaces.api.listing_size_limit import ListingSizeLimitMiddleware
 from sri_descargas.interfaces.api.routers import downloads, health
 
 
@@ -92,6 +99,9 @@ def create_app(
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(downloads.router)
+    listing_max_bytes = settings.listing_max_bytes if settings else DEFAULT_LISTING_MAX_BYTES
+    app.state.listing_max_bytes = listing_max_bytes
+    app.add_middleware(ListingSizeLimitMiddleware, max_bytes=listing_max_bytes)
     if allowlist is not None:
         _apply_allowlist(app, allowlist)
     return app
@@ -136,6 +146,7 @@ def _register_job_use_cases(
     )
     app.state.job_scheduler = scheduler
     app.state.create_download_job = CreateDownloadJob(repository, scheduler, clock)
+    app.state.create_download_from_listing = CreateDownloadFromListing(repository, scheduler, clock)
     app.state.get_download_job = GetDownloadJob(repository, clock)
     app.state.cancel_download_job = CancelDownloadJob(repository, scheduler, clock)
     app.state.retry_missing_keys = RetryMissingKeys(repository, key_states, scheduler, clock)

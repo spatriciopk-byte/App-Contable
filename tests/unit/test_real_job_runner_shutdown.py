@@ -144,7 +144,7 @@ def test_a_server_shutdown_cancels_the_running_job_and_keeps_the_downloaded_keys
             return CountedAuthorization(AUTHORIZED, 1)
 
     blocking = Blocking()
-    harness.runner._download._authorization = blocking  # noqa: SLF001
+    harness.download._authorization = blocking  # noqa: SLF001
     executor = BackgroundJobExecutor(RunDownloadJob(harness.runner, FixedClock()))
     job = make_job()
     executor.schedule(job)

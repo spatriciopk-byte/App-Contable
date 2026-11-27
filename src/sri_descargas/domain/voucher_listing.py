@@ -20,6 +20,7 @@ from sri_descargas.domain.job_models import NotDownloadedKey
 
 LISTING_ENCODING = "latin-1"
 KEY_COLUMN = "CLAVE_ACCESO"
+RECIPIENT_COLUMN = "IDENTIFICACION_RECEPTOR"
 LISTING_COLUMNS = (
     "RUC_EMISOR",
     "RAZON_SOCIAL_EMISOR",
@@ -28,7 +29,7 @@ LISTING_COLUMNS = (
     KEY_COLUMN,
     "FECHA_AUTORIZACION",
     "FECHA_EMISION",
-    "IDENTIFICACION_RECEPTOR",
+    RECIPIENT_COLUMN,
     "VALOR_SIN_IMPUESTOS",
     "IVA",
     "IMPORTE_TOTAL",
@@ -93,8 +94,8 @@ def _invalid_key(access_key: str) -> NotDownloadedKey:
     )
 
 
-def _key_index(header: str) -> int:
-    """Valida el encabezado de 12 columnas y devuelve la posición de la clave de acceso.
+def _header_columns(header: str) -> list[str]:
+    """Valida el encabezado de 12 columnas y devuelve sus nombres en orden.
 
     Raises:
         ListingFormatError: Si falta alguna de las columnas esperadas.
@@ -107,7 +108,12 @@ def _key_index(header: str) -> int:
             + ", ".join(missing)
             + "."
         )
-    return columns.index(KEY_COLUMN)
+    return columns
+
+
+def _key_index(header: str) -> int:
+    """Valida el encabezado y devuelve la posición de la clave de acceso."""
+    return _header_columns(header).index(KEY_COLUMN)
 
 
 def merge_listings(contents: Sequence[bytes]) -> bytes:
@@ -138,6 +144,36 @@ def merge_listings(contents: Sequence[bytes]) -> bytes:
             )
         rows.extend(line for line in lines[1:] if line.strip())
     return "\n".join([header, *rows]).encode(LISTING_ENCODING)
+
+
+def listing_recipients(content: bytes) -> tuple[str, ...]:
+    """Devuelve las identificaciones de receptor de las filas con clave, cada una una sola vez.
+
+    Una fila con clave y receptor vacío aporta la cadena vacía, para que quien la use pueda
+    rechazarla. Las filas sin clave no cuentan.
+
+    Args:
+        content: Bytes del ``.txt`` tal como llegó; vacío si no trae nada.
+
+    Returns:
+        Los receptores en el orden en que aparecen; vacío si el listado no tiene filas con clave.
+
+    Raises:
+        ListingFormatError: Si el encabezado no trae las 12 columnas esperadas.
+    """
+    lines = [line for line in content.decode(LISTING_ENCODING).splitlines() if line.strip()]
+    if not lines:
+        return ()
+    columns = _header_columns(lines[0])
+    key_index, recipient_index = columns.index(KEY_COLUMN), columns.index(RECIPIENT_COLUMN)
+    recipients: dict[str, None] = {}
+    for line in lines[1:]:
+        fields = line.split(_SEPARATOR)
+        if key_index >= len(fields) or not fields[key_index].strip():
+            continue
+        recipient = fields[recipient_index].strip() if recipient_index < len(fields) else ""
+        recipients[recipient] = None
+    return tuple(recipients)
 
 
 def parse_listing(content: bytes) -> ParsedListing:

@@ -40,11 +40,11 @@ App-Contable/
 
 ## Plan de implementación
 
-- [ ] **IT-01** — Actualizar `docs/manual-api/README.md` con el endpoint: para qué sirve, entradas con tipos, respuestas, errores y un ejemplo de llamada con el archivo del SRI.
-- [ ] **IT-02** — Enlazar el `API-003` en el README de la capability y reflejar en `FL-001` el trabajo `LISTING` sin captcha.
-- [ ] **IT-03** — Verificar que el OpenAPI generado incluye la ruta, sus errores y ejemplos, coherentes con el manual y el contrato.
-- [ ] **IT-04** — Escribir la prueba de integración de punta a punta con un listado ficticio de varios meses y tipos, `respx` para el SOAP y un portal que falla si se abre.
-- [ ] **IT-05** — Ejecutar pytest, Ruff, mypy, import-linter y `scripts/arch/verify.py`; todo debe pasar.
+- [x] **IT-01** — Actualizar `docs/manual-api/README.md` con el endpoint: para qué sirve, entradas con tipos, respuestas, errores y un ejemplo de llamada con el archivo del SRI.
+- [x] **IT-02** — Enlazar el `API-003` en el README de la capability y reflejar en `FL-001` el trabajo `LISTING` sin captcha.
+- [x] **IT-03** — Verificar que el OpenAPI generado incluye la ruta, sus errores y ejemplos, coherentes con el manual y el contrato.
+- [x] **IT-04** — Escribir la prueba de integración de punta a punta con un listado ficticio de varios meses y tipos, `respx` para el SOAP y un portal que falla si se abre.
+- [x] **IT-05** — Ejecutar pytest, Ruff, mypy, import-linter y `scripts/arch/verify.py`; todo debe pasar.
 
 ## Observaciones
 

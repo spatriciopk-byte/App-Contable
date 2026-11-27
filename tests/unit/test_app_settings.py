@@ -10,6 +10,7 @@ from sri_descargas.infrastructure.config.app_settings import (
     ALLOWLIST_ENV_VARIABLE,
     ENVIRONMENT_VARIABLE,
     HOST_ENV_VARIABLE,
+    LISTING_MAX_BYTES_ENV_VARIABLE,
     LOGS_DIR_ENV_VARIABLE,
     OUTPUT_DIR_ENV_VARIABLE,
     PORT_ENV_VARIABLE,
@@ -36,6 +37,7 @@ def isolated_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Pat
         LOGS_DIR_ENV_VARIABLE,
         PROFILES_DIR_ENV_VARIABLE,
         RUNNER_ENV_VARIABLE,
+        LISTING_MAX_BYTES_ENV_VARIABLE,
     ):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.chdir(tmp_path)
@@ -54,6 +56,7 @@ def _environment_content(
     logs_dir: str = "bitacora",
     profiles_dir: str = "perfiles",
     runner: str = "simulado",
+    listing_max_bytes: str = "5242880",
 ) -> str:
     lines = [
         f"{HOST_ENV_VARIABLE}={host}",
@@ -63,6 +66,7 @@ def _environment_content(
         f"{LOGS_DIR_ENV_VARIABLE}={logs_dir}",
         f"{PROFILES_DIR_ENV_VARIABLE}={profiles_dir}",
         f"{RUNNER_ENV_VARIABLE}={runner}",
+        f"{LISTING_MAX_BYTES_ENV_VARIABLE}={listing_max_bytes}",
     ]
     return "\n".join(lines) + "\n"
 
@@ -289,6 +293,7 @@ def test_la_configuracion_es_inmutable() -> None:
         logs_dir=Path("bitacora"),
         profiles_dir=Path("perfiles"),
         runner=RunnerKind.SIMULATED,
+        listing_max_bytes=5_242_880,
     )
 
     with pytest.raises(ValueError, match="frozen"):

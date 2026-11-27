@@ -120,7 +120,7 @@ Respuesta `202` de un listado con claves emitidas entre el 3 de febrero y el 28 
 {
   "error": {
     "code": "LISTING_TOO_LARGE",
-    "message": "El listado supera el tamaño máximo permitido (5 MB)."
+    "message": "El listado supera el tamaño máximo permitido (5242880 bytes)."
   }
 }
 ```
@@ -175,7 +175,7 @@ propias claves.
 - **Consulta, cancelación y reintento:** con las operaciones de [API-001](API-001-trabajos-descarga.md): [`GET`](API-001-trabajos-descarga.md#get-downloads-job-id) y [`DELETE /v1/downloads/{job_id}`](API-001-trabajos-descarga.md#delete-downloads-job-id), y [`POST /v1/downloads/{job_id}/retry`](API-001-trabajos-descarga.md#post-downloads-job-id-retry) sobre un trabajo `LISTING` terminado con claves `FALTANTE`, que crea un `RETRY` como con cualquier otro trabajo.
 - **Reanudación sin duplicar:** el estado por clave de la base local se respeta igual que en un `DOWNLOAD`: subir dos veces el mismo listado con `PENDING` no vuelve a descargar las claves `DESCARGADO` (AC-006, BR-03 de US-015).
 - **Privacidad (AC-008):** el archivo se lee en memoria y se descarta tras validarlo; no se guarda en disco ni en `<destino>`. El trabajo conserva solo las claves de acceso y la identificación del receptor (campo interno, como en [MD-002](../models/MD-002-trabajo-descarga.md)). La bitácora registra el inicio con la identificación parcialmente oculta, el nombre de la operación y los conteos (filas, válidas, inválidas, repetidas), nunca el contenido del listado ni el RUC completo; el mensaje de `LISTING_IDENTIFICATION_MISMATCH` muestra el receptor parcialmente oculto.
-- **Límite de tamaño:** 5 MB (5 242 880 bytes) por defecto, configurable al arrancar el servidor, como el resto de la configuración por entorno ([ADR-010](../../../adr/ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md)); el nombre de la variable se fija al planificar.
+- **Límite de tamaño:** 5 MB (5 242 880 bytes) por defecto, configurable al arrancar el servidor, como el resto de la configuración por entorno ([ADR-010](../../../adr/ADR-010-estructura-por-tipo-de-archivo-y-configuracion-por-entorno.md)); la variable es `SRI_DESCARGAS_LISTING_MAX_BYTES` (obligatoria en `.env.<ambiente>`, en bytes). El `413` se responde por el `Content-Length` del cuerpo antes de leerlo (solo si la petición trae `Authorization`) y, para los envíos sin esa cabecera, por el tamaño real del archivo.
 - **Ruta fija frente a `{job_id}`:** `from-listing` solo existe con `POST`; un `GET` o `DELETE` a `/v1/downloads/from-listing` cae en la ruta `{job_id}` y responde `404` `JOB_NOT_FOUND` (no es un UUID).
 - **Documentación:** el [manual de uso](../../../manual-api/README.md) y el contrato OpenAPI en `/docs` (formulario con la parte `file`) se actualizan en el mismo cambio (AC-009 de US-015, [ADR-009](../../../adr/ADR-009-documentacion-de-la-api.md)).
 - Ciclo de vida completo en [FL-001](../flows/FL-001-ciclo-vida-trabajo.md#descarga-desde-listado-subido).

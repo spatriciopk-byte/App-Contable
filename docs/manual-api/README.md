@@ -31,6 +31,7 @@ La API se construye por historias de usuario; cada endpoint aparece en este manu
 | `GET /v1/downloads/{job_id}` | [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md) | Disponible |
 | `DELETE /v1/downloads/{job_id}` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Disponible |
 | `POST /v1/downloads/{job_id}/retry` | [US-003](../specs/changes/user-stories/US-003-cancelar-reintentar-trabajos/README.md) | Disponible |
+| `POST /v1/downloads/from-listing` | [US-015](../specs/changes/user-stories/US-015-descarga-desde-listado-subido/README.md) | Disponible |
 
 Al implementar cada historia se cambia su estado a `Disponible` y se agregan los ejemplos verificados.
 
@@ -73,6 +74,7 @@ conexiones de otros equipos).
 | Carpeta de destino de los archivos (disponible con [US-002](../specs/changes/user-stories/US-002-crear-consultar-trabajos-descarga/README.md)) | `SRI_DESCARGAS_OUTPUT_DIR` | `--output-dir` | Obligatorio; en `.env.<ambiente>` (hoy `~\Documents\AppContable`, la carpeta Documents del usuario) |
 | Carpeta de logs (disponible con US-002) | `SRI_DESCARGAS_LOGS_DIR` | `--logs-dir` | Obligatorio; en `.env.<ambiente>` (hoy `%LOCALAPPDATA%\AppContable\logs`) |
 | Carpeta de perfiles de Edge (disponible con [US-008](../specs/changes/user-stories/US-008-ejecutor-real-conciliacion/README.md)) | `SRI_DESCARGAS_PROFILES_DIR` | `--profiles-dir` | Obligatorio; en `.env.<ambiente>` (hoy `%LOCALAPPDATA%\AppContable\perfiles-navegador`); allí se crea el perfil de cada trabajo y se borra al empezar y al terminar; nunca guarda la clave del SRI |
+| Tamaño máximo del listado subido (disponible con [US-015](../specs/changes/user-stories/US-015-descarga-desde-listado-subido/README.md)) | `SRI_DESCARGAS_LISTING_MAX_BYTES` | (ninguno) | Obligatorio; en `.env.<ambiente>`, en bytes (hoy `5242880`, 5 MB); un archivo mayor se rechaza con `413` |
 | Ejecutor de trabajos (disponible con US-008) | `SRI_DESCARGAS_RUNNER` | (ninguno) | Obligatorio; en `.env.<ambiente>`: `real` (portal y web service del SRI) o `simulado` (hoy `real`) |
 
 **Precedencia:** el argumento (`--port`, `--output-dir`, `--logs-dir` o `--profiles-dir`) prevalece sobre la variable de entorno del proceso, esta sobre un archivo
@@ -146,6 +148,9 @@ en respuestas.
 4. Cuando el estado es `COMPLETED`, `FAILED` o `CANCELLED`, leer el resumen o el error.
 5. Si quedaron claves faltantes: `POST /v1/downloads/{job_id}/retry`.
 6. Para detener una descarga en curso: `DELETE /v1/downloads/{job_id}`.
+
+Si ya tiene el listado `.txt` del SRI y el portal no responde, reemplace el paso 1 por `POST /v1/downloads/from-listing`
+con ese archivo; los pasos 2 a 6 son iguales.
 
 Para cargar más de 12 meses (por ejemplo, un usuario nuevo), encadenar trabajos, uno a la vez, por ejemplo uno por año
 con `download_mode` `ALL`.
@@ -248,7 +253,7 @@ termine.
 | Campo | Tipo | Significado |
 |---|---|---|
 | `job_id` | texto UUID | Identificador del trabajo |
-| `kind` | texto | `DOWNLOAD` (creado con `POST /v1/downloads`) o `RETRY` (creado con `.../retry`) |
+| `kind` | texto | `DOWNLOAD` (creado con `POST /v1/downloads`), `RETRY` (creado con `.../retry`) o `LISTING` (creado con `POST /v1/downloads/from-listing`) |
 | `retry_of` | texto UUID o `null` | Trabajo cuyas claves faltantes reintenta este trabajo |
 | `status` | texto | Estado, ver sección 7 |
 | `outcome` | texto o `null` | Solo en `COMPLETED`: `COMPLETED` o `COMPLETED_WITH_MISSING` |
@@ -387,6 +392,49 @@ rango y los tipos del original y consulta solo sus claves `FALTANTE` (las `DESCA
 `INVÁLIDA` no se vuelven a consultar). El original no cambia. Si el trabajo indicado aún no terminó, o hay otro
 trabajo activo, responde `409` `JOB_IN_PROGRESS`.
 
+### 6.6 `POST /v1/downloads/from-listing` — Crear un trabajo desde un listado del SRI
+
+**Para qué sirve:** descargar los XML de los comprobantes cuando ya tiene el listado `.txt` que entrega el SRI y no
+puede o no quiere usar el portal (por ejemplo, porque SRI en Línea no funciona). Usted sube el mismo archivo que baja
+del SRI, sin cambiarle la estructura, y el motor obtiene cada XML del web service **sin abrir el navegador ni pedir la
+clave del SRI**. El período y los tipos de comprobante salen de las propias claves del archivo.
+
+**Cabeceras:** `Authorization: Bearer <token>` y `Content-Type: multipart/form-data` (lo pone su cliente HTTP).
+
+**Cuerpo (formulario):**
+
+| Campo | Tipo | Obligatorio | Para qué sirve y reglas |
+|---|---|---|---|
+| `file` | archivo | Sí | El listado `.txt` del SRI: texto separado por tabulaciones, en Latin-1, con el encabezado de 12 columnas (`RUC_EMISOR`, `RAZON_SOCIAL_EMISOR`, `TIPO_COMPROBANTE`, `SERIE_COMPROBANTE`, `CLAVE_ACCESO`, `FECHA_AUTORIZACION`, `FECHA_EMISION`, `IDENTIFICACION_RECEPTOR`, `VALOR_SIN_IMPUESTOS`, `IVA`, `IMPORTE_TOTAL`, `NUMERO_DOCUMENTO_MODIFICADO`). Puede mezclar meses y tipos. Tamaño máximo configurable (`SRI_DESCARGAS_LISTING_MAX_BYTES`, hoy 5 MB). No se guarda. |
+| `download_mode` | texto | No | Qué claves consulta el trabajo: `PENDING` (por defecto), `FAILED_ONLY` o `ALL`. Ver sección 7. |
+| `identification` | texto (solo dígitos) | No | Cédula o RUC con dígito verificador válido. Si se envía, debe ser la del receptor del archivo. |
+
+El cliente se toma de la columna `IDENTIFICACION_RECEPTOR`: todas las filas con clave deben tener el mismo receptor. No se
+aceptan otros campos (por ejemplo `sri_password` o `date_from`).
+
+**Ejemplo de petición** (datos ficticios):
+
+```bash
+curl -X POST http://127.0.0.1:8765/v1/downloads/from-listing   -H "Authorization: Bearer mi-token"   -F "file=@listado-recibidos.txt" -F "download_mode=PENDING"
+```
+
+**Respuestas:**
+
+| Código | Cuándo | Cuerpo |
+|---|---|---|
+| `202` | Trabajo creado en `QUEUED`. Cabecera `Location: /v1/downloads/{job_id}` | `{"job_id", "status": "QUEUED", "effective_date_from", "effective_date_to"}` (el rango sale de las claves) |
+| `401` / `403` | Problemas con el token | Error, ver sección 8 |
+| `409` | Ya hay un trabajo activo | Error `JOB_IN_PROGRESS` con el avance del trabajo activo |
+| `413` | El archivo supera el tamaño máximo | Error `LISTING_TOO_LARGE` |
+| `422` | Falta el archivo, campo desconocido o inválido | Error `INVALID_PARAMETERS` |
+| `422` | Archivo vacío, sin las 12 columnas, sin claves válidas o con más de un receptor | Error `INVALID_LISTING_FILE`, el mensaje explica el motivo |
+| `422` | `identification` distinta del receptor del archivo | Error `LISTING_IDENTIFICATION_MISMATCH` |
+| `500` | Error inesperado | Error `INTERNAL_ERROR` |
+
+El trabajo creado tiene `kind` `LISTING`; se consulta con [`GET /v1/downloads/{job_id}`](#63-get-v1downloadsjob_id--consultar-un-trabajo),
+se cancela con `DELETE` y, si quedan claves faltantes, se reintenta con `POST /v1/downloads/{job_id}/retry`. Nunca pasa
+por `AWAITING_CAPTCHA`. Subir dos veces el mismo listado con `PENDING` no vuelve a descargar lo ya descargado.
+
 ## 7. Estados y modos
 
 **Estados de un trabajo (`status`):**
@@ -439,6 +487,9 @@ Toda respuesta de error tiene esta forma, con el mensaje en español y sin datos
 | 409 | `JOB_ALREADY_FINISHED` | Se intentó cancelar un trabajo ya terminado | Nada que cancelar |
 | 409 | `JOB_NOT_RETRYABLE` | El trabajo no tiene claves faltantes | Nada que reintentar |
 | 422 | `INVALID_PARAMETERS` | Datos faltantes, desconocidos o inválidos | Corregir según el mensaje |
+| 413 | `LISTING_TOO_LARGE` | El listado subido supera el tamaño máximo configurado | Subir un archivo más pequeño o aumentar `SRI_DESCARGAS_LISTING_MAX_BYTES` |
+| 422 | `INVALID_LISTING_FILE` | El listado subido está vacío, no trae las 12 columnas del SRI, no tiene claves válidas o trae más de un receptor | Subir el listado tal como lo descarga el SRI, de un solo cliente |
+| 422 | `LISTING_IDENTIFICATION_MISMATCH` | La `identification` enviada no coincide con el receptor del listado | Enviar la identificación del receptor o no enviarla |
 | 500 | `INTERNAL_ERROR` | Error inesperado | Revisar la bitácora y reportar |
 
 **Errores de ejecución** (aparecen en el campo `error` de un trabajo `FAILED`; la consulta responde `200`):

@@ -9,6 +9,7 @@ from threading import Event
 
 from sri_descargas.application.ports.authorization_service import CountedAuthorizationService
 from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter
+from sri_descargas.application.use_cases.download_from_listing import DownloadFromListing
 from sri_descargas.application.use_cases.download_voucher_xml import DownloadVoucherXml
 from sri_descargas.application.use_cases.fetch_voucher_listings import (
     FetchedListings,
@@ -234,14 +235,12 @@ class Harness:
         self.store = store or MemoryStore()
         self.key_states = key_states or InMemoryKeyStateRepository()
         self.reporter = StepReporter()
-        download = DownloadVoucherXml(service, self.store, None, max_workers=1)
+        download = self.download = DownloadVoucherXml(service, self.store, None, max_workers=1)
         self.runner = RealJobRunner(
             self.session,
             lambda page, reporter, record: None,  # type: ignore[arg-type,return-value]
             lambda fetcher: self.listings,
-            download,
-            self.key_states,
-            OutputLayout(tmp_path),
+            DownloadFromListing(download, self.key_states, OutputLayout(tmp_path).month_directory),
         )
 
     def run(self, job: DownloadJob | None = None):  # noqa: ANN201
@@ -256,4 +255,15 @@ def retry_job(keys: Sequence[str]) -> DownloadJob:
         kind=JobKind.RETRY,
         password=None,
         keys_to_query=tuple(keys),
+    )
+
+
+def listing_job(keys: Sequence[str], invalid: Sequence[NotDownloadedKey] = ()) -> DownloadJob:
+    """Trabajo desde un listado subido: sin clave del SRI, con las claves ya leídas."""
+    return replace(
+        make_job(),
+        kind=JobKind.LISTING,
+        password=None,
+        keys_to_query=tuple(keys),
+        invalid_keys=tuple(invalid),
     )
