@@ -54,6 +54,7 @@ def test_la_descripcion_de_openapi_refleja_el_host_y_el_puerto_configurados() ->
         logs_dir=Path("bitacora"),
         profiles_dir=Path("perfiles"),
         runner=RunnerKind.SIMULATED,
+        listing_max_bytes=5_242_880,
     )
 
     app = create_app(settings=settings)

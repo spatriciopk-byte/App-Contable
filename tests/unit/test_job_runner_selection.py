@@ -30,6 +30,7 @@ def _settings(tmp_path: Path, runner: RunnerKind) -> AppSettings:
         logs_dir=tmp_path / "logs",
         profiles_dir=tmp_path / "perfiles",
         runner=runner,
+        listing_max_bytes=5_242_880,
     )
 
 

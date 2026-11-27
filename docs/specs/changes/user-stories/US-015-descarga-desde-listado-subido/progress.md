@@ -93,8 +93,48 @@ updated: "2026-11-27 12:30"
 
 ### TK-004: Endpoint POST /v1/downloads/from-listing
 
-<!-- unit:id=TK-004 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-004 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-27 14:30
+**Finalizado:** 2026-11-27 15:30
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ src/sri_descargas/interfaces/api/listing_size_limit.py
+~ src/sri_descargas/interfaces/api/routers/downloads.py
+~ src/sri_descargas/interfaces/api/app.py
+~ src/sri_descargas/interfaces/api/errors.py
+~ src/sri_descargas/domain/enums/error_code_enum.py
+~ src/sri_descargas/infrastructure/config/app_settings.py
+~ pyproject.toml
+~ requirements.txt
+~ requirements-dev.txt
+~ .env.dev
+~ .env.qa
+~ .env.prod
+~ docs/manual-api/README.md
++ tests/integration/api/test_from_listing.py
+~ tests/integration/api/api_inspection.py
+~ tests/integration/api/test_arranque_servidor.py
+~ tests/integration/api/test_configuracion_documentada.py
+~ tests/unit/test_api_errors.py
+~ tests/unit/test_app_settings.py
+~ tests/unit/test_config_repository_rules.py
+~ tests/unit/test_job_runner_selection.py
+~ tests/unit/test_parada_servidor.py
+```
+
+**Notas:**
+- Se instaló `python-multipart` 0.0.34 (confirmado por el usuario) y se declaró en `pyproject.toml`, `requirements.txt` y `requirements-dev.txt`.
+- IT-06 (bitácora): no se añadió un paso nuevo; `RunDownloadJob` ya abre la ejecución con la identificación y `DownloadFromListing` registra los pasos `descarga-xml` y `conciliacion` solo con conteos; el contenido del listado nunca llega a la bitácora.
+
+**Decisiones adicionales:**
+- `listing_max_bytes` es una variable obligatoria (`SRI_DESCARGAS_LISTING_MAX_BYTES`) definida en `.env.dev`, `.env.qa` y `.env.prod` con 5242880 bytes, porque la regla WI-003/TC-028 (ADR-010) prohíbe valores por defecto en `AppSettings`. Sin `settings` (solo pruebas) la API usa `DEFAULT_LISTING_MAX_BYTES`.
+- El `413` se responde en dos puntos: un middleware ASGI por `Content-Length` (solo si la petición trae `Authorization`, para que sin token se responda `401`) y, al leer el archivo, por tamaño real. No valida el token antes del `413` por `Content-Length`.
+- Los campos desconocidos del formulario se rechazan con `422 INVALID_PARAMETERS` revisando `request.form()` (FastAPI ignora los extras por defecto).
+- La sección 6.6 del manual y las filas de disponibilidad, configuración, `kind` y errores se escribieron aquí porque las pruebas CR-004, CR-005 y CR-006 exigen la documentación junto al endpoint; TK-005 las revisa y completa.
+- `api_inspection.py` ahora acepta cuerpos `multipart/form-data` al exigir modelo y ejemplo en OpenAPI.
 
 ### TK-005: Documentación de la API y prueba de integración
 

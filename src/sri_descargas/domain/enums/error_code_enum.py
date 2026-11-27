@@ -36,6 +36,7 @@ class ErrorCode(StrEnum):
     # Errores del listado subido (US-015)
     INVALID_LISTING_FILE = "INVALID_LISTING_FILE"
     LISTING_IDENTIFICATION_MISMATCH = "LISTING_IDENTIFICATION_MISMATCH"
+    LISTING_TOO_LARGE = "LISTING_TOO_LARGE"
 
     # Errores de ejecución: se informan en el campo ``error`` de un trabajo ``FAILED``
     SRI_CREDENTIALS_REJECTED = "SRI_CREDENTIALS_REJECTED"

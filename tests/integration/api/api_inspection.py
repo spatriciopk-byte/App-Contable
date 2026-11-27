@@ -121,9 +121,15 @@ def _has_examples(schema: dict[str, Any], components: dict[str, Any]) -> bool:
     return False
 
 
+_BODY_MEDIA_TYPES = ("application/json", "multipart/form-data")
+
+
 def _json_schema(content: dict[str, Any]) -> dict[str, Any] | None:
-    media = content.get("application/json")
-    return media.get("schema") if media else None
+    for media_type in _BODY_MEDIA_TYPES:
+        media = content.get(media_type)
+        if media:
+            return media.get("schema")
+    return None
 
 
 def openapi_problems(app: FastAPI) -> list[str]:

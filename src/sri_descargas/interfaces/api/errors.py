@@ -63,6 +63,7 @@ ERROR_REGISTRY: dict[ErrorCode, ErrorSpec] = {
     ErrorCode.JOB_NOT_RETRYABLE: ErrorSpec(
         409, "El trabajo no tiene claves faltantes para reintentar."
     ),
+    ErrorCode.LISTING_TOO_LARGE: ErrorSpec(413, "El listado supera el tamaño máximo permitido."),
     ErrorCode.HOST_NOT_ALLOWED: ErrorSpec(400, "El host de la petición no está permitido."),
     ErrorCode.INVALID_PARAMETERS: ErrorSpec(422, "Los datos enviados no son válidos."),
     ErrorCode.INVALID_LISTING_FILE: ErrorSpec(422, "El listado subido no es válido."),

@@ -74,6 +74,7 @@ def test_al_detener_la_aplicacion_la_bitacora_mensual_queda_con_el_fin_interrump
         logs_dir=tmp_path / "logs",
         profiles_dir=Path("perfiles"),
         runner=RunnerKind.SIMULATED,
+        listing_max_bytes=5_242_880,
     )
     app = create_app(job_runner=runner, clock=FixedClock(), settings=settings)
 
