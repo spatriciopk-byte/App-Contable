@@ -117,6 +117,33 @@ def test_an_unknown_form_field_responds_422_invalid_parameters(data: dict[str, s
     assert scheduler.scheduled == []
 
 
+def test_a_form_part_without_a_name_is_ignored() -> None:
+    client, scheduler, _ = queued_client()
+    files = [
+        ("file", ("listado-recibidos.txt", _listing(FEBRUARY), "text/plain")),
+        ("", (None, "")),
+    ]
+
+    response = client.post(URL, files=files, data={"download_mode": "PENDING"}, headers=AUTH)
+
+    assert response.status_code == 202
+    assert len(scheduler.scheduled) == 1
+
+
+def test_an_unknown_field_is_still_rejected_next_to_a_part_without_a_name() -> None:
+    client, scheduler, _ = queued_client()
+    files = [
+        ("file", ("listado-recibidos.txt", _listing(FEBRUARY), "text/plain")),
+        ("", (None, "")),
+    ]
+
+    response = client.post(URL, files=files, data={"sri_password": PASSWORD}, headers=AUTH)
+
+    assert (response.status_code, response.json()["error"]["code"]) == (422, "INVALID_PARAMETERS")
+    assert PASSWORD not in response.text
+    assert scheduler.scheduled == []
+
+
 def test_a_missing_file_part_responds_422_invalid_parameters() -> None:
     client, *_ = queued_client()
 

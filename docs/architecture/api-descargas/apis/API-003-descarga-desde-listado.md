@@ -32,7 +32,7 @@ con el caso de uso compartido `DownloadFromListing` (AC-001, AC-005 y AC-007 de 
 | identification | body (campo de formulario) | string | No | Cédula de 10 dígitos o RUC de 13 terminado en `001`, con dígito verificador válido (misma regla de [MD-001](../models/MD-001-solicitud-descarga.md)). Si se envía, debe coincidir con la `IDENTIFICACION_RECEPTOR` del archivo |
 
 Cualquier otro campo del formulario (p. ej. `sri_password`, `date_from`, `voucher_types`) → `422`
-`INVALID_PARAMETERS`, igual que los campos desconocidos de [MD-001](../models/MD-001-solicitud-descarga.md).
+`INVALID_PARAMETERS`; una parte del formulario sin nombre se ignora (WI-010), igual que los campos desconocidos de [MD-001](../models/MD-001-solicitud-descarga.md).
 
 ```http
 POST /v1/downloads/from-listing HTTP/1.1
