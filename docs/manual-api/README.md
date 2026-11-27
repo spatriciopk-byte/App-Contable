@@ -454,7 +454,8 @@ clave del SRI**. El período y los tipos de comprobante salen de las propias cla
 | `identification` | texto (solo dígitos) | No | Cédula o RUC con dígito verificador válido; los espacios alrededor se ignoran. Si se envía, debe ser la del receptor del archivo. |
 
 El cliente se toma de la columna `IDENTIFICACION_RECEPTOR`: todas las filas con clave deben tener el mismo receptor. No se
-aceptan otros campos (por ejemplo `sri_password` o `date_from`).
+aceptan otros campos (por ejemplo `sri_password` o `date_from`); una parte del formulario sin nombre (por ejemplo, una fila
+vacía marcada en Postman) se ignora.
 
 **Ejemplo de body** (`multipart/form-data`, datos ficticios). No es JSON: son tres partes del formulario. Su cliente HTTP
 arma la frontera (`boundary`) y las cabeceras de cada parte; esto es lo que viaja:

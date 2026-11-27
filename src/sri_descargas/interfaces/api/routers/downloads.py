@@ -195,7 +195,8 @@ async def create_download_from_listing(
     ] = None,
 ) -> CreateDownloadResponse:
     """Valida el listado subido, crea el trabajo y responde ``202`` con su identificador."""
-    unknown = sorted(set((await request.form()).keys()) - _LISTING_FIELDS)
+    names = {name for name in (await request.form()).keys() if name}  # noqa: SIM118
+    unknown = sorted(names - _LISTING_FIELDS)
     if unknown:
         raise ApiError(
             ErrorCode.INVALID_PARAMETERS,
