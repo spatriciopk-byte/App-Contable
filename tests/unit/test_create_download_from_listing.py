@@ -39,6 +39,7 @@ def _build() -> tuple[CreateDownloadFromListing, InMemoryJobRepository, Recordin
     return use_case, repository, scheduler
 
 
+@pytest.mark.tc("US-015/TC-001")
 def test_it_creates_a_queued_listing_job_and_hands_it_to_the_scheduler() -> None:
     use_case, repository, scheduler = _build()
 
@@ -50,6 +51,7 @@ def test_it_creates_a_queued_listing_job_and_hands_it_to_the_scheduler() -> None
     assert scheduler.scheduled == [job]
 
 
+@pytest.mark.tc("US-015/TC-003")
 def test_the_period_and_the_types_come_from_the_keys_of_the_file() -> None:
     use_case, *_ = _build()
 
@@ -61,6 +63,7 @@ def test_the_period_and_the_types_come_from_the_keys_of_the_file() -> None:
     assert job.download_mode is DownloadMode.PENDING
 
 
+@pytest.mark.tc("US-015/TC-004")
 def test_the_job_carries_each_valid_key_once_and_the_invalid_ones_apart() -> None:
     use_case, *_ = _build()
 
@@ -82,6 +85,7 @@ def test_it_accepts_an_identification_that_matches_the_recipient() -> None:
     assert use_case.execute(_listing(_MARCH), identification=_RUC).identification == _RUC
 
 
+@pytest.mark.tc("US-015/TC-009")
 def test_it_rejects_an_identification_that_does_not_match_the_recipient_and_masks_it() -> None:
     use_case, repository, scheduler = _build()
 
@@ -97,6 +101,7 @@ def test_it_rejects_an_identification_that_does_not_match_the_recipient_and_mask
 @pytest.mark.parametrize(
     ("identification", "mode"), [("12345", None), (None, "NONE"), (None, "all")]
 )
+@pytest.mark.tc("US-015/TC-015")
 def test_it_rejects_invalid_form_fields_before_reading_the_file(
     identification: str | None, mode: str | None
 ) -> None:
@@ -107,6 +112,7 @@ def test_it_rejects_invalid_form_fields_before_reading_the_file(
 
 
 @pytest.mark.parametrize("content", [b"", b"   \n  "])
+@pytest.mark.tc("US-015/TC-006")
 def test_it_rejects_an_empty_file(content: bytes) -> None:
     use_case, *_ = _build()
 
@@ -114,6 +120,7 @@ def test_it_rejects_an_empty_file(content: bytes) -> None:
         use_case.execute(content)
 
 
+@pytest.mark.tc("US-015/TC-005")
 def test_it_names_the_missing_columns_of_the_header() -> None:
     use_case, *_ = _build()
     columns = [column for column in COLUMNS if column != "IDENTIFICACION_RECEPTOR"]
@@ -123,6 +130,7 @@ def test_it_names_the_missing_columns_of_the_header() -> None:
         use_case.execute(content)
 
 
+@pytest.mark.tc("US-015/TC-006")
 def test_it_rejects_a_file_without_any_valid_key() -> None:
     use_case, repository, _ = _build()
 
@@ -132,6 +140,7 @@ def test_it_rejects_a_file_without_any_valid_key() -> None:
     assert repository.get("job-1") is None
 
 
+@pytest.mark.tc("US-015/TC-008")
 def test_it_rejects_a_file_with_more_than_one_recipient_without_repeating_them() -> None:
     use_case, *_ = _build()
     content = build_listing(
@@ -159,6 +168,7 @@ def test_it_rejects_a_recipient_that_is_not_a_valid_identification() -> None:
         use_case.execute(_listing(_MARCH, recipient="1234567890"))
 
 
+@pytest.mark.tc("US-015/TC-011")
 def test_another_active_job_blocks_the_new_one_and_nothing_is_scheduled() -> None:
     use_case, repository, scheduler = _build()
     first = use_case.execute(_listing(_MARCH))

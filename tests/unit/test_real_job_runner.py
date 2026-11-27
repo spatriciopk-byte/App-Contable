@@ -27,6 +27,7 @@ _K1, _K2, _K3 = march_key(5, 1), march_key(10, 2), march_key(20, 3)
 _RUC = make_job().identification
 
 
+@pytest.mark.tc("US-015/TC-016")
 def test_a_complete_download_reconciles_every_key(tmp_path: Path) -> None:
     harness = Harness(tmp_path, [_K1, _K2, _K3], [invalid_key()], responses={_K3: NOT_AUTHORIZED})
 
@@ -42,6 +43,7 @@ def test_a_complete_download_reconciles_every_key(tmp_path: Path) -> None:
     assert summary.not_downloaded[0].reason == "NO AUTORIZADO"
 
 
+@pytest.mark.tc("US-015/TC-016")
 def test_the_browser_session_is_opened_for_the_listing_and_closed_before_the_downloads(
     tmp_path: Path,
 ) -> None:
@@ -275,6 +277,7 @@ def test_a_completed_run_is_not_marked_as_cancelled(tmp_path: Path) -> None:
     assert not cancel.is_set()
 
 
+@pytest.mark.tc("US-015/TC-010")
 def test_a_listing_job_downloads_its_keys_without_opening_the_portal(tmp_path: Path) -> None:
     harness = Harness(tmp_path, [])
 

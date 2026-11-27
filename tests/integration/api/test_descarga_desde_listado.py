@@ -51,6 +51,7 @@ def _job(client: TestClient, app: object, job_id: str) -> dict:  # type: ignore[
     return client.get(f"/v1/downloads/{job_id}", headers=AUTH).json()  # type: ignore[no-any-return]
 
 
+@pytest.mark.tc("US-015/TC-010")
 def test_an_uploaded_listing_is_downloaded_and_reconciled_without_opening_the_portal(
     tmp_path: Path,
 ) -> None:
@@ -76,6 +77,7 @@ def test_an_uploaded_listing_is_downloaded_and_reconciled_without_opening_the_po
     assert "open" not in harness.log.events
 
 
+@pytest.mark.tc("US-015/TC-003")
 def test_a_listing_with_several_months_and_types_saves_each_key_in_its_own_month(
     tmp_path: Path,
 ) -> None:
@@ -92,6 +94,7 @@ def test_a_listing_with_several_months_and_types_saves_each_key_in_its_own_month
     assert body["summary"]["totals"]["outside_requested_period"] == 0
 
 
+@pytest.mark.tc("US-015/TC-013")
 def test_uploading_the_same_listing_twice_does_not_download_again_in_pending_mode(
     tmp_path: Path,
 ) -> None:
@@ -108,6 +111,7 @@ def test_uploading_the_same_listing_twice_does_not_download_again_in_pending_mod
     assert body["status"] == "COMPLETED"
 
 
+@pytest.mark.tc("US-015/TC-014")
 def test_all_mode_downloads_again_only_what_has_no_xml_on_disk(tmp_path: Path) -> None:
     harness = Harness(tmp_path, [])
     client, app = _client(harness)
@@ -120,6 +124,7 @@ def test_all_mode_downloads_again_only_what_has_no_xml_on_disk(tmp_path: Path) -
     assert harness.authorization.calls == [_K2]
 
 
+@pytest.mark.tc("US-015/TC-014")
 def test_pending_mode_downloads_again_a_key_whose_xml_is_gone(tmp_path: Path) -> None:
     harness = Harness(tmp_path, [])
     client, app = _client(harness)
@@ -151,6 +156,7 @@ def test_the_missing_keys_of_a_listing_job_can_be_retried_without_the_portal(
     assert harness.session.credentials == []
 
 
+@pytest.mark.tc("US-015/TC-001")
 def test_the_listing_file_exactly_as_the_sri_delivers_it_is_accepted(tmp_path: Path) -> None:
     sri_file = (FIXTURE / "facturas_ficticias_2026-10.txt").read_bytes()
     content = sri_file.replace(b"0999999999", RECIPIENT.encode("latin-1"))
@@ -178,6 +184,7 @@ def test_the_listing_file_of_the_sri_with_an_unknown_receptor_is_rejected_with_a
     assert "0999999999" not in error["message"]
 
 
+@pytest.mark.tc("US-015/TC-012")
 def test_a_running_listing_job_can_be_cancelled(tmp_path: Path) -> None:
     runner = BlockingRunner(summary(missing=2))
     app = create_app(job_runner=runner, clock=FixedClock())
@@ -190,6 +197,7 @@ def test_a_running_listing_job_can_be_cancelled(tmp_path: Path) -> None:
     assert (response.status_code, response.json()["status"]) == (200, "CANCELLED")
 
 
+@pytest.mark.tc("US-015/TC-019")
 def test_the_audit_log_of_a_listing_job_has_the_masked_identification_and_only_counts(
     tmp_path: Path,
 ) -> None:
