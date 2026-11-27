@@ -79,8 +79,8 @@ class AppSettings(BaseSettings):
         allowlist_file: Archivo TOML con la lista blanca de orígenes, hosts y dominios.
         output_dir: Carpeta de destino de los archivos descargados.
         logs_dir: Carpeta de los logs de la bitácora del bot.
-        profiles_dir: Carpeta de los perfiles de Edge (uno por identificación) con la sesión del
-            portal; nunca guarda la clave del SRI.
+        profiles_dir: Carpeta donde se crea el perfil de Edge de cada trabajo; es nuevo en cada
+            trabajo (se borra al empezar y al terminar) y nunca guarda la clave del SRI.
         runner: Ejecutor de los trabajos: ``real`` (portal y web service del SRI) o ``simulado``.
     """
 

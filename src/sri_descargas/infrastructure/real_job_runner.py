@@ -19,6 +19,7 @@ from sri_descargas.application.ports.job_runner import (
     StepRecordingReporter,
 )
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
+from sri_descargas.application.ports.listing_fetcher import ListingFetcher
 from sri_descargas.application.ports.portal_session import PortalSession
 from sri_descargas.application.use_cases.download_voucher_xml import DownloadVoucherXml, KeyResult
 from sri_descargas.application.use_cases.fetch_voucher_listings import FetchedListings
@@ -37,6 +38,9 @@ from sri_descargas.domain.portal_credentials import PortalCredentials
 from sri_descargas.domain.reconciliation import reconcile
 from sri_descargas.infrastructure.filesystem.output_layout import OutputLayout
 from sri_descargas.infrastructure.sri_portal.portal_login import StepRecorder
+from sri_descargas.infrastructure.sri_portal.reconnecting_listing_fetcher import (
+    ReconnectingListingFetcher,
+)
 
 _DOWNLOAD_STEP = (5, "descarga-xml")
 _RECONCILIATION_STEP = (6, "conciliacion")
@@ -67,7 +71,8 @@ class RealJobRunner[PageT]:
     def __init__(
         self,
         session: PortalSession[PageT],
-        listings_factory: Callable[[PageT, ProgressReporter, StepRecorder | None], ListingsUseCase],
+        fetcher_factory: Callable[[PageT, ProgressReporter, StepRecorder | None], ListingFetcher],
+        listings_factory: Callable[[ListingFetcher], ListingsUseCase],
         download: DownloadVoucherXml,
         key_states: KeyStateRepository,
         layout: OutputLayout,
@@ -76,12 +81,15 @@ class RealJobRunner[PageT]:
 
         Args:
             session: Sesión del portal; se abre solo para los listados.
-            listings_factory: Crea el caso de uso de listados con la página abierta del trabajo.
+            fetcher_factory: Crea el listador de la página autenticada de la sesión.
+            listings_factory: Crea el caso de uso de listados con el listador del trabajo, que
+                reinicia la sesión si el portal rechaza el captcha.
             download: Descargador del XML de cada clave.
             key_states: Estado de las claves por cliente, para reanudar sin duplicar.
             layout: Carpetas de salida, para informar las de cada mes.
         """
         self._session = session
+        self._fetcher_factory = fetcher_factory
         self._listings_factory = listings_factory
         self._download = download
         self._key_states = key_states
@@ -128,27 +136,33 @@ class RealJobRunner[PageT]:
         cancel: CancelSignal,
         record: StepRecorder | None,
     ) -> FetchedListings:
-        """Abre la sesión, obtiene los listados y cierra el navegador al terminar."""
+        """Abre la sesión, obtiene los listados y cierra el navegador al terminar.
+
+        Si el portal rechaza el captcha, el listador reinicia la sesión y continúa.
+        """
         if job.password is None:
             raise JobFailedError(ErrorCode.INTERNAL_ERROR, _MISSING_SRI_KEY_MESSAGE)
         credentials = PortalCredentials(job.identification, job.password)
-        reporter.report(Progress.initial().with_step(ProgressStep.LOGGING_IN, "Iniciando sesión."))
+        fetcher = ReconnectingListingFetcher(
+            self._session,
+            credentials,
+            reporter,
+            lambda page: self._fetcher_factory(page, reporter, record),
+            record=record,
+            cancel=cancel,
+        )
         try:
-            with self._session.open(credentials, reporter) as page:
-                reporter.report(
-                    Progress.initial().with_step(
-                        ProgressStep.FETCHING_LISTINGS, "Consultando los listados."
-                    )
-                )
-                listings = self._listings_factory(page, reporter, record)
-                return listings.execute(
-                    job.identification,
-                    tuple(VoucherType(code) for code in job.voucher_types),
-                    job.effective_date_from,
-                    job.effective_date_to,
-                    cancel,
-                )
+            fetcher.open()
+            listings = self._listings_factory(fetcher)
+            return listings.execute(
+                job.identification,
+                tuple(VoucherType(code) for code in job.voucher_types),
+                job.effective_date_from,
+                job.effective_date_to,
+                cancel,
+            )
         finally:
+            fetcher.close()
             del credentials
 
     def _download_keys(

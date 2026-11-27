@@ -9,7 +9,7 @@ from sri_descargas.domain.audit_event import AuditEvent  # noqa: F401
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.voucher_type_enum import VoucherType
-from sri_descargas.domain.job_errors import JobFailedError
+from sri_descargas.domain.job_errors import CaptchaRejectedError, JobFailedError
 from sri_descargas.domain.job_models import Progress
 from sri_descargas.domain.voucher_type_errors import VoucherTypeNotEnabledError
 from sri_descargas.infrastructure.sri_portal import portal_selectors as portal
@@ -38,12 +38,14 @@ class FakeListingPage:
         download_link: bool = True,
         download_fails: bool = False,
         captcha_checks: list[bool] | None = None,
+        messages: list[str] | None = None,
     ) -> None:
         """Define qué muestra el portal."""
         self.form = form
         self.download_link = download_link
         self.download_fails = download_fails
         self.captcha_checks = captcha_checks or []
+        self.messages = messages or []
         self.actions: list[tuple[str, str]] = []
 
     def goto(self, url: str, *, timeout: float = 0) -> object:
@@ -56,6 +58,8 @@ class FakeListingPage:
         if selector == portal.YEAR_SELECTOR and self.form:
             return None
         if selector == portal.DOWNLOAD_LINK_SELECTOR and self.download_link:
+            return None
+        if selector == portal.MESSAGE_TEXT_SELECTOR and self.messages:
             return None
         if (
             selector == portal.CAPTCHA_SELECTORS[0]
@@ -78,6 +82,9 @@ class FakeListingPage:
 
     def select_option(self, selector: str, value: str) -> None:
         self.actions.append(("select", f"{selector}={value}"))
+
+    def visible_texts(self, selector: str) -> list[str]:
+        return self.messages if selector == portal.MESSAGE_TEXT_SELECTOR else []
 
     def download(self, selector: str, *, timeout: float = 0) -> bytes:
         self.actions.append(("download", selector))
@@ -192,6 +199,49 @@ def test_without_a_download_link_the_listing_is_empty_and_is_not_an_error() -> N
     assert ("download", portal.DOWNLOAD_LINK_SELECTOR) not in page.actions
 
 
+def test_the_query_form_is_reused_while_the_previous_query_left_no_notices() -> None:
+    page = FakeListingPage()
+    fetcher = _fetcher(page)
+
+    fetcher.fetch(VoucherType.INVOICE, 2026, 11, 1)
+    fetcher.fetch(VoucherType.INVOICE, 2026, 11, 2)
+
+    assert [action for action in page.actions if action[0] == "goto"] == [
+        ("goto", portal.RECEIVED_VOUCHERS_URL)
+    ]
+
+
+def test_the_form_is_reloaded_after_a_query_that_left_a_notice() -> None:
+    page = FakeListingPage(messages=["No existen datos para los parámetros ingresados"])
+    fetcher = _fetcher(page)
+
+    fetcher.fetch(VoucherType.INVOICE, 2026, 11, 3)
+    fetcher.fetch(VoucherType.INVOICE, 2026, 11, 5)
+
+    assert len([action for action in page.actions if action[0] == "goto"]) == 2
+
+
+def test_the_portal_no_data_notice_is_an_empty_listing_and_is_not_downloaded() -> None:
+    # El enlace «Descargar reporte» sigue visible aunque no haya datos: manda el aviso
+    page = FakeListingPage(messages=["No existen datos para los parámetros  ingresados "])
+
+    assert _fetcher(page).fetch(VoucherType.INVOICE, 2026, 10, 3) == b""
+    assert ("download", portal.DOWNLOAD_LINK_SELECTOR) not in page.actions
+
+
+def test_a_portal_notice_like_captcha_incorrecta_fails_the_job_with_the_literal_text() -> None:
+    page = FakeListingPage(messages=["Captcha incorrecta"])
+    steps: list[_Step] = []
+
+    with pytest.raises(JobFailedError) as error:
+        _fetcher(page, steps=steps).fetch(VoucherType.INVOICE, 2026, 10, None)
+
+    assert isinstance(error.value, CaptchaRejectedError)
+    assert "Captcha incorrecta" in str(error.value)
+    assert steps[-1][2] is AuditStatus.ERROR
+    assert "Captcha incorrecta" in steps[-1][3]
+
+
 def test_a_visible_captcha_is_waited_for_and_then_the_listing_is_downloaded() -> None:
     page = FakeListingPage(captcha_checks=[True, True, False])
     reporter = Reporter()
@@ -255,3 +305,11 @@ def test_an_empty_month_is_recorded_as_ok() -> None:
 
     assert steps[-1][2] is AuditStatus.OK
     assert "sin comprobantes" in steps[-1][3].lower()
+
+
+def test_the_step_name_includes_the_day_when_a_single_day_is_requested() -> None:
+    steps: list[_Step] = []
+
+    _fetcher(FakeListingPage(), steps=steps).fetch(VoucherType.INVOICE, 2026, 11, 7)
+
+    assert all(name == "listado-01-2026-11-07" for _, name, _, _ in steps)

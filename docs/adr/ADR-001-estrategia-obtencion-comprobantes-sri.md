@@ -40,7 +40,7 @@ Drivers y restricciones:
 Se adopta una estrategia híbrida y totalmente local:
 
 1. **Listado por portal (solo claves de acceso).** Un bot con Playwright controla el **Microsoft Edge
-   instalado en Windows** (`channel="msedge"`), con **ventana visible** y **perfil persistente por RUC**.
+   instalado en Windows** (`channel="msedge"`), con **ventana visible** y **perfil persistente por RUC** (*actualizado por WI-007: el perfil es nuevo en cada trabajo y se borra al terminar*).
    Inicia sesión en SRI en Línea con las credenciales del cliente y descarga, por mes y tipo de
    comprobante, el reporte `.txt` de "Comprobantes electrónicos recibidos", del que solo se extraen las
    **claves de acceso** (49 dígitos). Si aparece el reCAPTCHA, lo resuelve **el usuario** en la ventana

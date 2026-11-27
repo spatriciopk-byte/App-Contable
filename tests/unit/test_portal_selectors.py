@@ -45,6 +45,7 @@ def test_the_login_selectors_offer_at_least_one_candidate(selectors: tuple[str, 
         portal.SEARCH_BUTTON_SELECTOR,
         portal.DOWNLOAD_LINK_SELECTOR,
         portal.MESSAGES_SELECTOR,
+        portal.MESSAGE_TEXT_SELECTOR,
     ],
 )
 def test_the_query_selectors_are_not_empty(selector: str) -> None:

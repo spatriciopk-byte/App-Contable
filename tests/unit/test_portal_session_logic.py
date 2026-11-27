@@ -211,3 +211,60 @@ def test_the_browser_closes_when_the_work_is_cancelled(tmp_path: Path) -> None:
         raise KeyboardInterrupt
 
     assert browser.closed
+
+
+def test_the_previous_profile_is_deleted_so_the_work_starts_with_a_new_one(
+    tmp_path: Path,
+) -> None:
+    old_profile = tmp_path / profile_folder_name(_RUC)
+    (old_profile / "Default").mkdir(parents=True)
+    (old_profile / "Default" / "Cookies").write_text("sesion vieja", encoding="utf-8")
+    seen: list[bool] = []
+
+    @contextmanager
+    def factory(profile: Path) -> Iterator[FakePage]:
+        seen.append((profile / "Default" / "Cookies").exists())
+        yield FakePage(login_form=False)
+
+    session = PlaywrightPortalSession(tmp_path, browser_factory=factory)
+
+    with session.open(_CREDENTIALS, _Reporter()):
+        pass
+
+    assert seen == [False]
+
+
+def test_the_profile_is_deleted_when_the_work_ends_and_when_it_fails(tmp_path: Path) -> None:
+    profile = tmp_path / profile_folder_name(_RUC)
+
+    @contextmanager
+    def factory(path: Path) -> Iterator[FakePage]:
+        (path / "Default").mkdir(parents=True)
+        yield FakePage(login_form=True, rejects=True)
+
+    with (
+        pytest.raises(JobFailedError),
+        PlaywrightPortalSession(tmp_path, browser_factory=factory).open(_CREDENTIALS, _Reporter()),
+    ):
+        pass
+
+    assert not profile.exists()
+
+
+def test_a_profile_that_cannot_be_deleted_fails_the_job_with_a_storage_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / profile_folder_name(_RUC)).mkdir()
+
+    def locked(*_args: object, **_kwargs: object) -> None:
+        raise PermissionError("en uso")
+
+    monkeypatch.setattr("shutil.rmtree", locked)
+    browser = _Closing(FakePage(login_form=False))
+    session = PlaywrightPortalSession(tmp_path, browser_factory=browser)
+
+    with pytest.raises(JobFailedError) as error, session.open(_CREDENTIALS, _Reporter()):
+        pass
+
+    assert error.value.code is ErrorCode.STORAGE_ERROR
+    assert browser.profile is None

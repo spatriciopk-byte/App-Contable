@@ -26,6 +26,10 @@ class JobFailedError(Exception):
         self.summary = summary
 
 
+class CaptchaRejectedError(JobFailedError):
+    """El portal respondió «Captcha incorrecta»: puede reintentarse con una sesión nueva."""
+
+
 class InvalidDownloadRequestError(ValueError):
     """La solicitud de descarga no cumple las reglas; la interfaz la traduce a ``422``.
 

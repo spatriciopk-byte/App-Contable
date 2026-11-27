@@ -1,13 +1,15 @@
-"""Sesión del portal con Playwright y el Microsoft Edge del sistema, con perfil persistente.
+"""Sesión del portal con Playwright y el Edge del sistema, con un perfil nuevo en cada trabajo.
 
-Cada identificación tiene su propio perfil de Edge, sin gestor de contraseñas ni autocompletado:
-el perfil conserva la sesión del portal, nunca la clave del SRI. Si aparece un captcha, espera a
-que una persona lo resuelva. El navegador se cierra siempre al salir del contexto, termine bien,
-falle o se cancele el trabajo.
+Cada trabajo abre Edge con un perfil recién creado, sin gestor de contraseñas ni autocompletado: el
+perfil anterior de la identificación se borra antes de empezar y, de nuevo, al terminar, así que no
+queda sesión del portal ni la clave del SRI en disco. Un perfil limpio evita los «Captcha
+incorrecta» que provoca un perfil acumulado. Si aparece un captcha, espera a que una persona lo
+resuelva. El navegador se cierra siempre al salir del contexto, termine bien, falle o se cancele.
 """
 
 import hashlib
 import json
+import shutil
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
@@ -16,6 +18,8 @@ from typing import Any, cast
 from playwright.sync_api import Page, sync_playwright
 
 from sri_descargas.application.ports.job_runner import ProgressReporter, StepRecordingReporter
+from sri_descargas.domain.enums.error_code_enum import ErrorCode
+from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.portal_credentials import PortalCredentials
 from sri_descargas.infrastructure.sri_portal.captcha_waiter import CaptchaWaiter
 from sri_descargas.infrastructure.sri_portal.portal_login import (
@@ -50,9 +54,26 @@ def _prepare_profile(profile: Path) -> None:
         preferences.write_text(json.dumps(browser_preferences()), encoding="utf-8")
 
 
+def reset_profile(profile: Path) -> None:
+    """Borra el perfil anterior para que el trabajo empiece con uno nuevo.
+
+    Raises:
+        JobFailedError: ``STORAGE_ERROR`` si no se puede borrar (p. ej. Edge sigue abierto con él).
+    """
+    try:
+        shutil.rmtree(profile)
+    except FileNotFoundError:
+        return
+    except OSError as error:
+        raise JobFailedError(
+            ErrorCode.STORAGE_ERROR,
+            "No se pudo borrar el perfil anterior del navegador; cierre Edge y vuelva a intentar.",
+        ) from error
+
+
 @contextmanager
 def launch_edge(profile: Path) -> Iterator[Page]:
-    """Abre Edge con el perfil persistente, entrega su página y cierra el navegador al salir."""
+    """Abre Edge con el perfil indicado, entrega su página y cierra el navegador al salir."""
     _prepare_profile(profile)
     with sync_playwright() as playwright:
         context = playwright.chromium.launch_persistent_context(
@@ -62,6 +83,8 @@ def launch_edge(profile: Path) -> Iterator[Page]:
             accept_downloads=True,
             no_viewport=True,
             args=["--start-maximized"],
+            # Sin la bandera de automatización: el navegador se comporta como el de una persona
+            ignore_default_args=["--enable-automation"],
         )
         try:
             yield context.pages[0] if context.pages else context.new_page()
@@ -70,7 +93,7 @@ def launch_edge(profile: Path) -> Iterator[Page]:
 
 
 class PlaywrightPortalSession[PageT: LoginPage]:
-    """Implementa ``PortalSession`` con un navegador de perfil persistente por identificación."""
+    """Implementa ``PortalSession`` con un navegador de perfil nuevo en cada trabajo."""
 
     def __init__(
         self,
@@ -83,7 +106,8 @@ class PlaywrightPortalSession[PageT: LoginPage]:
         """Recibe la carpeta de perfiles y, opcionalmente, el navegador y sus colaboradores.
 
         Args:
-            profiles_dir: Carpeta donde vive un perfil de Edge por identificación.
+            profiles_dir: Carpeta donde se crea el perfil de Edge de cada trabajo; se borra al
+                empezar y al terminar.
             browser_factory: Abre el navegador con un perfil; por defecto, Edge con Playwright.
                 Se inyecta para probar la sesión sin abrir un navegador.
             step_recorder: Registra cada paso en la bitácora; si falta, se usa el del reportero del
@@ -111,16 +135,20 @@ class PlaywrightPortalSession[PageT: LoginPage]:
     def _session(
         self, credentials: PortalCredentials, reporter: ProgressReporter
     ) -> Iterator[PageT]:
-        """Abre el perfil de la identificación, inicia sesión si hace falta y cierra al salir."""
+        """Abre un perfil nuevo, inicia sesión y cierra el navegador y borra el perfil al salir."""
         profile = self._profiles_dir / profile_folder_name(credentials.identification)
+        reset_profile(profile)
         record = self._record
         if record is None and isinstance(reporter, StepRecordingReporter):
             record = reporter.record_step
         captcha = self._captcha or CaptchaWaiter(SystemClock(), record=record)
-        with ExitStack() as stack:
-            page = stack.enter_context(self._browser_factory(profile))
-            if self._page_hook is not None:
-                stack.enter_context(self._page_hook(page))
-            ensure_logged_in(page, credentials, record)
-            captcha.wait_if_present(page, reporter)
-            yield page
+        try:
+            with ExitStack() as stack:
+                page = stack.enter_context(self._browser_factory(profile))
+                if self._page_hook is not None:
+                    stack.enter_context(self._page_hook(page))
+                ensure_logged_in(page, credentials, record)
+                captcha.wait_if_present(page, reporter)
+                yield page
+        finally:
+            shutil.rmtree(profile, ignore_errors=True)

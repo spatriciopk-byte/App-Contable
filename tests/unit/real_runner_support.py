@@ -237,7 +237,8 @@ class Harness:
         download = DownloadVoucherXml(service, self.store, None, max_workers=1)
         self.runner = RealJobRunner(
             self.session,
-            lambda page, reporter, record: self.listings,
+            lambda page, reporter, record: None,  # type: ignore[arg-type,return-value]
+            lambda fetcher: self.listings,
             download,
             self.key_states,
             OutputLayout(tmp_path),

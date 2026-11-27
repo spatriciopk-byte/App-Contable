@@ -10,6 +10,7 @@ from playwright.sync_api import Page
 from sri_descargas.application.ports.clock import Clock
 from sri_descargas.application.ports.job_runner import ProgressReporter
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
+from sri_descargas.application.ports.listing_fetcher import ListingFetcher
 from sri_descargas.application.use_cases.download_voucher_xml import DownloadVoucherXml
 from sri_descargas.application.use_cases.fetch_voucher_listings import FetchVoucherListings
 from sri_descargas.domain.allowlist import Allowlist
@@ -72,16 +73,18 @@ def build_real_job_runner(
     listing_store = ListingFileStore(layout)
     session = PlaywrightPortalSession[Page](settings.profiles_dir, page_hook=screenshots.attached)
 
-    def listings_factory(
+    def fetcher_factory(
         page: Page, reporter: ProgressReporter, record: StepRecorder | None
-    ) -> ListingsUseCase:
-        fetcher = PlaywrightListingFetcher(
+    ) -> PlaywrightListingFetcher:
+        return PlaywrightListingFetcher(
             PlaywrightListingPage(page),
             registry,
             CaptchaWaiter(clock, record=record),
             reporter,
             record,
         )
+
+    def listings_factory(fetcher: ListingFetcher) -> ListingsUseCase:
         return FetchVoucherListings(fetcher, listing_store, clock)
 
-    return RealJobRunner(session, listings_factory, download, key_states, layout)
+    return RealJobRunner(session, fetcher_factory, listings_factory, download, key_states, layout)

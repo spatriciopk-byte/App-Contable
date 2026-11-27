@@ -26,6 +26,12 @@ DOWNLOAD_LINK_SELECTOR = "[id='frmPrincipal:lnkTxtlistado']"
 # Contenedores habituales de mensajes en páginas PrimeFaces/JSF
 MESSAGES_SELECTOR = ".ui-messages, .ui-message, .ui-growl-message, [id*='mensaje'], [id*='Mensaje']"
 
+# Texto de los avisos del portal (banner amarillo): «Captcha incorrecta», «No existen datos…»
+MESSAGE_TEXT_SELECTOR = (
+    ".ui-messages-info-summary, .ui-messages-warn-summary, "
+    ".ui-messages-error-summary, .ui-messages-fatal-summary"
+)
+
 # Desafío visible del captcha (reCAPTCHA). LAB-002 no llegó a ver uno: estos candidatos son los
 # marcos habituales del desafío y se confirman a mano contra el portal real.
 CAPTCHA_SELECTORS = (
