@@ -147,6 +147,7 @@ def test_a_storage_error_keeps_the_partial_summary_in_the_failure(tmp_path: Path
     assert caught.value.summary.totals.downloaded == 1
 
 
+@pytest.mark.tc("US-015/TC-014")
 def test_a_downloaded_key_without_its_xml_is_downloaded_again_in_pending_mode(
     tmp_path: Path,
 ) -> None:
@@ -160,6 +161,7 @@ def test_a_downloaded_key_without_its_xml_is_downloaded_again_in_pending_mode(
     assert service.authorization.calls == [_K1]
 
 
+@pytest.mark.tc("US-015/TC-013")
 def test_a_downloaded_key_with_its_xml_is_not_queried_again_in_pending_mode(
     tmp_path: Path,
 ) -> None:
@@ -172,6 +174,7 @@ def test_a_downloaded_key_with_its_xml_is_not_queried_again_in_pending_mode(
     assert service.authorization.calls == []
 
 
+@pytest.mark.tc("US-015/TC-014")
 def test_all_mode_downloads_the_keys_whose_xml_is_missing(tmp_path: Path) -> None:
     service = _Service(tmp_path)
     service.run([_K1, _K2])

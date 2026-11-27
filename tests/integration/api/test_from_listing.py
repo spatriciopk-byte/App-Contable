@@ -57,6 +57,7 @@ def _client_with_limit(tmp_path: Path, limit: int) -> tuple[TestClient, Recordin
     return TestClient(app), scheduler
 
 
+@pytest.mark.tc("US-015/TC-001")
 def test_a_valid_listing_responds_202_with_the_job_in_queued_and_location() -> None:
     client, scheduler, _ = queued_client()
 
@@ -72,6 +73,7 @@ def test_a_valid_listing_responds_202_with_the_job_in_queued_and_location() -> N
     assert [job.kind for job in scheduler.scheduled] == [JobKind.LISTING]
 
 
+@pytest.mark.tc("US-015/TC-003")
 def test_the_created_job_can_be_queried_as_a_listing_job() -> None:
     client, _, _ = queued_client()
     job_id = _upload(client, _listing(FEBRUARY, MARCH), {"download_mode": "ALL"}).json()["job_id"]
@@ -95,6 +97,7 @@ def test_the_response_never_repeats_the_identification_or_the_content() -> None:
     assert FEBRUARY not in response.text
 
 
+@pytest.mark.tc("US-015/TC-002")
 def test_without_a_token_it_responds_401_token_missing() -> None:
     client, scheduler, _ = queued_client()
 
@@ -153,6 +156,7 @@ def test_a_missing_file_part_responds_422_invalid_parameters() -> None:
 
 
 @pytest.mark.parametrize("data", [{"download_mode": "all"}, {"identification": "12345"}])
+@pytest.mark.tc("US-015/TC-015")
 def test_an_invalid_form_value_responds_422_invalid_parameters(data: dict[str, str]) -> None:
     client, scheduler, _ = queued_client()
 
@@ -162,6 +166,7 @@ def test_an_invalid_form_value_responds_422_invalid_parameters(data: dict[str, s
     assert scheduler.scheduled == []
 
 
+@pytest.mark.tc("US-015/TC-005")
 def test_a_listing_without_the_sri_columns_responds_422_invalid_listing_file() -> None:
     client, scheduler, _ = queued_client()
     columns = [column for column in COLUMNS if column != "IDENTIFICACION_RECEPTOR"]
@@ -175,6 +180,7 @@ def test_a_listing_without_the_sri_columns_responds_422_invalid_listing_file() -
     assert scheduler.scheduled == []
 
 
+@pytest.mark.tc("US-015/TC-006")
 def test_an_empty_file_responds_422_invalid_listing_file() -> None:
     client, *_ = queued_client()
 
@@ -183,6 +189,7 @@ def test_an_empty_file_responds_422_invalid_listing_file() -> None:
     assert (response.status_code, response.json()["error"]["code"]) == (422, "INVALID_LISTING_FILE")
 
 
+@pytest.mark.tc("US-015/TC-008")
 def test_a_listing_with_two_recipients_responds_422_invalid_listing_file() -> None:
     client, *_ = queued_client()
     content = build_listing(
@@ -196,6 +203,7 @@ def test_a_listing_with_two_recipients_responds_422_invalid_listing_file() -> No
     assert RECIPIENT not in error["message"]
 
 
+@pytest.mark.tc("US-015/TC-009")
 def test_an_identification_that_does_not_match_responds_422_with_the_recipient_masked() -> None:
     client, scheduler, _ = queued_client()
 
@@ -207,6 +215,7 @@ def test_an_identification_that_does_not_match_responds_422_with_the_recipient_m
     assert scheduler.scheduled == []
 
 
+@pytest.mark.tc("US-015/TC-007")
 def test_an_identification_that_matches_is_accepted() -> None:
     client, *_ = queued_client()
 
@@ -215,6 +224,7 @@ def test_an_identification_that_matches_is_accepted() -> None:
     assert response.status_code == 202
 
 
+@pytest.mark.tc("US-015/TC-011")
 def test_a_second_upload_while_a_job_is_active_responds_409_with_its_progress() -> None:
     client, scheduler, _ = queued_client()
     first = _upload(client, _listing(FEBRUARY)).json()["job_id"]
@@ -227,6 +237,7 @@ def test_a_second_upload_while_a_job_is_active_responds_409_with_its_progress() 
     assert len(scheduler.scheduled) == 1
 
 
+@pytest.mark.tc("US-015/TC-017")
 def test_a_file_larger_than_the_limit_responds_413_listing_too_large(tmp_path: Path) -> None:
     client, scheduler = _client_with_limit(tmp_path, 300)
 
@@ -238,6 +249,7 @@ def test_a_file_larger_than_the_limit_responds_413_listing_too_large(tmp_path: P
     assert scheduler.scheduled == []
 
 
+@pytest.mark.tc("US-015/TC-018")
 def test_a_body_far_beyond_the_limit_is_rejected_from_its_content_length(tmp_path: Path) -> None:
     client, scheduler = _client_with_limit(tmp_path, 300)
 
@@ -247,6 +259,7 @@ def test_a_body_far_beyond_the_limit_is_rejected_from_its_content_length(tmp_pat
     assert scheduler.scheduled == []
 
 
+@pytest.mark.tc("US-015/TC-018")
 def test_a_huge_body_is_rejected_with_413_even_without_a_token(tmp_path: Path) -> None:
     client, scheduler = _client_with_limit(tmp_path, 300)
 
@@ -256,6 +269,7 @@ def test_a_huge_body_is_rejected_with_413_even_without_a_token(tmp_path: Path) -
     assert scheduler.scheduled == []
 
 
+@pytest.mark.tc("US-015/TC-007")
 def test_the_spaces_around_the_identification_are_ignored() -> None:
     client, *_ = queued_client()
 
@@ -264,6 +278,7 @@ def test_the_spaces_around_the_identification_are_ignored() -> None:
     assert response.status_code == 202
 
 
+@pytest.mark.tc("US-015/TC-012")
 def test_a_queued_listing_job_can_be_cancelled() -> None:
     client, *_ = queued_client()
     job_id = _upload(client, _listing(FEBRUARY)).json()["job_id"]
@@ -275,6 +290,36 @@ def test_a_queued_listing_job_can_be_cancelled() -> None:
     assert client.get(f"/v1/downloads/{job_id}", headers=AUTH).json()["kind"] == "LISTING"
 
 
+@pytest.mark.tc("US-015/TC-017")
+def test_a_file_of_exactly_the_limit_is_accepted_and_one_byte_more_is_rejected(
+    tmp_path: Path,
+) -> None:
+    content = _listing(FEBRUARY)
+    exact, _ = _client_with_limit(tmp_path / "exacto", len(content))
+    one_less, scheduler = _client_with_limit(tmp_path / "menos", len(content) - 1)
+
+    accepted = _upload(exact, content)
+    rejected = _upload(one_less, content)
+
+    assert accepted.status_code == 202
+    assert (rejected.status_code, rejected.json()["error"]["code"]) == (413, "LISTING_TOO_LARGE")
+    assert scheduler.scheduled == []
+
+
+@pytest.mark.tc("US-015/TC-006")
+def test_a_file_with_only_invalid_keys_is_rejected_and_does_not_take_the_turn() -> None:
+    client, scheduler, _ = queued_client()
+    only_invalid = build_listing([build_row("12345", recipient=RECIPIENT)])
+
+    rejected = _upload(client, only_invalid)
+    accepted = _upload(client, _listing(FEBRUARY))
+
+    assert (rejected.status_code, rejected.json()["error"]["code"]) == (422, "INVALID_LISTING_FILE")
+    assert accepted.status_code == 202
+    assert len(scheduler.scheduled) == 1
+
+
+@pytest.mark.tc("US-015/TC-017")
 def test_a_file_within_the_limit_is_accepted(tmp_path: Path) -> None:
     content = _listing(FEBRUARY)
     client, scheduler = _client_with_limit(tmp_path, len(content) + 100)
@@ -285,6 +330,7 @@ def test_a_file_within_the_limit_is_accepted(tmp_path: Path) -> None:
     assert len(scheduler.scheduled) == 1
 
 
+@pytest.mark.tc("US-015/TC-019")
 def test_the_uploaded_listing_is_not_kept_on_disk(tmp_path: Path) -> None:
     client, _ = _client_with_limit(tmp_path, 100_000)
 

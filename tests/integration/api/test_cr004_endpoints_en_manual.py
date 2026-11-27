@@ -19,6 +19,7 @@ def test_el_manual_de_uso_existe() -> None:
 
 
 @pytest.mark.tc("TC-023")
+@pytest.mark.tc("US-015/TC-020")
 def test_todo_endpoint_registrado_figura_en_el_manual() -> None:
     assert operations_missing_in_manual(create_app(), _manual()) == []
 
