@@ -11,9 +11,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from sri_descargas.domain.authorization_errors import RetriesExhaustedError
+from sri_descargas.domain.enums.runner_kind_enum import RunnerKind
+from sri_descargas.infrastructure.config.app_settings import AppSettings
 from sri_descargas.interfaces.api.app import create_app
 from tests.unit.access_key_support import make_access_key
-from tests.unit.job_fakes import FixedClock
+from tests.unit.job_fakes import BlockingRunner, FixedClock, summary
 from tests.unit.listing_support import build_listing, build_row
 from tests.unit.real_runner_support import NOT_AUTHORIZED, Harness, march_key
 
@@ -106,15 +108,29 @@ def test_uploading_the_same_listing_twice_does_not_download_again_in_pending_mod
     assert body["status"] == "COMPLETED"
 
 
-def test_all_mode_downloads_again_what_was_already_downloaded(tmp_path: Path) -> None:
+def test_all_mode_downloads_again_only_what_has_no_xml_on_disk(tmp_path: Path) -> None:
     harness = Harness(tmp_path, [])
     client, app = _client(harness)
     _job(client, app, _upload(client, _listing(_K1, _K2)).json()["job_id"])
+    harness.store.saved.remove(_K2)  # el XML ya no está en disco
     harness.authorization.calls.clear()
 
     _job(client, app, _upload(client, _listing(_K1, _K2), "ALL").json()["job_id"])
 
-    assert harness.authorization.calls == [_K1, _K2]
+    assert harness.authorization.calls == [_K2]
+
+
+def test_pending_mode_downloads_again_a_key_whose_xml_is_gone(tmp_path: Path) -> None:
+    harness = Harness(tmp_path, [])
+    client, app = _client(harness)
+    _job(client, app, _upload(client, _listing(_K1, _K2)).json()["job_id"])
+    harness.store.saved.remove(_K1)
+    harness.authorization.calls.clear()
+
+    body = _job(client, app, _upload(client, _listing(_K1, _K2)).json()["job_id"])
+
+    assert harness.authorization.calls == [_K1]
+    assert body["summary"]["totals"]["downloaded"] == 2
 
 
 def test_the_missing_keys_of_a_listing_job_can_be_retried_without_the_portal(
@@ -160,3 +176,49 @@ def test_the_listing_file_of_the_sri_with_an_unknown_receptor_is_rejected_with_a
     error = response.json()["error"]
     assert (response.status_code, error["code"]) == (422, "INVALID_LISTING_FILE")
     assert "0999999999" not in error["message"]
+
+
+def test_a_running_listing_job_can_be_cancelled(tmp_path: Path) -> None:
+    runner = BlockingRunner(summary(missing=2))
+    app = create_app(job_runner=runner, clock=FixedClock())
+    client = TestClient(app)
+    job_id = _upload(client, _listing(_K1, _K2)).json()["job_id"]
+    assert runner.started.wait(timeout=5)
+
+    response = client.delete(f"/v1/downloads/{job_id}", headers=AUTH)
+
+    assert (response.status_code, response.json()["status"]) == (200, "CANCELLED")
+
+
+def test_the_audit_log_of_a_listing_job_has_the_masked_identification_and_only_counts(
+    tmp_path: Path,
+) -> None:
+    settings = AppSettings(
+        host="localhost",
+        port=9100,
+        allowlist_file=tmp_path / "lista.toml",
+        output_dir=tmp_path / "salida",
+        logs_dir=tmp_path / "bitacora",
+        profiles_dir=tmp_path / "perfiles",
+        runner=RunnerKind.SIMULATED,
+        listing_max_bytes=5_242_880,
+    )
+    harness = Harness(tmp_path, [])
+    app = create_app(
+        settings=settings,
+        job_runner=harness.runner,
+        key_states=harness.key_states,
+        clock=FixedClock(),
+    )
+    client = TestClient(app)
+
+    _job(client, app, _upload(client, _listing(_K1, _K2)).json()["job_id"])
+
+    log_files = (tmp_path / "bitacora").rglob("*.log")
+    log = "\n".join(path.read_text(encoding="utf-8") for path in log_files)
+    assert "descarga-xml" in log
+    assert "17xxxxx065" in log
+    assert RECIPIENT not in log
+    assert _K1 not in log
+    assert _K2 not in log
+    assert [path for path in tmp_path.rglob("*.txt")] == []

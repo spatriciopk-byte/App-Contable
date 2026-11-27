@@ -89,6 +89,10 @@ class DownloadVoucherXml:
         self._key_states = key_states
         self._max_workers = max_workers
 
+    def has_valid_xml(self, identification: str, access_key: str) -> bool:
+        """Indica si la clave ya tiene en disco un XML autorizado válido."""
+        return self._store.existing_state(identification, access_key) is ExistingXmlState.VALID
+
     def execute(self, identification: str, access_key: str) -> KeyResult:
         """Descarga una clave y devuelve su resultado.
 

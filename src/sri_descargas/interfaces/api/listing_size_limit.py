@@ -1,9 +1,8 @@
 """Middleware ASGI que rechaza con ``413`` el listado cuyo cuerpo supera el tamaño máximo.
 
 Mira la cabecera ``Content-Length`` antes de que se lea el cuerpo, así un archivo demasiado grande
-no se copia a disco. Solo actúa sobre ``POST /v1/downloads/from-listing`` y solo si la petición
-trae la cabecera ``Authorization``: sin token, la ruta responde ``401``. El tamaño real del archivo
-se vuelve a comprobar al leerlo, para los envíos sin ``Content-Length``.
+no se copia a disco, traiga o no el token. Solo actúa sobre ``POST /v1/downloads/from-listing``.
+El tamaño real del archivo se vuelve a comprobar al leerlo, para los envíos sin ``Content-Length``.
 """
 
 from starlette.datastructures import Headers
@@ -46,11 +45,8 @@ class ListingSizeLimitMiddleware:
         await self._app(scope, receive, send)
 
     def _exceeds_limit(self, scope: Scope) -> bool:
-        """Indica si es una subida de listado con token y un ``Content-Length`` excesivo."""
+        """Indica si es una subida de listado con un ``Content-Length`` excesivo."""
         if scope["method"] != "POST" or scope["path"] != LISTING_PATH:
             return False
-        headers = Headers(scope=scope)
-        if not headers.get("authorization", "").strip():
-            return False
-        length = headers.get("content-length", "")
+        length = Headers(scope=scope).get("content-length", "")
         return length.isdigit() and int(length) > self._max_bytes + ENVELOPE_MARGIN_BYTES

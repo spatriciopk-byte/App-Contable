@@ -9,14 +9,13 @@ import time
 from collections.abc import Callable
 
 from sri_descargas.application.ports.clock import Clock
-from sri_descargas.application.ports.job_runner import ProgressReporter
+from sri_descargas.application.ports.job_runner import ProgressReporter, StepRecorder
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.infrastructure.sri_portal import portal_selectors as portal
 from sri_descargas.infrastructure.sri_portal.portal_login import (
     LoginPage,
-    StepRecorder,
     first_visible,
 )
 

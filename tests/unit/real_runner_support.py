@@ -175,7 +175,7 @@ class MemoryStore:
         return Path(f"{access_key}.xml")
 
     def existing_state(self, identification: str, access_key: str) -> ExistingXmlState:
-        return ExistingXmlState.ABSENT
+        return ExistingXmlState.VALID if access_key in self.saved else ExistingXmlState.ABSENT
 
 
 class StepReporter:

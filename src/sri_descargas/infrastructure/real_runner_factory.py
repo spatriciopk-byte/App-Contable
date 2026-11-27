@@ -8,7 +8,7 @@ lista blanca de dominios, los reintentos y las carpetas de salida) y las entrega
 from playwright.sync_api import Page
 
 from sri_descargas.application.ports.clock import Clock
-from sri_descargas.application.ports.job_runner import ProgressReporter
+from sri_descargas.application.ports.job_runner import ProgressReporter, StepRecorder
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
 from sri_descargas.application.ports.listing_fetcher import ListingFetcher
 from sri_descargas.application.use_cases.download_from_listing import DownloadFromListing
@@ -37,7 +37,6 @@ from sri_descargas.infrastructure.sri_portal.playwright_portal_session import (
 from sri_descargas.infrastructure.sri_portal.playwright_screenshot_capturer import (
     PlaywrightScreenshotCapturer,
 )
-from sri_descargas.infrastructure.sri_portal.portal_login import StepRecorder
 from sri_descargas.infrastructure.sri_portal.portal_voucher_types import default_registry
 from sri_descargas.infrastructure.sri_web_service.soap_authorization_client import (
     create_authorization_client,

@@ -17,14 +17,17 @@ from typing import Any, cast
 
 from playwright.sync_api import Page, sync_playwright
 
-from sri_descargas.application.ports.job_runner import ProgressReporter, StepRecordingReporter
+from sri_descargas.application.ports.job_runner import (
+    ProgressReporter,
+    StepRecorder,
+    StepRecordingReporter,
+)
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.portal_credentials import PortalCredentials
 from sri_descargas.infrastructure.sri_portal.captcha_waiter import CaptchaWaiter
 from sri_descargas.infrastructure.sri_portal.portal_login import (
     LoginPage,
-    StepRecorder,
     ensure_logged_in,
 )
 from sri_descargas.infrastructure.system_clock import SystemClock

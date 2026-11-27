@@ -220,12 +220,32 @@ def test_a_body_far_beyond_the_limit_is_rejected_from_its_content_length(tmp_pat
     assert scheduler.scheduled == []
 
 
-def test_without_a_token_a_huge_body_still_gets_401_not_413(tmp_path: Path) -> None:
-    client, _ = _client_with_limit(tmp_path, 300)
+def test_a_huge_body_is_rejected_with_413_even_without_a_token(tmp_path: Path) -> None:
+    client, scheduler = _client_with_limit(tmp_path, 300)
 
     response = _upload(client, b"x" * 200_000, headers={})
 
-    assert (response.status_code, response.json()["error"]["code"]) == (401, "TOKEN_MISSING")
+    assert (response.status_code, response.json()["error"]["code"]) == (413, "LISTING_TOO_LARGE")
+    assert scheduler.scheduled == []
+
+
+def test_the_spaces_around_the_identification_are_ignored() -> None:
+    client, *_ = queued_client()
+
+    response = _upload(client, _listing(FEBRUARY), {"identification": f"  {RECIPIENT} "})
+
+    assert response.status_code == 202
+
+
+def test_a_queued_listing_job_can_be_cancelled() -> None:
+    client, *_ = queued_client()
+    job_id = _upload(client, _listing(FEBRUARY)).json()["job_id"]
+
+    response = client.delete(f"/v1/downloads/{job_id}", headers=AUTH)
+
+    body = response.json()
+    assert (response.status_code, body["status"]) == (200, "CANCELLED")
+    assert client.get(f"/v1/downloads/{job_id}", headers=AUTH).json()["kind"] == "LISTING"
 
 
 def test_a_file_within_the_limit_is_accepted(tmp_path: Path) -> None:
@@ -243,4 +263,4 @@ def test_the_uploaded_listing_is_not_kept_on_disk(tmp_path: Path) -> None:
 
     _upload(client, _listing(FEBRUARY))
 
-    assert not (tmp_path / "salida").exists() or list((tmp_path / "salida").rglob("*.txt")) == []
+    assert [path for path in tmp_path.rglob("*") if path.is_file()] == []

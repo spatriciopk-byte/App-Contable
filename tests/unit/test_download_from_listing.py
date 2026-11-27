@@ -145,3 +145,40 @@ def test_a_storage_error_keeps_the_partial_summary_in_the_failure(tmp_path: Path
     assert caught.value.code is ErrorCode.STORAGE_ERROR
     assert caught.value.summary is not None
     assert caught.value.summary.totals.downloaded == 1
+
+
+def test_a_downloaded_key_without_its_xml_is_downloaded_again_in_pending_mode(
+    tmp_path: Path,
+) -> None:
+    service = _Service(tmp_path)
+    service.run([_K1, _K2])
+    service.store.saved.remove(_K1)  # el XML ya no está en disco
+    service.authorization.calls.clear()
+
+    service.run([_K1, _K2])
+
+    assert service.authorization.calls == [_K1]
+
+
+def test_a_downloaded_key_with_its_xml_is_not_queried_again_in_pending_mode(
+    tmp_path: Path,
+) -> None:
+    service = _Service(tmp_path)
+    service.run([_K1, _K2])
+    service.authorization.calls.clear()
+
+    service.run([_K1, _K2])
+
+    assert service.authorization.calls == []
+
+
+def test_all_mode_downloads_the_keys_whose_xml_is_missing(tmp_path: Path) -> None:
+    service = _Service(tmp_path)
+    service.run([_K1, _K2])
+    service.store.saved.remove(_K2)
+    service.authorization.calls.clear()
+
+    service.run([_K1, _K2], job=replace(make_job(), download_mode=DownloadMode.ALL))
+
+    assert service.authorization.calls == [_K2]
+    assert _K2 in service.store.saved
