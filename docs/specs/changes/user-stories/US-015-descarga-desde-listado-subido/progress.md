@@ -4,7 +4,7 @@ work: US-015-descarga-desde-listado-subido
 status: Done
 kind: user-story
 created: "2026-11-27 12:00"
-updated: "2026-11-27 16:10"
+updated: "2026-11-27 18:00"
 ---
 # Progreso
 
