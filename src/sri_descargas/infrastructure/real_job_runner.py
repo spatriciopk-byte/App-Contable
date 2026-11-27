@@ -14,6 +14,7 @@ from typing import Protocol
 from sri_descargas.application.ports.job_runner import (
     CancelSignal,
     ProgressReporter,
+    StepRecorder,
     StepRecordingReporter,
 )
 from sri_descargas.application.ports.listing_fetcher import ListingFetcher
@@ -26,7 +27,6 @@ from sri_descargas.domain.enums.voucher_type_enum import VoucherType
 from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.job_models import JobSummary, NotDownloadedKey
 from sri_descargas.domain.portal_credentials import PortalCredentials
-from sri_descargas.infrastructure.sri_portal.portal_login import StepRecorder
 from sri_descargas.infrastructure.sri_portal.reconnecting_listing_fetcher import (
     ReconnectingListingFetcher,
 )

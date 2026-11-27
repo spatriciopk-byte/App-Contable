@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager, ExitStack
 
-from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter
+from sri_descargas.application.ports.job_runner import CancelSignal, ProgressReporter, StepRecorder
 from sri_descargas.application.ports.listing_fetcher import ListingFetcher
 from sri_descargas.application.ports.portal_session import PortalSession
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
@@ -19,7 +19,6 @@ from sri_descargas.domain.enums.voucher_type_enum import VoucherType
 from sri_descargas.domain.job_errors import CaptchaRejectedError
 from sri_descargas.domain.job_models import Progress
 from sri_descargas.domain.portal_credentials import PortalCredentials
-from sri_descargas.infrastructure.sri_portal.portal_login import StepRecorder
 
 # Segundos de espera antes de cada reintento: 20 s, 40 s, 80 s, 160 s y 300 s
 DEFAULT_WAITS_SECONDS = (20.0, 40.0, 80.0, 160.0, 300.0)

@@ -129,7 +129,7 @@ def test_the_states_of_the_keys_are_saved_for_the_client(tmp_path: Path) -> None
 def test_resuming_in_pending_mode_only_queries_what_is_pending(tmp_path: Path) -> None:
     first = Harness(tmp_path, [_K1, _K2], responses={_K2: NOT_AUTHORIZED})
     first.run()
-    second = Harness(tmp_path, [_K1, _K2, _K3], key_states=first.key_states)
+    second = Harness(tmp_path, [_K1, _K2, _K3], key_states=first.key_states, store=first.store)
 
     summary = second.run()
 

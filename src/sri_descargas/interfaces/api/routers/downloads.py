@@ -206,7 +206,9 @@ async def create_download_from_listing(
     if len(content) > max_bytes:
         raise ApiError(ErrorCode.LISTING_TOO_LARGE, too_large_message(max_bytes))
     try:
-        job = use_case.execute(content, identification, download_mode)
+        job = use_case.execute(
+            content, identification.strip() if identification is not None else None, download_mode
+        )
     except InvalidDownloadRequestError as error:
         raise ApiError(ErrorCode.INVALID_PARAMETERS, " ".join(error.reasons)) from error
     except InvalidListingFileError as error:

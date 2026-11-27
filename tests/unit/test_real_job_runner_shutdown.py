@@ -54,7 +54,7 @@ def test_the_browser_is_closed_after_a_cancellation(tmp_path: Path) -> None:
 def test_a_cancelled_job_can_be_resumed_and_only_downloads_the_rest(tmp_path: Path) -> None:
     first = Harness(tmp_path, [_K1, _K2, _K3], cancel_after_authorizations=1)
     _execute(first)
-    second = Harness(tmp_path, [_K1, _K2, _K3], key_states=first.key_states)
+    second = Harness(tmp_path, [_K1, _K2, _K3], key_states=first.key_states, store=first.store)
 
     job = _execute(second)
 

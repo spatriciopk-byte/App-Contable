@@ -8,13 +8,14 @@ queda ``DESCARGADO`` y el error lleva el resumen parcial.
 """
 
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 
 from sri_descargas.application.ports.job_runner import (
     CancelSignal,
     ProgressReporter,
+    StepRecorder,
     StepRecordingReporter,
 )
 from sri_descargas.application.ports.key_state_repository import KeyStateRepository
@@ -29,9 +30,6 @@ from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.job_models import JobSummary, NotDownloadedKey, OutputFolder, Progress
 from sri_descargas.domain.key_selection import select_keys
 from sri_descargas.domain.reconciliation import reconcile
-
-# Registra un paso del trabajo en la bitácora: número, nombre, estado y detalle
-StepRecorder = Callable[[int, str, AuditStatus, str], object]
 
 _DOWNLOAD_STEP = (5, "descarga-xml")
 _RECONCILIATION_STEP = (6, "conciliacion")
@@ -94,7 +92,11 @@ class DownloadFromListing:
         selected = (
             tuple(dict.fromkeys(valid))
             if job.kind is JobKind.RETRY
-            else select_keys(valid, states, job.download_mode)
+            else select_keys(
+                valid,
+                self._without_missing_xml(job.identification, valid, states),
+                job.download_mode,
+            )
         )
         if selected and not cancel.is_set():
             try:
@@ -103,6 +105,22 @@ class DownloadFromListing:
                 error.summary = self._summarize(job, valid, invalid, reporter, False, record)
                 raise
         return self._summarize(job, valid, invalid, reporter, not cancel.is_set(), record)
+
+    def _without_missing_xml(
+        self, identification: str, valid: Sequence[str], states: Mapping[str, KeyFinalStatus]
+    ) -> Mapping[str, KeyFinalStatus]:
+        """Quita el estado ``DESCARGADO`` de las claves cuyo XML ya no está en disco.
+
+        El estado vive en memoria y el XML en disco puede haberse borrado: una clave sin su XML
+        válido se trata como nueva, de modo que ``PENDING`` y ``ALL`` la descargan otra vez.
+        """
+        stale = {
+            key
+            for key in dict.fromkeys(valid)
+            if states.get(key) is KeyFinalStatus.DOWNLOADED
+            and not self._download.has_valid_xml(identification, key)
+        }
+        return {key: status for key, status in states.items() if key not in stale}
 
     def _download_keys(
         self,

@@ -165,6 +165,8 @@ con `download_mode` `ALL`.
 |---|---|---|
 | `200` | Siempre que el servidor responda; ignora cualquier cabecera `Authorization` | `{"status": "ok", "version": "0.1.0"}` |
 
+**Body (cuerpo) de la petición:** ninguno. Es un `GET`: no envíe cuerpo ni `Content-Type`.
+
 ```bash
 curl http://127.0.0.1:8765/health
 ```
@@ -202,7 +204,45 @@ Códigos de `voucher_types`:
 | `06` | Guía de remisión |
 | `07` | Comprobante de retención |
 
-**Ejemplo de petición** (datos ficticios):
+**Ejemplo de body (JSON)** — petición completa, datos ficticios:
+
+```json
+{
+  "identification": "1790012345001",
+  "sri_password": "********",
+  "date_from": "2026-01-01",
+  "date_to": "2026-11-30",
+  "voucher_types": ["01", "04", "07"],
+  "download_mode": "PENDING"
+}
+```
+
+**Ejemplo de body mínimo** — solo los campos obligatorios, un único mes de facturas (`download_mode` toma `PENDING`):
+
+```json
+{
+  "identification": "1710034065",
+  "sri_password": "********",
+  "date_from": "2026-03-01",
+  "date_to": "2026-03-31",
+  "voucher_types": ["01"]
+}
+```
+
+**Ejemplo de body rechazado** — trae un campo desconocido (`output_dir`), responde `422` `INVALID_PARAMETERS`:
+
+```json
+{
+  "identification": "1710034065",
+  "sri_password": "********",
+  "date_from": "2026-03-01",
+  "date_to": "2026-03-31",
+  "voucher_types": ["01"],
+  "output_dir": "C:\\salida"
+}
+```
+
+**Ejemplo de petición** (mismo body completo, con `curl`):
 
 ```bash
 curl -X POST http://127.0.0.1:8765/v1/downloads \
@@ -239,6 +279,8 @@ curl -X POST http://127.0.0.1:8765/v1/downloads \
 termine.
 
 **Parámetro de ruta:** `job_id` (texto UUID v4), el que devolvió el `POST`.
+
+**Body (cuerpo) de la petición:** ninguno. Es un `GET`: no envíe cuerpo ni `Content-Type`.
 
 **Respuestas:**
 
@@ -337,6 +379,8 @@ Ejemplo del campo `error` de un trabajo `FAILED`:
 **Para qué sirve:** detener una descarga en curso. Conserva lo ya procesado, cierra el navegador y deja el trabajo en
 `CANCELLED`.
 
+**Body (cuerpo) de la petición:** ninguno. Solo la cabecera `Authorization` y el `job_id` en la ruta; no envíe cuerpo ni `Content-Type`.
+
 | Código | Cuándo | Cuerpo |
 |---|---|---|
 | `200` | Trabajo cancelado y ya detenido | El trabajo con `status = CANCELLED` |
@@ -362,7 +406,7 @@ interrumpido en la bitácora.
 **Para qué sirve:** volver a consultar solo las claves que quedaron `FALTANTE` en un trabajo terminado. Crea un
 trabajo nuevo; **no pide la clave del SRI** ni abre el portal, porque solo consulta el web service público.
 
-Sin cuerpo.
+**Body (cuerpo) de la petición:** ninguno. Solo la cabecera `Authorization` y el `job_id` del trabajo terminado en la ruta; no envíe cuerpo ni `Content-Type`.
 
 | Código | Cuándo | Cuerpo |
 |---|---|---|
@@ -407,15 +451,57 @@ clave del SRI**. El período y los tipos de comprobante salen de las propias cla
 |---|---|---|---|
 | `file` | archivo | Sí | El listado `.txt` del SRI: texto separado por tabulaciones, en Latin-1, con el encabezado de 12 columnas (`RUC_EMISOR`, `RAZON_SOCIAL_EMISOR`, `TIPO_COMPROBANTE`, `SERIE_COMPROBANTE`, `CLAVE_ACCESO`, `FECHA_AUTORIZACION`, `FECHA_EMISION`, `IDENTIFICACION_RECEPTOR`, `VALOR_SIN_IMPUESTOS`, `IVA`, `IMPORTE_TOTAL`, `NUMERO_DOCUMENTO_MODIFICADO`). Puede mezclar meses y tipos. Tamaño máximo configurable (`SRI_DESCARGAS_LISTING_MAX_BYTES`, hoy 5 MB). No se guarda. |
 | `download_mode` | texto | No | Qué claves consulta el trabajo: `PENDING` (por defecto), `FAILED_ONLY` o `ALL`. Ver sección 7. |
-| `identification` | texto (solo dígitos) | No | Cédula o RUC con dígito verificador válido. Si se envía, debe ser la del receptor del archivo. |
+| `identification` | texto (solo dígitos) | No | Cédula o RUC con dígito verificador válido; los espacios alrededor se ignoran. Si se envía, debe ser la del receptor del archivo. |
 
 El cliente se toma de la columna `IDENTIFICACION_RECEPTOR`: todas las filas con clave deben tener el mismo receptor. No se
 aceptan otros campos (por ejemplo `sri_password` o `date_from`).
 
-**Ejemplo de petición** (datos ficticios):
+**Ejemplo de body** (`multipart/form-data`, datos ficticios). No es JSON: son tres partes del formulario. Su cliente HTTP
+arma la frontera (`boundary`) y las cabeceras de cada parte; esto es lo que viaja:
+
+```http
+POST /v1/downloads/from-listing HTTP/1.1
+Host: 127.0.0.1:8765
+Authorization: Bearer mi-token
+Content-Type: multipart/form-data; boundary=----frontera
+
+------frontera
+Content-Disposition: form-data; name="file"; filename="listado-recibidos.txt"
+Content-Type: text/plain
+
+RUC_EMISOR	RAZON_SOCIAL_EMISOR	TIPO_COMPROBANTE	SERIE_COMPROBANTE	CLAVE_ACCESO	FECHA_AUTORIZACION	FECHA_EMISION	IDENTIFICACION_RECEPTOR	VALOR_SIN_IMPUESTOS	IVA	IMPORTE_TOTAL	NUMERO_DOCUMENTO_MODIFICADO
+9999999999001	COMERCIAL EJEMPLO S.A.	Factura	001-001-000000101	0510202601999999999900110010010000001011234567810	2026-10-05 10:00:00	05/10/2026	1710034065	10.00	1.20	11.20	
+9999999999001	COMERCIAL EJEMPLO S.A.	Factura	001-001-000000102	1810202601999999999900110010010000001021234567813	2026-10-18 10:00:00	18/10/2026	1710034065	10.00	1.20	11.20	
+------frontera
+Content-Disposition: form-data; name="download_mode"
+
+PENDING
+------frontera
+Content-Disposition: form-data; name="identification"
+
+1710034065
+------frontera--
+```
+
+Las columnas del archivo van separadas por tabulación, tal como las entrega el SRI; aquí se muestran dos filas (el archivo real
+trae todas las del listado). Las partes `download_mode` e `identification` son opcionales.
+
+**Ejemplo de body mínimo** — solo el archivo (modo `PENDING`, cliente tomado del archivo):
 
 ```bash
-curl -X POST http://127.0.0.1:8765/v1/downloads/from-listing   -H "Authorization: Bearer mi-token"   -F "file=@listado-recibidos.txt" -F "download_mode=PENDING"
+curl -X POST http://127.0.0.1:8765/v1/downloads/from-listing   -H "Authorization: Bearer mi-token"   -F "file=@listado-recibidos.txt"
+```
+
+**Ejemplo de body rechazado** — trae un campo que no existe en este endpoint (`sri_password`), responde `422` `INVALID_PARAMETERS`:
+
+```bash
+curl -X POST http://127.0.0.1:8765/v1/downloads/from-listing   -H "Authorization: Bearer mi-token"   -F "file=@listado-recibidos.txt" -F "sri_password=********"
+```
+
+**Ejemplo de petición** (archivo, modo e identificación, con `curl`):
+
+```bash
+curl -X POST http://127.0.0.1:8765/v1/downloads/from-listing   -H "Authorization: Bearer mi-token"   -F "file=@listado-recibidos.txt" -F "download_mode=PENDING" -F "identification=1710034065"
 ```
 
 **Respuestas:**
@@ -433,7 +519,7 @@ curl -X POST http://127.0.0.1:8765/v1/downloads/from-listing   -H "Authorization
 
 El trabajo creado tiene `kind` `LISTING`; se consulta con [`GET /v1/downloads/{job_id}`](#63-get-v1downloadsjob_id--consultar-un-trabajo),
 se cancela con `DELETE` y, si quedan claves faltantes, se reintenta con `POST /v1/downloads/{job_id}/retry`. Nunca pasa
-por `AWAITING_CAPTCHA`. Subir dos veces el mismo listado con `PENDING` no vuelve a descargar lo ya descargado.
+por `AWAITING_CAPTCHA`. Subir dos veces el mismo listado con `PENDING` no vuelve a descargar lo ya descargado, salvo los XML que ya no estén en la carpeta (por ejemplo, si los borró): esos se descargan de nuevo.
 
 ## 7. Estados y modos
 
@@ -452,7 +538,7 @@ por `AWAITING_CAPTCHA`. Subir dos veces el mismo listado con `PENDING` no vuelve
 
 | Modo | Qué consulta | Cuándo usarlo |
 |---|---|---|
-| `PENDING` (por defecto) | Claves nuevas o `FALTANTE` | Uso normal y reanudación |
+| `PENDING` (por defecto) | Claves nuevas, `FALTANTE`, o `DESCARGADO` cuyo XML ya no está en la carpeta de su mes | Uso normal y reanudación |
 | `FAILED_ONLY` | Solo claves `FALTANTE` o `NO_AUTORIZADO` | Corregir lo que no se pudo obtener |
 | `ALL` | Todas las claves válidas del período, sin importar su estado previo; vuelve a guardar XML y PDF y regenera la base local y el Excel sin duplicar | Carga inicial de un usuario nuevo o repoblar datos |
 
@@ -547,6 +633,8 @@ mismo cambio:
 1. Este manual (sección del endpoint, tablas de campos y de errores, estado en la sección 2).
 2. El contrato técnico en [`docs/architecture/api-descargas/`](../architecture/api-descargas/README.md).
 3. La documentación OpenAPI del endpoint (resumen, descripción, modelos y ejemplos), que se publica en `/docs`.
+4. Los **ejemplos de body**: todo endpoint que recibe cuerpo lleva en este manual el body de ejemplo completo, el mínimo y
+   uno rechazado, además del `curl`; y todo endpoint sin cuerpo lo dice de forma explícita («Body: ninguno»).
 
 Las pruebas del [estándar de API](../standards/api.md) verifican que todo endpoint registrado y todo código de error
 del catálogo aparezcan en este manual y que todo endpoint tenga su documentación OpenAPI completa.

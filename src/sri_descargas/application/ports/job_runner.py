@@ -5,11 +5,15 @@ casos de uso (ADR-007). El ejecutor informa su avance con un ``ProgressReporter`
 señal de cancelación y, si falla, lanza ``JobFailedError``.
 """
 
+from collections.abc import Callable
 from typing import Protocol, runtime_checkable
 
 from sri_descargas.domain.download_job import DownloadJob
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.job_models import JobSummary, Progress
+
+# Registra un paso del trabajo en la bitácora: número, nombre, estado y detalle
+StepRecorder = Callable[[int, str, AuditStatus, str], object]
 
 
 class CancelSignal(Protocol):

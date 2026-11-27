@@ -18,7 +18,7 @@ from typing import Literal, NoReturn, Protocol
 from playwright.sync_api import Page
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
-from sri_descargas.application.ports.job_runner import ProgressReporter
+from sri_descargas.application.ports.job_runner import ProgressReporter, StepRecorder
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.enums.voucher_type_enum import VoucherType
@@ -27,7 +27,6 @@ from sri_descargas.infrastructure.sri_portal import portal_selectors as portal
 from sri_descargas.infrastructure.sri_portal.captcha_waiter import CaptchaWaiter
 from sri_descargas.infrastructure.sri_portal.portal_login import (
     LoginPage,
-    StepRecorder,
     first_visible,
 )
 from sri_descargas.infrastructure.sri_portal.portal_voucher_types import PortalVoucherTypeRegistry

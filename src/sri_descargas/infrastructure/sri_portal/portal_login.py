@@ -5,20 +5,18 @@ decisiones se prueban con una página simulada. Nunca reintenta un login rechaza
 la cuenta del cliente, y nada de lo que registra incluye la clave del SRI.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import Literal, NoReturn, Protocol
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
+from sri_descargas.application.ports.job_runner import StepRecorder
 from sri_descargas.domain.enums.audit_status_enum import AuditStatus
 from sri_descargas.domain.enums.error_code_enum import ErrorCode
 from sri_descargas.domain.identification import mask_identification
 from sri_descargas.domain.job_errors import JobFailedError
 from sri_descargas.domain.portal_credentials import PortalCredentials
 from sri_descargas.infrastructure.sri_portal import portal_selectors as portal
-
-# Registra un paso de la sesión en la bitácora: número, nombre, estado y detalle
-StepRecorder = Callable[[int, str, AuditStatus, str], object]
 
 _FORM_WAIT_MS = 8_000
 _FIELD_WAIT_MS = 4_000
