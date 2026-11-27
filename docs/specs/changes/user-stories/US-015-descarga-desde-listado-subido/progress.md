@@ -1,10 +1,10 @@
 ---
 type: progress
 work: US-015-descarga-desde-listado-subido
-status: In Progress
+status: Done
 kind: user-story
 created: "2026-11-27 12:00"
-updated: "2026-11-27 12:30"
+updated: "2026-11-27 16:10"
 ---
 # Progreso
 
@@ -138,5 +138,25 @@ updated: "2026-11-27 12:30"
 
 ### TK-005: Documentación de la API y prueba de integración
 
-<!-- unit:id=TK-005 · status=Pending -->
-**Estado:** Pending
+<!-- unit:id=TK-005 · status=Done -->
+**Estado:** Done
+**Iniciado:** 2026-11-27 15:40
+**Finalizado:** 2026-11-27 16:10
+**Implementador:** Patricio / Claude / claude-sonnet-5-5
+
+**Archivos:**
+```
++ tests/integration/api/test_descarga_desde_listado.py
+~ docs/architecture/api-descargas/README.md
+~ docs/architecture/api-descargas/apis/API-003-descarga-desde-listado.md
+~ docs/architecture/api-descargas/models/MD-002-trabajo-descarga.md
+~ docs/architecture/api-descargas/models/MD-006-error-api.md
+```
+
+**Notas:**
+- El manual (sección 6.6), la tabla de disponibilidad, la configuración, `kind` y los errores ya se habían escrito en TK-004 por las pruebas guardianas CR-004, CR-005 y CR-006; aquí se verificaron.
+- El OpenAPI generado trae la ruta con su formulario `multipart`, ejemplo y los códigos 202, 401, 403, 409, 413, 422 y 500.
+- La prueba de punta a punta usa el listado ficticio grabado del SRI sin cambiar su estructura (solo se sustituye el receptor ficticio por uno válido).
+
+**Decisiones adicionales:**
+- Los documentos de arquitectura dejan de marcar como «propuestos» los códigos de error, el valor `LISTING` y el límite de tamaño, y fijan el nombre de la variable `SRI_DESCARGAS_LISTING_MAX_BYTES`.
